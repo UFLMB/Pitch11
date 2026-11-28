@@ -110,9 +110,11 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     if (backupError) return json({ error: "Could not create the automatic pre-publish backup." }, 500, origin);
     const nextVersion = Number(current.version) + 1;
     const { data: updated, error: updateError } = await ctx.supabaseAdmin.from("stadium_overrides")
-      .upsert({ id: "main", version: nextVersion, patches: nextPatches, updated_by: userId, updated_at: new Date().toISOString() })
-      .select("id,version,patches,updated_at").single();
-    if (updateError || !updated) return json({ error: "The stadium publish failed. The previous published version remains available in backup history." }, 500, origin);
+      .update({ version: nextVersion, patches: nextPatches, updated_by: userId, updated_at: new Date().toISOString() })
+      .eq("id", "main").eq("version", expectedVersion)
+      .select("id,version,patches,updated_at").maybeSingle();
+    if (updateError) return json({ error: "The stadium publish failed. The previous published version remains available in backup history." }, 500, origin);
+    if (!updated) return json({ error: "Another administrator published a newer version. Reload the latest stadium before retrying." }, 409, origin);
     return json({ ok: true, action: body.action, version: updated.version, patches: updated.patches, updated_at: updated.updated_at }, 200, origin);
   } catch {
     return json({ error: "Unexpected stadium publishing error." }, 500, req.headers.get("origin") ?? "");
