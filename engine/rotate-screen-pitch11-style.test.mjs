@@ -15,15 +15,17 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.match(rotateScreen, /Turn your phone sideways to continue/);
   assert.match(rotateScreen, /THE PITCH AWAITS/);
   assert.doesNotMatch(rotateScreen, /MATCHDAY/, 'matchday label is removed');
-  assert.match(rotateScreen, /PITCH 11/);
+  assert.doesNotMatch(rotateScreen, /PITCH 11/, 'standalone brand label is removed');
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
   assert.match(rotateScreen, /phoneW=Math\.min\(W\*\.66,H\*\.30,310\)/, 'original phone sizing is preserved');
   assert.match(rotateScreen, /arc\(px\+phoneW\*\.94,cy,phoneH\*\.075/, 'original phone detail is preserved');
   assert.match(rotateScreen, /bezierCurveTo/, 'original curved lime rotation arrows remain');
-  assert.ok(rotateScreen.indexOf("ctx.fillText('ROTATE YOUR SCREEN'") < rotateScreen.indexOf('const phoneW='),
-    'instruction is outside the handset');
-  assert.ok(rotateScreen.indexOf("ctx.fillText('THE PITCH AWAITS'") > rotateScreen.indexOf('const phoneW='),
-    'closing tagline is outside and below the handset');
+  assert.ok(rotateScreen.indexOf("ctx.fillText('THE PITCH AWAITS'") < rotateScreen.indexOf('const phoneW='),
+    'THE PITCH AWAITS is moved to the upper position');
+  assert.ok(rotateScreen.indexOf("ctx.fillText('ROTATE YOUR SCREEN'") > rotateScreen.indexOf('const phoneW='),
+    'ROTATE YOUR SCREEN is moved to the lower position');
+  assert.ok(rotateScreen.indexOf("ctx.fillText('Turn your phone sideways to continue'") > rotateScreen.indexOf('const phoneW='),
+    'instruction subtitle stays with the lower rotate prompt');
   assert.doesNotMatch(rotateScreen, /ctx\.fillText\('ROTATE'|ctx\.fillText\('YOUR'|ctx\.fillText\('PHONE'/,
     'no instruction text is drawn inside the handset');
   assert.doesNotMatch(rotateScreen, /titanium bezel|screenFill|pitch graphic inside the handset/);
