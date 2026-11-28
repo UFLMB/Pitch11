@@ -1824,18 +1824,18 @@ function drawHud(){
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     const cx=W*.5,cy=H*.49;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillStyle='rgba(163,230,53,.86)';
-    ctx.font='800 '+Math.max(9,Math.min(W*.028,11))+'px Arial,sans-serif';
-    ctx.fillText('MATCHDAY  /  PITCH 11',cx,H*.145);
+    ctx.fillStyle='rgba(255,224,160,.78)';
+    ctx.font='800 '+Math.max(9,Math.min(W*.026,10))+'px Arial,sans-serif';
+    ctx.fillText('PITCH 11',cx,H*.125);
     ctx.fillStyle='#f7f7f7';
     let titleSize=Math.max(19,Math.min(W*.067,27));
     ctx.font='900 '+titleSize+'px Arial,sans-serif';
     const titleWidth=ctx.measureText('ROTATE YOUR SCREEN').width;
     if(titleWidth>W*.88){titleSize*=W*.88/titleWidth;ctx.font='900 '+titleSize+'px Arial,sans-serif';}
-    ctx.fillText('ROTATE YOUR SCREEN',cx,H*.205);
+    ctx.fillText('ROTATE YOUR SCREEN',cx,H*.185);
     ctx.fillStyle='rgba(247,247,247,.58)';
     ctx.font='500 '+Math.max(10,Math.min(W*.032,12))+'px Arial,sans-serif';
-    ctx.fillText('Turn your phone sideways to continue',cx,H*.255);
+    ctx.fillText('Turn your phone sideways to continue',cx,H*.235);
 
     // Original phone illustration: intentionally unchanged.
     ctx.strokeStyle='#f7f7f7';ctx.fillStyle='#f7f7f7';
@@ -1871,11 +1871,9 @@ function drawHud(){
     ctx.stroke();
 
     // A restrained closing line adds character without touching the handset.
-    ctx.fillStyle='rgba(163,230,53,.16)';ctx.fillRect(W*.39,H*.705,W*.22,1);
+    ctx.fillStyle='rgba(163,230,53,.16)';ctx.fillRect(W*.34,H*.705,W*.32,1);
     ctx.fillStyle='#a3e635';ctx.font='italic 900 '+Math.max(14,Math.min(W*.052,21))+'px Arial,sans-serif';
     ctx.fillText('THE PITCH AWAITS',cx,H*.755);
-    ctx.fillStyle='rgba(247,247,247,.36)';ctx.font='700 '+Math.max(9,Math.min(W*.026,10))+'px Arial,sans-serif';
-    ctx.fillText('PITCH 11',cx,H*.805);
     return;
   }
   if(S.mode==='menu'){UI.r.length=0;UI.def=null;pauseBtn.r=camBtn.r=0;drawMenu();return;}

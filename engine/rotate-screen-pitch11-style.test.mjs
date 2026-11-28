@@ -14,7 +14,8 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.match(rotateScreen, /ROTATE YOUR SCREEN/);
   assert.match(rotateScreen, /Turn your phone sideways to continue/);
   assert.match(rotateScreen, /THE PITCH AWAITS/);
-  assert.match(rotateScreen, /MATCHDAY  \/  PITCH 11/);
+  assert.doesNotMatch(rotateScreen, /MATCHDAY/, 'matchday label is removed');
+  assert.match(rotateScreen, /PITCH 11/);
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
   assert.match(rotateScreen, /phoneW=Math\.min\(W\*\.66,H\*\.30,310\)/, 'original phone sizing is preserved');
   assert.match(rotateScreen, /arc\(px\+phoneW\*\.94,cy,phoneH\*\.075/, 'original phone detail is preserved');
