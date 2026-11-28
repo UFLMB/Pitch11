@@ -81,8 +81,8 @@ jobs:
           import fs from 'node:fs';
           import { spawnSync } from 'node:child_process';
           const html = fs.readFileSync('environment-lab.html', 'utf8');
-          const tags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
-          const inline = tags.filter(([, attrs, body]) => !/\\bsrc\\s*=/.test(attrs) && !/type=["'](?:importmap|application\\/ld\\+json)["']/i.test(attrs) && body.trim());
+          const tags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+          const inline = tags.filter(([, attrs, body]) => !/\bsrc\s*=/.test(attrs) && !/type=["'](?:importmap|application\/ld\+json)["']/i.test(attrs) && body.trim());
           if (!inline.length) throw new Error('No Environment Lab inline scripts found');
           inline.forEach(([, attrs, body], i) => {
             const ext = /type=["']module["']/i.test(attrs) ? 'mjs' : 'cjs';
