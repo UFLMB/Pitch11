@@ -10,7 +10,8 @@ export function parseStadiumPrompt(prompt,selected){
  if(/elrejt|tüntesd el|hide\b|invisible/i.test(text))patch.visible=false;
  if(/jelenítsd meg|mutasd meg|látható|show\b|visible/i.test(text))patch.visible=true;
  const amount=text.match(/(-?\d+(?:[.,]\d+)?)\s*(m(?:éter)?(?:rel)?|meter|metre|cm|fok(?:kal)?|degrees?|deg)\b/i);
- const unit=amount?.[2]||'',isAngle=/fok|degree|deg/i.test(unit);\n const value=amount?Number(amount[1].replace(',','.'))*(/^cm$/i.test(unit)?.01:1):null;
+ const unit=amount?.[2]||'',isAngle=/fok|degree|deg/i.test(unit);
+ const value=amount?Number(amount[1].replace(',','.'))*(/^cm$/i.test(unit)?.01:1):null;
  const axis=/\b(x|y|z)\b/i.exec(text)?.[1]?.toLowerCase();
  if(value!==null&&Number.isFinite(value)){
   if(/emeld|feljebb|raise|move up|higher|lejjebb|süllyeszd|lower|move|helyezd|position|arrébb/i.test(text)){
