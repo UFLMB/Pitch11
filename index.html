@@ -1816,8 +1816,6 @@ function drawSubs(){
   ubtn(W*0.04,H*0.84,W*0.22,H*0.11,M.conf?'TAP TO CONFIRM':'QUIT MATCH',()=>{if(M.conf)quitMatch();else M.conf=1;},M.conf?'rgba(255,60,40,.5)':0);
   ubtn(W*0.72,H*0.84,W*0.24,H*0.11,'INSTRUCTIONS',()=>{M.instr=1;});
 }
-const p11RotateScreenLogo=new Image();
-p11RotateScreenLogo.src='./assets/pitch11-icon.svg';
 function drawHud(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
   if(H>W){
@@ -1826,14 +1824,27 @@ function drawHud(){
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     const cx=W*.5,cy=H*.49;
     ctx.textAlign='center';ctx.textBaseline='middle';
-    // Official PITCH 11 mark, centered above the headline at a restrained responsive size.
-    const logoSize=Math.max(42,Math.min(H*.075,58));
-    if(p11RotateScreenLogo.complete&&p11RotateScreenLogo.naturalWidth){
-      ctx.save();
-      ctx.shadowColor='rgba(0,0,0,.42)';ctx.shadowBlur=H*.012;ctx.shadowOffsetY=H*.004;
-      ctx.drawImage(p11RotateScreenLogo,cx-logoSize*.5,H*.085-logoSize*.5,logoSize,logoSize);
-      ctx.restore();
-    }
+    // Use the same PITCH 11 wordmark as the loading screen and main menu.
+    // This is the real text brand treatment, not the square app-icon artwork.
+    const logoSize=Math.max(34,Math.min(H*.075,52)),logoY=H*.085;
+    ctx.save();
+    ctx.font='italic 950 '+logoSize+'px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    const logoWidth=ctx.measureText('PITCH 11').width;
+    const logoGradient=ctx.createLinearGradient(0,logoY-logoSize*.52,0,logoY+logoSize*.52);
+    logoGradient.addColorStop(0,'#fff');logoGradient.addColorStop(.4,'#cbd1d7');
+    logoGradient.addColorStop(.56,'#7f8992');logoGradient.addColorStop(.72,'#f5f6f7');
+    logoGradient.addColorStop(1,'#858e97');
+    ctx.shadowColor='rgba(0,0,0,.72)';ctx.shadowBlur=H*.018;ctx.shadowOffsetY=H*.004;
+    ctx.fillStyle=logoGradient;ctx.fillText('PITCH 11',cx,logoY);
+    ctx.shadowColor='rgba(255,205,125,.22)';ctx.shadowBlur=H*.012;ctx.shadowOffsetY=0;
+    const underlineWidth=Math.min(logoWidth*.72,W*.34),underlineY=logoY+logoSize*.57;
+    const underlineGradient=ctx.createLinearGradient(cx-underlineWidth*.5,0,cx+underlineWidth*.5,0);
+    underlineGradient.addColorStop(0,'rgba(216,182,111,.18)');
+    underlineGradient.addColorStop(.52,'#ffe5a4');underlineGradient.addColorStop(1,'rgba(216,182,111,.18)');
+    ctx.fillStyle=underlineGradient;
+    ctx.fillRect(cx-underlineWidth*.5,underlineY,underlineWidth,Math.max(1.5,H*.0025));
+    ctx.restore();
 
     // The two headline lines exchange positions; the redundant brand label is removed.
     ctx.fillStyle='#a3e635';

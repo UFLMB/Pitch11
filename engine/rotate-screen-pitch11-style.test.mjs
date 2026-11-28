@@ -14,11 +14,13 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.match(rotateScreen, /ROTATE YOUR SCREEN/);
   assert.match(rotateScreen, /Turn your phone sideways to continue/);
   assert.match(rotateScreen, /THE PITCH AWAITS/);
-  assert.match(html, /p11RotateScreenLogo\.src='\.\/assets\/pitch11-icon\.svg'/, 'official PITCH 11 logo asset is used');
-  assert.match(rotateScreen, /drawImage\(p11RotateScreenLogo,cx-logoSize\*\.5,H\*\.085-logoSize\*\.5,logoSize,logoSize\)/, 'logo is centered above THE PITCH AWAITS');
-  assert.match(rotateScreen, /logoSize=Math\.max\(42,Math\.min\(H\*\.075,58\)\)/, 'logo uses restrained responsive sizing');
+  assert.doesNotMatch(rotateScreen, /pitch11-icon\.svg|p11RotateScreenLogo|drawImage\(/, 'rotate screen does not use the unrelated square app icon');
+  assert.match(rotateScreen, /ctx\.fillText\('PITCH 11',cx,logoY\)/, 'the loading and main-menu PITCH 11 wordmark is drawn');
+  assert.match(rotateScreen, /italic 950/, 'wordmark uses the loading-screen brand typography');
+  assert.match(rotateScreen, /underlineGradient/, 'wordmark retains the main-menu gold brand accent');
+  assert.match(rotateScreen, /logoSize=Math\.max\(34,Math\.min\(H\*\.075,52\)\)/, 'wordmark uses restrained responsive sizing');
   assert.doesNotMatch(rotateScreen, /MATCHDAY/, 'matchday label is removed');
-  assert.doesNotMatch(rotateScreen, /ctx\.fillText\(['\"]PITCH 11['\"]/, 'standalone brand label is removed');
+  assert.equal((rotateScreen.match(/ctx\.fillText\('PITCH 11',cx,logoY\)/g)||[]).length, 1, 'exactly one shared PITCH 11 wordmark is shown');
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
   assert.match(rotateScreen, /phoneW=Math\.min\(W\*\.66,H\*\.30,310\)/, 'original phone sizing is preserved');
   assert.match(rotateScreen, /arc\(px\+phoneW\*\.94,cy,phoneH\*\.075/, 'original phone detail is preserved');
