@@ -20,7 +20,7 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.match(rotateScreen, /underlineGradient/, 'wordmark retains the main-menu gold brand accent');
   assert.match(rotateScreen, /logoSize=Math\.max\(34,Math\.min\(H\*\.075,52\)\)/, 'wordmark uses restrained responsive sizing');
   assert.doesNotMatch(rotateScreen, /MATCHDAY/, 'matchday label is removed');
-  assert.doesNotMatch(rotateScreen, /ctx\.fillText\(['\"]PITCH 11['\"]/, 'standalone brand label is removed');
+  assert.equal((rotateScreen.match(/ctx\.fillText\('PITCH 11',cx,logoY\)/g)||[]).length, 1, 'exactly one shared PITCH 11 wordmark is shown');
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
   assert.match(rotateScreen, /phoneW=Math\.min\(W\*\.66,H\*\.30,310\)/, 'original phone sizing is preserved');
   assert.match(rotateScreen, /arc\(px\+phoneW\*\.94,cy,phoneH\*\.075/, 'original phone detail is preserved');
