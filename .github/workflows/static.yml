@@ -240,6 +240,7 @@ jobs:
           node --check engine/law-compliance.js
           node --check engine/pitchy.mjs
           node --check engine/pitchy-v2.mjs
+          node --check engine/pitchy-stadium.mjs
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import { analysePitchyBrief } from './engine/pitchy-v2.mjs';
