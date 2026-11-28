@@ -23,7 +23,7 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.equal((rotateScreen.match(/ctx\.fillText\('PITCH 11',cx,logoY\)/g)||[]).length, 1, 'exactly one shared PITCH 11 wordmark is shown');
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
   assert.match(rotateScreen, /phoneW=Math\.min\(W\*\.66,H\*\.30,310\)/, 'original phone sizing is preserved');
-  assert.match(rotateScreen, /arc\(px\+phoneW\*\.94,cy,phoneH\*\.075/, 'original phone detail is preserved');
+  assert.match(rotateScreen, /arc\(px\+phoneW\*\.9825,cy,phoneH\*\.035/, 'home button is centered within the right bezel and fully contained');
   assert.match(rotateScreen, /bezierCurveTo/, 'original curved lime rotation arrows remain');
   assert.ok(rotateScreen.indexOf("ctx.fillText('THE PITCH AWAITS'") < rotateScreen.indexOf('const phoneW='),
     'THE PITCH AWAITS is moved to the upper position');
