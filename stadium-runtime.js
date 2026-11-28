@@ -724,7 +724,7 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
  function setStadiumLoadState(state,error=''){
   stadiumLoadState=state;stadiumLoadError=error;boot.state=state;boot.progress=stadiumLoadProgress;boot.error=error;
  }
- async function finishStadiumLoad(gltf){
+ function finishStadiumLoad(gltf){
   const finishStartedAt=performance.now();
   const stadium=gltf.scene;
   const traversalStartedAt=performance.now();
@@ -740,8 +740,7 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
   // Place player feet on the actual GLB pitch surface, not at world Y=0.
   playerRenderer.setGroundHeight(pitchSurfaceY + 0.025);
   scene.add(stadium);
-  try{const published=await fetchPublishedStadiumOverrides();const applied=applyStadiumOverridePatches(stadium,published.patches);console.info('PITCH 11 shared stadium overrides loaded',{version:published.version,...applied});}
-  catch(error){console.warn('PITCH 11 shared stadium overrides unavailable; using base stadium',error);}
+  fetchPublishedStadiumOverrides().then(published=>{const applied=applyStadiumOverridePatches(stadium,published.patches);console.info('PITCH 11 shared stadium overrides loaded',{version:published.version,...applied});}).catch(error=>console.warn('PITCH 11 shared stadium overrides unavailable; using base stadium',error));
   addFloodlightTowers();pitchMarkingsGroup=addPitchMarkings();pitchDiagnostics.markings={children:pitchMarkingsGroup.children.length,meshes:pitchMarkingsGroup.children.filter(o=>o.isMesh).length,lines:pitchMarkingsGroup.children.filter(o=>o.isLine).length,visible:pitchMarkingsGroup.visible,positionY:pitchMarkingsGroup.position.y,lineY:pitchSurfaceY+.018,lineCount:pitchMarkingsGroup.children.filter(o=>o.isMesh||o.isLine).length,sampleChildren:pitchMarkingsGroup.children.slice(0,6).map(o=>({type:o.type,visible:o.visible,positionY:+o.position.y.toFixed(4),renderOrder:o.renderOrder,material:o.material?{type:o.material.type,depthTest:o.material.depthTest,depthWrite:o.material.depthWrite,transparent:o.material.transparent,opacity:o.material.opacity,side:o.material.side}:null}))};
   previewBall=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),new THREE.MeshStandardMaterial({color:0xf5f4ec,roughness:.38,metalness:.02}));
   previewBall.position.set(0,.23,0);previewBall.visible=false;scene.add(previewBall);
@@ -802,11 +801,11 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
   boot.timings.stadiumRequestStartedMs=Math.round(requestStartedAt-bootStartedAt);
   stadiumTransferCompletedAt=0;
   setStadiumLoadState(attempt?'retrying':'loading');
-  loader.load(stadiumUrl,async gltf=>{
+  loader.load(stadiumUrl,gltf=>{
    const parsedAt=performance.now();
    boot.timings.stadiumRequestToParseMs=Math.round(parsedAt-requestStartedAt);
    if(stadiumTransferCompletedAt)boot.timings.stadiumParseAfterTransferMs=Math.round(parsedAt-stadiumTransferCompletedAt);
-   try{await finishStadiumLoad(gltf);}
+   try{finishStadiumLoad(gltf);}
    catch(e){console.error('PITCH 11 stadium setup failed',e);setStadiumLoadState('error',e&&e.message?e.message:String(e));}
   },event=>{
    if(event&&event.lengthComputable&&event.total>0){
