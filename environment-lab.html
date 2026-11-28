@@ -94,6 +94,7 @@ body.ui-hidden .hud button,body.ui-hidden #drone-hud button,body.ui-hidden #pov-
   <button id="pov" title="Player POV walk" aria-label="Player POV walk">◉</button>
   <button id="tunnel" title="Tunnel entry" aria-label="Tunnel entry">⇢</button>
   <button id="element-ids" title="Show color-coded element IDs" aria-label="Show element IDs" aria-pressed="false">#</button>
+  <button id="pitchy-stadium-toggle" title="Open Pitchy Stadium" aria-label="Open Pitchy Stadium">✦</button>
   <button id="day" class="active" data-time="0" title="Day" aria-label="Day">☀</button>
   <button id="sunset" data-time="1" title="Sunset" aria-label="Sunset">◒</button>
   <button id="night" data-time="2" title="Night" aria-label="Night">☾</button>
@@ -120,6 +121,7 @@ body.ui-hidden .hud button,body.ui-hidden #drone-hud button,body.ui-hidden #pov-
 <div id="status">MATCHDAY ENVIRONMENT · LOADING LIVE STADIUM SYSTEM…</div>
 <div id="loading">LOADING LIVE MATCHDAY ENVIRONMENT<small>Using the current PITCH 11 stadium runtime · player models and gameplay disabled</small></div>
 <script type="module">
+import { mountPitchyStadium } from './engine/pitchy-stadium.mjs';
 const runtimeImport=import('./stadium-environment-runtime.js');
 runtimeImport.catch(error=>{
  const message=error&&error.message?error.message:String(error||'Unknown runtime import error');
@@ -312,6 +314,7 @@ function syncBootStatus(){
 setInterval(syncBootStatus,250);
 function boot(){
  if(ready)return;ready=true;loading.style.display='none';
+ window.P11PitchyStadium=mountPitchyStadium();
  const d=window.P11Stadium.diagnostics;
  status.textContent='LIVE STADIUM · '+(d.crowdCount||0)+' CROWD ACTORS · PLAYER / GAMEPLAY SYSTEMS DISABLED';
  selectView('broadcast');requestAnimationFrame(animate);
@@ -337,6 +340,11 @@ document.querySelectorAll('#drone-hud button[data-move]').forEach(button=>{
  button.addEventListener('pointerdown',start);button.addEventListener('pointerup',stop);button.addEventListener('pointercancel',stop);button.addEventListener('lostpointercapture',stop);
 });
 canvas.addEventListener('pointerdown',e=>{
+ if(window.P11PitchyStadiumActive){
+  const id=window.P11Stadium?.pickObjectAt(e.clientX,e.clientY,canvas.getBoundingClientRect());
+  if(id)window.dispatchEvent(new CustomEvent('p11stadiumobjectselected',{detail:{id}}));
+  e.preventDefault();return;
+ }
  if(pov.active){pov.drag=true;pov.lastX=e.clientX;pov.lastY=e.clientY;canvas.setPointerCapture(e.pointerId);return;}
  if(!drone.active)return;drone.drag=true;drone.lastX=e.clientX;drone.lastY=e.clientY;canvas.setPointerCapture(e.pointerId);
 });
