@@ -28,7 +28,7 @@ export function parseStadiumPrompt(prompt,selected){
    patch.scale={x:clamp((Number(current.x)||1)*factor,.05,10),y:clamp((Number(current.y)||1)*factor,.05,10),z:clamp((Number(current.z)||1)*factor,.05,10)};
   }
  }
- const scaleMatch=text.match(/(?:nagyobb|kisebb|méretezd|scale|bigger|smaller|resize)[^0-9-]{0,24}(-?\\d+(?:[.,]\\d+)?)\\s*(%|x|×|szeres(?:ére)?|times)?/i)||text.match(/(-?\\d+(?:[.,]\\d+)?)\\s*(%|x|×|szeres(?:ére)?|times)?[^a-záéíóöőúüű]{0,5}(?:nagyobb|kisebb|bigger|smaller)/i);
+ const scaleMatch=text.match(/(?:nagyobb|kisebb|méretezd|scale|bigger|smaller|resize)[^0-9-]{0,24}(-?\d+(?:[.,]\d+)?)\s*(%|x|×|szeres(?:ére)?|times)?/i)||text.match(/(-?\d+(?:[.,]\d+)?)\s*(%|x|×|szeres(?:ére)?|times)?[^a-záéíóöőúüű]{0,5}(?:nagyobb|kisebb|bigger|smaller)/i);
  if(scaleMatch&&!patch.scale){
   const raw=Number(scaleMatch[1].replace(',','.')),unit=scaleMatch[2]||'',smaller=/kisebb|smaller/i.test(text);
   const factor=unit==='%'?(smaller?1-raw/100:1+raw/100):(smaller?1/Math.max(1.01,Math.abs(raw)):Math.max(.05,Math.abs(raw)));
