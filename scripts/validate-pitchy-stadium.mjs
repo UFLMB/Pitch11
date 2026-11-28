@@ -24,7 +24,7 @@ assert.match(shared, /SUPABASE_PUBLISHABLE_KEY/);
 assert.match(publish, /withSupabase\(\{ auth: "user" \}/);
 assert.match(publish, /from\("admin_users"\)/);
 assert.match(publish, /expectedVersion/);
-assert.match(publish, /\\.eq\\(\"id\", \"main\"\\)\\.eq\\(\"version\", expectedVersion\\)/);
+assert.match(publish, /\.eq\("id", "main"\)\.eq\("version", expectedVersion\)/);
 assert.match(publish, /stadium_override_history/);
 assert.match(migration, /enable row level security/i);
 assert.match(migration, /grant select on table public\.stadium_overrides to anon, authenticated/i);
