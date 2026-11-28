@@ -143,6 +143,6 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
   if(action==='rollback')await publish('rollback');
  });
  document.querySelector('#pitchy-stadium-toggle')?.addEventListener('click',()=>{const open=!panel.classList.contains('open');panel.classList.toggle('open',open);window.P11PitchyStadiumActive=open;if(open){loadObjects();if(!selected&&objects.length)select(objects[0].id);refreshAdmin();}});
- window.addEventListener('p11stadiumready',loadObjects);window.addEventListener('p11stadiumoverridesready',loadObjects);window.addEventListener('p11stadiumoverrideserror',e=>setStatus('A közös stadionverzió nem tölthető be: '+(e.detail||'kapcsolati hiba'),'error'));window.addEventListener('p11stadiumobjectselected',e=>{if(e.detail?.id)select(e.detail.id);});loadObjects();syncPublishControls();
+ window.addEventListener('p11stadiumready',loadObjects);window.addEventListener('p11stadiumoverridesready',loadObjects);window.addEventListener('p11stadiumoverrideserror',e=>{loadObjects();setStatus('A közös stadionverzió nem tölthető be: '+(e.detail||'kapcsolati hiba')+' · helyi előnézet továbbra is használható.','error');});window.addEventListener('p11stadiumobjectselected',e=>{if(e.detail?.id)select(e.detail.id);});loadObjects();syncPublishControls();
  return{panel,refresh:loadObjects,select};
 }
