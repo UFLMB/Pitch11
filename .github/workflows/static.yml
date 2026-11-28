@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -283,6 +283,19 @@ jobs:
           node --check stadium-runtime.js
       - name: Validate main gameplay, offline cache and diagnostic export regressions
         run: node scripts/validate-main-gameplay-state.mjs
+      - name: Run desktop and mobile Chromium smoke tests
+        run: |
+          npm install --prefix /tmp/p11-browser --no-save playwright@1.56.1
+          /tmp/p11-browser/node_modules/.bin/playwright install --with-deps chromium
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/pitch11-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/ >/dev/null
+          PITCH11_BASE_URL=http://127.0.0.1:4173/ node scripts/browser-smoke.mjs
       - name: Run simulation and adapter regression tests
         run: node --test engine/*.test.mjs
 
