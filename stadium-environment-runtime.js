@@ -1298,7 +1298,8 @@ function finishStadiumLoad(gltf){
   scene.traverse(object=>{
    if(!object.isMesh||!object.geometry)return;
    const name=object.name||object.type||'Unnamed mesh';
-   if(/crowd|fan actor|security actor|staff actor|match player|player model/i.test(name))return;
+   let ancestor=object,animatedActor=false;while(ancestor&&ancestor!==scene){if(/crowd|fan actor|security actor|staff actor|match player|player model/i.test(ancestor.name||'')){animatedActor=true;break;}ancestor=ancestor.parent;}
+   if(animatedActor)return;
    const id=pitchyObjectPath(object);pitchyPathMap.set(id,object);
    records.push({id,name,kind:object.type,category:pitchyCategory(name),position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible});
   });
@@ -1313,12 +1314,15 @@ function finishStadiumLoad(gltf){
   };
   vector(object.position,patch.position,-500,500);vector(object.rotation,patch.rotation,-Math.PI*8,Math.PI*8);vector(object.scale,patch.scale,.05,10);
   if(typeof patch.visible==='boolean')object.visible=patch.visible;
-  if((patch.color||Number.isFinite(Number(patch.roughness))||Number.isFinite(Number(patch.metalness)))&&!Array.isArray(object.material)&&object.material){
-   if(object.material===original.material)object.material=object.material.clone();
-   if(patch.color&&object.material.color){try{object.material.color.set(patch.color);}catch{return false;}}
-   if(Number.isFinite(Number(patch.roughness))&&'roughness'in object.material)object.material.roughness=Math.max(0,Math.min(1,Number(patch.roughness)));
-   if(Number.isFinite(Number(patch.metalness))&&'metalness'in object.material)object.material.metalness=Math.max(0,Math.min(1,Number(patch.metalness)));
-   object.material.needsUpdate=true;
+  if((patch.color||Number.isFinite(Number(patch.roughness))||Number.isFinite(Number(patch.metalness)))&&object.material){
+   if(object.material===original.material)object.material=Array.isArray(object.material)?object.material.map(material=>material?.clone?.()||material):object.material.clone();
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials){if(!material)continue;
+    if(patch.color&&material.color){try{material.color.set(patch.color);}catch{return false;}}
+    if(Number.isFinite(Number(patch.roughness))&&'roughness'in material)material.roughness=Math.max(0,Math.min(1,Number(patch.roughness)));
+    if(Number.isFinite(Number(patch.metalness))&&'metalness'in material)material.metalness=Math.max(0,Math.min(1,Number(patch.metalness)));
+    material.needsUpdate=true;
+   }
   }
   object.updateMatrixWorld(true);return true;
  }
