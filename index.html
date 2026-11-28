@@ -1816,6 +1816,8 @@ function drawSubs(){
   ubtn(W*0.04,H*0.84,W*0.22,H*0.11,M.conf?'TAP TO CONFIRM':'QUIT MATCH',()=>{if(M.conf)quitMatch();else M.conf=1;},M.conf?'rgba(255,60,40,.5)':0);
   ubtn(W*0.72,H*0.84,W*0.24,H*0.11,'INSTRUCTIONS',()=>{M.instr=1;});
 }
+const p11RotateScreenLogo=new Image();
+p11RotateScreenLogo.src='./assets/pitch11-icon.svg';
 function drawHud(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
   if(H>W){
@@ -1824,6 +1826,15 @@ function drawHud(){
     ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
     const cx=W*.5,cy=H*.49;
     ctx.textAlign='center';ctx.textBaseline='middle';
+    // Official PITCH 11 mark, centered above the headline at a restrained responsive size.
+    const logoSize=Math.max(42,Math.min(H*.075,58));
+    if(p11RotateScreenLogo.complete&&p11RotateScreenLogo.naturalWidth){
+      ctx.save();
+      ctx.shadowColor='rgba(0,0,0,.42)';ctx.shadowBlur=H*.012;ctx.shadowOffsetY=H*.004;
+      ctx.drawImage(p11RotateScreenLogo,cx-logoSize*.5,H*.085-logoSize*.5,logoSize,logoSize);
+      ctx.restore();
+    }
+
     // The two headline lines exchange positions; the redundant brand label is removed.
     ctx.fillStyle='#a3e635';
     ctx.font='italic 900 '+Math.max(14,Math.min(W*.052,21))+'px Arial,sans-serif';
