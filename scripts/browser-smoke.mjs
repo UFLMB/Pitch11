@@ -26,11 +26,15 @@ try {
     const consoleErrors = [];
     const pageErrors = [];
     const failedRequests = [];
+    const httpErrors = [];
 
     page.on('console', message => {
       if (message.type() === 'error') consoleErrors.push(message.text());
     });
     page.on('pageerror', error => pageErrors.push(error.stack || error.message));
+    page.on('response', response => {
+      if (response.status() >= 400) httpErrors.push({ url: response.url(), status: response.status() });
+    });
     page.on('requestfailed', request => {
       failedRequests.push({
         url: request.url(),
@@ -71,7 +75,8 @@ try {
       canvas: canvasState,
       uncaughtPageErrors: pageErrors.length,
       consoleErrors,
-      failedRequests
+      failedRequests,
+      httpErrors
     });
     await context.close();
   }
@@ -84,6 +89,10 @@ for (const result of results) {
   if (result.consoleErrors.length) {
     console.warn(`[DIAGNOSTIC] ${result.profile}: ${result.consoleErrors.length} console error(s):`);
     for (const error of result.consoleErrors) console.warn(`  - ${error}`);
+  }
+  if (result.httpErrors.length) {
+    console.warn(`[DIAGNOSTIC] ${result.profile}: HTTP error responses:`);
+    for (const error of result.httpErrors) console.warn(`  - HTTP ${error.status}: ${error.url}`);
   }
   if (result.failedRequests.length) {
     console.warn(`[DIAGNOSTIC] ${result.profile}: ${result.failedRequests.length} failed request(s):`);
