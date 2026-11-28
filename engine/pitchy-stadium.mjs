@@ -71,7 +71,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
  const setStatus=(s,state='')=>{status.textContent=s;status.dataset.state=state;};
  const getClient=()=>{if(!supabasePromise)supabasePromise=import('https://esm.sh/@supabase/supabase-js@2.95.0').then(({createClient})=>createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}));return supabasePromise;};
  const find=id=>objects.find(o=>o.id===id);
- const syncPublishControls=()=>{const sharedReady=!!api()?.publishedStadiumReady;publishButton.disabled=!adminReady||!sharedReady||!patches.length;rollbackButton.disabled=!adminReady||!sharedReady||globalVersion<1;signoutButton.disabled=!adminReady;versionLabel.textContent=sharedReady?'Közös stadionverzió: v'+globalVersion+(adminReady?' · ADMIN JOGOSULTSÁG AKTÍV':' · csak előnézet'):'Közös stadionverzió: betöltés alatt';};
+ const syncPublishControls=()=>{const sharedReady=!!api()?.publishedStadiumReady,sharedAvailable=!!api()?.publishedStadiumAvailable;publishButton.disabled=!adminReady||!sharedAvailable||!patches.length;rollbackButton.disabled=!adminReady||!sharedAvailable||globalVersion<1;signoutButton.disabled=!adminReady;versionLabel.textContent=sharedAvailable?'Közös stadionverzió: v'+globalVersion+(adminReady?' · ADMIN JOGOSULTSÁG AKTÍV':' · csak előnézet'):sharedReady?'Közös stadionverzió: nem elérhető · helyi előnézet':'Közös stadionverzió: betöltés alatt';};
  const renderSelected=()=>{
   selectedBox.replaceChildren();if(!selected){selectedBox.textContent='Nincs kijelölt objektum';return;}
   const title=document.createElement('strong');title.textContent=selected.name||selected.id;selectedBox.appendChild(title);
