@@ -1,0 +1,33 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const read = path => fs.readFileSync(path, 'utf8');
+const lab = read('environment-lab.html');
+const editor = read('engine/pitchy-stadium.mjs');
+const envRuntime = read('stadium-environment-runtime.js');
+const matchRuntime = read('stadium-runtime.js');
+const shared = read('engine/stadium-overrides.mjs');
+const publish = read('supabase/functions/publish-stadium/index.ts');
+const migration = read('supabase/migrations/20261128140018_pitch11_stadium_overrides.sql');
+
+assert.match(lab, /id="pitchy-stadium-toggle"/);
+assert.match(lab, /mountPitchyStadium/);
+assert.match(editor, /parseStadiumPrompt/);
+assert.match(editor, /signInWithOtp/);
+assert.match(editor, /functions\.invoke\('publish-stadium'/);
+assert.match(editor, /mergePatchSets\(globalPatches,patches\)/);
+assert.match(editor, /data-action="rollback"/);
+assert.match(envRuntime, /fetchPublishedStadiumOverrides/);
+assert.match(envRuntime, /getStadiumObjectPath\(object,pitchyStadiumRoot\)/);
+assert.match(matchRuntime, /applyStadiumOverridePatches\(stadium,published\.patches\)/);
+assert.match(shared, /SUPABASE_PUBLISHABLE_KEY/);
+assert.match(publish, /withSupabase\(\{ auth: "user" \}/);
+assert.match(publish, /from\("admin_users"\)/);
+assert.match(publish, /expectedVersion/);
+assert.match(publish, /\.eq\("id", "main"\)\.eq\("version", expectedVersion\)/);
+assert.match(publish, /stadium_override_history/);
+assert.match(migration, /enable row level security/i);
+assert.match(migration, /grant select on table public\.stadium_overrides to anon, authenticated/i);
+assert.match(migration, /revoke all on table public\.stadium_override_history from anon, authenticated/i);
+assert.doesNotMatch(publish, /user_metadata/);
+console.log('PITCHY STADIUM integration, admin authorization, versioning and RLS wiring validated.');

@@ -5,6 +5,7 @@ import { createGoalNetPositions, DEFAULT_GOAL_LAYOUT } from './engine/goal-geome
 import { createProductionSecurityPositions } from './engine/stadium-atmosphere.mjs';
 import { MatchPlayerRenderer } from './engine/match-player-renderer.mjs';
 import { mapLegacyBallState } from './engine/match-ball-state.mjs';
+import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadiumObjectPath } from './engine/stadium-overrides.mjs';
 (() => {
  const host=document.getElementById('stadium3d');if(!host)return;
  const boot=window.P11StadiumBoot||(window.P11StadiumBoot={});
@@ -57,6 +58,7 @@ import { mapLegacyBallState } from './engine/match-ball-state.mjs';
  syncRendererSize();
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=false;host.appendChild(renderer.domElement);
  const scene=new THREE.Scene();
+ let pitchyStadiumRoot=null,publishedStadiumVersion=0,publishedStadiumPatches=[],publishedStadiumReady=false,publishedStadiumAvailable=false;
  const environmentMode=true; // Isolated runtime for environment-lab.html only.
  let playerRenderer=null,matchBallMesh=null,matchBallShadow=null;
  if(!environmentMode){
@@ -1101,7 +1103,9 @@ function finishStadiumLoad(gltf){
    if(environmentMode){try{tunnelClearanceDiagnostics=carveStadiumForPlayerEntrance(stadium);}catch(e){console.warn('PITCH 11 tunnel clearance carving skipped',e);}}
   // Place player feet on the actual GLB pitch surface, not at world Y=0.
   if(playerRenderer)playerRenderer.setGroundHeight(pitchSurfaceY + 0.025);
-  scene.add(stadium);addFloodlightTowers();pitchMarkingsGroup=addPitchMarkings();pitchMarkingsGroup.name='PITCH MARKINGS';pitchDiagnostics.tunnelClearance=tunnelClearanceDiagnostics;pitchDiagnostics.markings={children:pitchMarkingsGroup.children.length,meshes:pitchMarkingsGroup.children.filter(o=>o.isMesh).length,lines:pitchMarkingsGroup.children.filter(o=>o.isLine).length,visible:pitchMarkingsGroup.visible,positionY:pitchMarkingsGroup.position.y,lineY:pitchSurfaceY+.018,lineCount:pitchMarkingsGroup.children.filter(o=>o.isMesh||o.isLine).length,sampleChildren:pitchMarkingsGroup.children.slice(0,6).map(o=>({type:o.type,visible:o.visible,positionY:+o.position.y.toFixed(4),renderOrder:o.renderOrder,material:o.material?{type:o.material.type,depthTest:o.material.depthTest,depthWrite:o.material.depthWrite,transparent:o.material.transparent,opacity:o.material.opacity,side:o.material.side}:null}))};
+  pitchyStadiumRoot=stadium;scene.add(stadium);
+  fetchPublishedStadiumOverrides().then(published=>{publishedStadiumVersion=published.version;publishedStadiumPatches=published.patches;publishedStadiumReady=true;publishedStadiumAvailable=true;const applied=applyStadiumOverridePatches(stadium,published.patches);console.info('PITCH 11 shared stadium overrides loaded',{version:published.version,...applied});window.dispatchEvent(new CustomEvent('p11stadiumoverridesready'));}).catch(error=>{publishedStadiumReady=true;publishedStadiumAvailable=false;console.warn('PITCH 11 shared stadium overrides unavailable; using base stadium',error);window.dispatchEvent(new CustomEvent('p11stadiumoverrideserror',{detail:error?.message||'Unavailable'}));});
+  addFloodlightTowers();pitchMarkingsGroup=addPitchMarkings();pitchMarkingsGroup.name='PITCH MARKINGS';pitchDiagnostics.tunnelClearance=tunnelClearanceDiagnostics;pitchDiagnostics.markings={children:pitchMarkingsGroup.children.length,meshes:pitchMarkingsGroup.children.filter(o=>o.isMesh).length,lines:pitchMarkingsGroup.children.filter(o=>o.isLine).length,visible:pitchMarkingsGroup.visible,positionY:pitchMarkingsGroup.position.y,lineY:pitchSurfaceY+.018,lineCount:pitchMarkingsGroup.children.filter(o=>o.isMesh||o.isLine).length,sampleChildren:pitchMarkingsGroup.children.slice(0,6).map(o=>({type:o.type,visible:o.visible,positionY:+o.position.y.toFixed(4),renderOrder:o.renderOrder,material:o.material?{type:o.material.type,depthTest:o.material.depthTest,depthWrite:o.material.depthWrite,transparent:o.material.transparent,opacity:o.material.opacity,side:o.material.side}:null}))};
   if(!environmentMode){previewBall=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),new THREE.MeshStandardMaterial({color:0xf5f4ec,roughness:.38,metalness:.02}));previewBall.position.set(0,.23,0);previewBall.visible=false;scene.add(previewBall);}
   try{addCrowd();addSecurity();addStaff();}catch(e){console.warn('PITCH 11 matchday atmosphere partially skipped',e);}
   board(112,0,-36.5,0);sidelineBoardWithOpenings(36.5,[[-17.1,-7.9],[-4.7,4.7],[7.9,17.1]]);board(72,-DEFAULT_GOAL_LAYOUT.endBoardX,0,Math.PI/2);board(72,DEFAULT_GOAL_LAYOUT.endBoardX,0,-Math.PI/2);
@@ -1266,16 +1270,95 @@ function finishStadiumLoad(gltf){
    renderer.render(scene,camera);
    return true;
   }
+
+ const pitchyBaselines=new WeakMap(),pitchyPathMap=new Map();
+ function pitchyObjectPath(object){
+  return pitchyStadiumRoot?getStadiumObjectPath(object,pitchyStadiumRoot):'';
+ }
+ function pitchyCategory(name){
+  const n=String(name||'').toLowerCase();
+  if(/seat|chair|bleacher/.test(n))return 'SEATING';
+  if(/roof|stand|tier|concourse|facade|beam|truss|pillar|column|wall|stair|railing/.test(n))return 'STRUCTURE';
+  if(/board|advert|led|screen|banner|sign|sponsor/.test(n))return 'ADVERTISING';
+  if(/light|lamp|flood|speaker|camera|flag|gate|door|tunnel|goal|net|bench|dugout/.test(n))return 'EQUIPMENT';
+  if(/pitch|turf|grass|field|marking/.test(n))return 'PITCH';
+  return 'OTHER';
+ }
+ function pitchyFindObject(id){
+  let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object.isMesh&&pitchyObjectPath(object)===id)found=object;});return found;
+ }
+ function pitchySnapshot(object){
+  if(!pitchyBaselines.has(object))pitchyBaselines.set(object,{
+   position:object.position.clone(),rotation:object.rotation.clone(),scale:object.scale.clone(),visible:object.visible,
+   material:object.material,materialColor:Array.isArray(object.material)?null:object.material?.color?.clone?.()||null,
+   roughness:Array.isArray(object.material)?null:object.material?.roughness,metalness:Array.isArray(object.material)?null:object.material?.metalness
+  });
+  return pitchyBaselines.get(object);
+ }
+ function pitchyListObjects(){
+  const records=[];pitchyPathMap.clear();
+  pitchyStadiumRoot?.traverse(object=>{
+   if(!object.isMesh||!object.geometry)return;
+   const name=object.name||object.type||'Unnamed mesh';
+   let ancestor=object,animatedActor=false;while(ancestor&&ancestor!==scene){if(/crowd|fan actor|security actor|staff actor|match player|player model/i.test(ancestor.name||'')){animatedActor=true;break;}ancestor=ancestor.parent;}
+   if(animatedActor)return;
+   const id=pitchyObjectPath(object);pitchyPathMap.set(id,object);
+   records.push({id,name,kind:object.type,category:pitchyCategory(name),position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible});
+  });
+  records.sort((a,b)=>a.id.localeCompare(b.id));return records;
+ }
+ function pitchyApplyObjectPatch(id,patch){
+  const object=pitchyFindObject(id);if(!object||!patch||typeof patch!=='object')return false;
+  const original=pitchySnapshot(object);
+  const vector=(target,values,min,max)=>{
+   if(!values||typeof values!=='object')return;
+   for(const axis of ['x','y','z'])if(Number.isFinite(Number(values[axis])))target[axis]=Math.max(min,Math.min(max,Number(values[axis])));
+  };
+  vector(object.position,patch.position,-500,500);vector(object.rotation,patch.rotation,-Math.PI*8,Math.PI*8);vector(object.scale,patch.scale,.05,10);
+  if(typeof patch.visible==='boolean')object.visible=patch.visible;
+  if((patch.color||Number.isFinite(Number(patch.roughness))||Number.isFinite(Number(patch.metalness)))&&object.material){
+   if(object.material===original.material)object.material=Array.isArray(object.material)?object.material.map(material=>material?.clone?.()||material):object.material.clone();
+   const materials=Array.isArray(object.material)?object.material:[object.material];
+   for(const material of materials){if(!material)continue;
+    if(patch.color&&material.color){try{material.color.set(patch.color);}catch{return false;}}
+    if(Number.isFinite(Number(patch.roughness))&&'roughness'in material)material.roughness=Math.max(0,Math.min(1,Number(patch.roughness)));
+    if(Number.isFinite(Number(patch.metalness))&&'metalness'in material)material.metalness=Math.max(0,Math.min(1,Number(patch.metalness)));
+    material.needsUpdate=true;
+   }
+  }
+  object.updateMatrixWorld(true);return true;
+ }
+ function pitchyResetObjectPatch(id){
+  const object=pitchyFindObject(id),original=object&&pitchyBaselines.get(object);if(!object||!original)return false;
+  object.position.copy(original.position);object.rotation.copy(original.rotation);object.scale.copy(original.scale);object.visible=original.visible;
+  if(object.material!==original.material){object.material.dispose?.();object.material=original.material;}
+  if(original.materialColor&&original.material?.color)original.material.color.copy(original.materialColor);
+  if(original.roughness!==undefined&&original.roughness!==null)original.material.roughness=original.roughness;
+  if(original.metalness!==undefined&&original.metalness!==null)original.material.metalness=original.metalness;
+  object.updateMatrixWorld(true);return true;
+ }
+ function pitchyResetAllObjectPatches(){
+  for(const [id] of pitchyPathMap)pitchyResetObjectPatch(id);
+  pitchyStadiumRoot?.traverse(object=>{if(object.isMesh){const baseline=pitchyBaselines.get(object);if(baseline){object.position.copy(baseline.position);object.rotation.copy(baseline.rotation);object.scale.copy(baseline.scale);object.visible=baseline.visible;if(object.material!==baseline.material){object.material.dispose?.();object.material=baseline.material;}if(baseline.materialColor&&baseline.material?.color)baseline.material.color.copy(baseline.materialColor);if(baseline.roughness!==undefined&&baseline.roughness!==null)baseline.material.roughness=baseline.roughness;if(baseline.metalness!==undefined&&baseline.metalness!==null)baseline.material.metalness=baseline.metalness;}}});
+ }
+ function pitchyPickObjectAt(clientX,clientY,rect){
+  if(!rect||!rect.width||!rect.height)return null;
+  const pointer=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1),raycaster=new THREE.Raycaster();
+  raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(scene,true);
+  for(const hit of hits){if(hit.object?.isMesh&&hit.object.geometry){const id=pitchyObjectPath(hit.object);if(id)return pitchyPathMap.has(id)?id:(pitchyListObjects(),pitchyPathMap.has(id)?id:null);}}
+  return null;
+ }
  window.P11Stadium={
    get ready(){return ready;},get environmentMode(){return environmentMode;},get scene(){return scene;},get camera(){return camera;},get renderer(){return renderer;},get status(){return stadiumLoadState;},get progress(){return stadiumLoadProgress;},
    get error(){return stadiumLoadError;},get previewFailure(){return previewFailure;},get mobile(){return mobile;},
-   get playerEntrance(){return playerEntranceTunnel;},
+   get playerEntrance(){return playerEntranceTunnel;},get publishedStadiumVersion(){return publishedStadiumVersion;},get publishedStadiumReady(){return publishedStadiumReady;},get publishedStadiumAvailable(){return publishedStadiumAvailable;},getPublishedStadiumPatches(){return publishedStadiumPatches.map(item=>({id:item.id,patch:{...item.patch}}));},setPublishedStadiumState(version,patches){publishedStadiumVersion=Number(version)||0;publishedStadiumPatches=Array.isArray(patches)?patches:[];publishedStadiumReady=true;publishedStadiumAvailable=true;},
    get playerModelsReady(){return !!playerRenderer&&playerRenderer.ready&&playerRenderer.expectedCount>0&&playerRenderer.count>=playerRenderer.expectedCount;},get playerModelsStatus(){return playerRenderer?playerRenderer.status:'disabled-in-environment-viewer'},
    get diagnostics(){return{mobile,status:stadiumLoadState,progress:stadiumLoadProgress,error:stadiumLoadError,attempts:stadiumLoadAttempts,crowdCount:crowdFans.length,optionalAssets:{...optionalAssets},pitch:{...pitchDiagnostics,markings:pitchDiagnostics.markings?{...pitchDiagnostics.markings}:null,activeGrassMaterials:pitchMaterials.length,textureSource:pitchTextureStatus,pbrLoad:{...pitchGrassPbrDiagnostics,files:{...pitchGrassPbrDiagnostics.files}},textureResolution:pitchTextureCanvas?pitchTextureCanvas.width:0,pitchSurfaceY:+pitchSurfaceY.toFixed(4),markingsVerticalGap:+(.018-pitchSurfaceY).toFixed(4)},playerModels:playerRenderer?{status:playerRenderer.status,assetReady:playerRenderer.ready,ready:playerRenderer.ready&&playerRenderer.expectedCount>0&&playerRenderer.count>=playerRenderer.expectedCount,expectedPlayers:playerRenderer.expectedCount,visiblePlayers:playerRenderer.visibleCount,renderedPlayers:playerRenderer.count,animatedCount:playerRenderer.animatedCount,clipCount:playerRenderer.clipCount,trianglesPerModel:playerRenderer.modelTriangleCount,estimatedPlayerTriangles:playerRenderer.triangleCount,animationHz:playerRenderer.animationUpdateRate,materialVariants:playerRenderer.materialVariants.size,error:playerRenderer.error}:null,renderInfo:{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,lines:renderer.info.render.lines,points:renderer.info.render.points,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures},renderer:{width:renderer.domElement.width,height:renderer.domElement.height,pixelRatio:renderer.getPixelRatio(),maxTextureSize:renderer.capabilities.maxTextureSize}};},
    setPitchSettings(pitch,mowing){
     pitchSettings={pitch:Math.max(0,Math.min(4,pitch|0)),mowing:Math.max(0,Math.min(3,mowing|0))};
     activePitchKey='';updatePreviewPitch(pitchSettings.pitch,pitchSettings.mowing);
    },
+   listEditableObjects:pitchyListObjects,applyObjectPatch:pitchyApplyObjectPatch,resetObjectPatch:pitchyResetObjectPatch,resetAllObjectPatches:pitchyResetAllObjectPatches,pickObjectAt:pitchyPickObjectAt,
    render,renderTopDown,renderPreview,renderEnvironment,movePlayerWalk,project,setGoalDimensions,
    registerWalkNavigationRoot,rebuildWalkNavigation:()=>rebuildWalkColliders()
   };
