@@ -9,8 +9,8 @@ export function parseStadiumPrompt(prompt,selected){
  if(hex||color)patch.color=(hex?.[0]||color[1]).toLowerCase();
  if(/elrejt|tüntesd el|hide\b|invisible/i.test(text))patch.visible=false;
  if(/jelenítsd meg|mutasd meg|látható|show\b|visible/i.test(text))patch.visible=true;
- const amount=text.match(/(-?\d+(?:[.,]\d+)?)\s*(m(?:éter)?|meter|metre|cm)\b/i);
- const value=amount?Number(amount[1].replace(',','.'))*(/^cm$/i.test(amount[2])?.01:1):null;
+ const amount=text.match(/(-?\d+(?:[.,]\d+)?)\s*(m(?:éter)?(?:rel)?|meter|metre|cm|fok(?:kal)?|degrees?|deg)\b/i);
+ const unit=amount?.[2]||'',isAngle=/fok|degree|deg/i.test(unit);\n const value=amount?Number(amount[1].replace(',','.'))*(/^cm$/i.test(unit)?.01:1):null;
  const axis=/\b(x|y|z)\b/i.exec(text)?.[1]?.toLowerCase();
  if(value!==null&&Number.isFinite(value)){
   if(/emeld|feljebb|raise|move up|higher|lejjebb|süllyeszd|lower|move|helyezd|position|arrébb/i.test(text)){
@@ -20,7 +20,7 @@ export function parseStadiumPrompt(prompt,selected){
    next[a]=clamp(next[a]+value,-500,500);patch.position=next;
   }else if(/forgasd|fordítsd|rotate|turn/i.test(text)){
    const current=selected.rotation||{x:0,y:0,z:0},next={x:Number(current.x)||0,y:Number(current.y)||0,z:Number(current.z)||0},a=axis||'y';
-   next[a]=clamp(next[a]+value*Math.PI/180,-Math.PI*8,Math.PI*8);patch.rotation=next;
+   next[a]=clamp(next[a]+(isAngle?value*Math.PI/180:value),-Math.PI*8,Math.PI*8);patch.rotation=next;
   }else if(/nagyobb|kisebb|méretezd|scale|bigger|smaller|resize/i.test(text)){
    const factor=/kisebb|smaller/i.test(text)?1/Math.max(1.01,Math.abs(value)):Math.max(.05,Math.abs(value)),current=selected.scale||{x:1,y:1,z:1};
    patch.scale={x:clamp((Number(current.x)||1)*factor,.05,10),y:clamp((Number(current.y)||1)*factor,.05,10),z:clamp((Number(current.z)||1)*factor,.05,10)};
