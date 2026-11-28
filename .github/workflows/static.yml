@@ -75,6 +75,26 @@ jobs:
           });
           console.log(`Checked ${inline.length} inline application scripts.`);
           NODE
+      - name: Check Environment Lab inline application scripts
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+          const html = fs.readFileSync('environment-lab.html', 'utf8');
+          const tags = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+          const inline = tags.filter(([, attrs, body]) => !/\\bsrc\\s*=/.test(attrs) && !/type=["'](?:importmap|application\\/ld\\+json)["']/i.test(attrs) && body.trim());
+          if (!inline.length) throw new Error('No Environment Lab inline scripts found');
+          inline.forEach(([, attrs, body], i) => {
+            const ext = /type=["']module["']/i.test(attrs) ? 'mjs' : 'cjs';
+            const file = `/tmp/pitch11-environment-inline-${i}.${ext}`;
+            fs.writeFileSync(file, body);
+            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+            if (result.status !== 0) { process.stderr.write(result.stderr || result.stdout); process.exit(result.status || 1); }
+          });
+          console.log(`Checked ${inline.length} Environment Lab inline scripts.`);
+          NODE
+      - name: Validate Pitchy Stadium publishing and isolation
+        run: node scripts/validate-pitchy-stadium.mjs
       - name: Validate PITCH 11 audio module and registered assets
         run: |
           node --check engine/audio-assets.mjs
@@ -241,6 +261,7 @@ jobs:
           node --check engine/pitchy.mjs
           node --check engine/pitchy-v2.mjs
           node --check engine/pitchy-stadium.mjs
+          node --check engine/stadium-overrides.mjs
           node --input-type=module <<'NODE'
           import assert from 'node:assert/strict';
           import { analysePitchyBrief } from './engine/pitchy-v2.mjs';
