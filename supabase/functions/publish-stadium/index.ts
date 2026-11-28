@@ -81,6 +81,7 @@ const handler = withSupabase({ auth: "user" }, async (req, ctx) => {
     const { data: current, error: currentError } = await ctx.supabaseAdmin
       .from("stadium_overrides").select("id,version,patches,updated_at").eq("id", "main").single();
     if (currentError || !current) return json({ error: "Published stadium record is unavailable." }, 500, origin);
+    if (body.action === "status") return json({ isAdmin: true, userId, version: current.version, patches: current.patches }, 200, origin);
     const expectedVersion = Number(body.expectedVersion);
     if (!Number.isInteger(expectedVersion) || expectedVersion !== Number(current.version)) {
       return json({ error: "The published stadium changed since this draft was loaded. Reload the latest version before publishing.", currentVersion: current.version }, 409, origin);
