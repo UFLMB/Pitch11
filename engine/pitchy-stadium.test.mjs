@@ -8,4 +8,5 @@ test('vertical movement',()=>assert.deepEqual(parseStadiumPrompt('Emeld fel 2 m�
 test('axis movement',()=>assert.deepEqual(parseStadiumPrompt('Move z 1.5 m',selected),{position:{x:1,y:3,z:5.5}}));
 test('rotation',()=>assert.ok(Math.abs(parseStadiumPrompt('Forgasd Y tengelyen 90 fokkal',selected).rotation.y-Math.PI/2)<1e-9));
 test('hide',()=>assert.deepEqual(parseStadiumPrompt('Tüntesd el',selected),{visible:false}));
+test('scale factor prompt',()=>assert.deepEqual(parseStadiumPrompt('Make it 1.5x bigger',selected),{scale:{x:1.5,y:1.5,z:1.5}}));
 test('rejects unknown prompt and missing selection',()=>{assert.throws(()=>parseStadiumPrompt('Legyen arany',null));assert.throws(()=>parseStadiumPrompt('Csinálj valami szépet',selected));});
