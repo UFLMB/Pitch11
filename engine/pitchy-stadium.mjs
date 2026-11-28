@@ -71,7 +71,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
  const setStatus=(s,state='')=>{status.textContent=s;status.dataset.state=state;};
  const getClient=()=>{if(!supabasePromise)supabasePromise=import('https://esm.sh/@supabase/supabase-js@2.95.0').then(({createClient})=>createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}}));return supabasePromise;};
  const find=id=>objects.find(o=>o.id===id);
- const syncPublishControls=()=>{publishButton.disabled=!adminReady||!patches.length;rollbackButton.disabled=!adminReady||globalVersion<1;signoutButton.disabled=!adminReady;versionLabel.textContent='Közös stadionverzió: v'+globalVersion+(adminReady?' · ADMIN JOGOSULTSÁG AKTÍV':' · csak előnézet');};
+ const syncPublishControls=()=>{const sharedReady=!!api()?.publishedStadiumReady;publishButton.disabled=!adminReady||!sharedReady||!patches.length;rollbackButton.disabled=!adminReady||!sharedReady||globalVersion<1;signoutButton.disabled=!adminReady;versionLabel.textContent=sharedReady?'Közös stadionverzió: v'+globalVersion+(adminReady?' · ADMIN JOGOSULTSÁG AKTÍV':' · csak előnézet'):'Közös stadionverzió: betöltés alatt';};
  const renderSelected=()=>{
   selectedBox.replaceChildren();if(!selected){selectedBox.textContent='Nincs kijelölt objektum';return;}
   const title=document.createElement('strong');title.textContent=selected.name||selected.id;selectedBox.appendChild(title);
@@ -142,6 +142,6 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
   if(action==='rollback')await publish('rollback');
  });
  document.querySelector('#pitchy-stadium-toggle')?.addEventListener('click',()=>{const open=!panel.classList.contains('open');panel.classList.toggle('open',open);window.P11PitchyStadiumActive=open;if(open){loadObjects();if(!selected&&objects.length)select(objects[0].id);refreshAdmin();}});
- window.addEventListener('p11stadiumready',loadObjects);window.addEventListener('p11stadiumobjectselected',e=>{if(e.detail?.id)select(e.detail.id);});loadObjects();syncPublishControls();
+ window.addEventListener('p11stadiumready',loadObjects);window.addEventListener('p11stadiumoverridesready',loadObjects);window.addEventListener('p11stadiumoverrideserror',e=>setStatus('A közös stadionverzió nem tölthető be: '+(e.detail||'kapcsolati hiba'),'error'));window.addEventListener('p11stadiumobjectselected',e=>{if(e.detail?.id)select(e.detail.id);});loadObjects();syncPublishControls();
  return{panel,refresh:loadObjects,select};
 }
