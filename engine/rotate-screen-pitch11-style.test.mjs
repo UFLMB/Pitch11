@@ -14,6 +14,9 @@ test('rotate-screen typography is refined while the handset remains unchanged', 
   assert.match(rotateScreen, /ROTATE YOUR SCREEN/);
   assert.match(rotateScreen, /Turn your phone sideways to continue/);
   assert.match(rotateScreen, /THE PITCH AWAITS/);
+  assert.match(html, /p11RotateScreenLogo\.src='\.\/assets\/pitch11-icon\.svg'/, 'official PITCH 11 logo asset is used');
+  assert.match(rotateScreen, /drawImage\(p11RotateScreenLogo,cx-logoSize\*\.5,H\*\.085-logoSize\*\.5,logoSize,logoSize\)/, 'logo is centered above THE PITCH AWAITS');
+  assert.match(rotateScreen, /logoSize=Math\.max\(42,Math\.min\(H\*\.075,58\)\)/, 'logo uses restrained responsive sizing');
   assert.doesNotMatch(rotateScreen, /MATCHDAY/, 'matchday label is removed');
   assert.doesNotMatch(rotateScreen, /PITCH 11/, 'standalone brand label is removed');
   assert.match(rotateScreen, /roundRect\(px,py,phoneW,phoneH,r\)/, 'original landscape phone outline');
