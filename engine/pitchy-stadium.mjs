@@ -86,6 +86,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
  };
  const select=id=>{const item=find(id);if(!item)return;selected={...item};window.P11PitchyStadiumSelected=id;renderObjects();renderSelected();setStatus('Kijelölve: '+(item.name||item.kind),'success');};
  const applyPatch=(id,patch)=>{
+  if(!api()?.publishedStadiumReady)throw new Error('A közös stadionverzió betöltése folyamatban van. Várj néhány másodpercet.');
   if(patches.length>=MAX_PATCHES&&!patches.some(p=>p.id===id))throw new Error('Elérted a módosítások biztonsági korlátját.');
   undoStack.push(JSON.parse(JSON.stringify(patches)));const old=patches.find(p=>p.id===id);patches=patches.filter(p=>p.id!==id);patches.push({id,patch:{...(old?.patch||{}),...patch}});
   if(!api()?.applyObjectPatch?.(id,patches.at(-1).patch))throw new Error('Az objektum módosítása nem sikerült.');
