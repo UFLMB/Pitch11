@@ -28,6 +28,13 @@ export function parseStadiumPrompt(prompt,selected){
    patch.scale={x:clamp((Number(current.x)||1)*factor,.05,10),y:clamp((Number(current.y)||1)*factor,.05,10),z:clamp((Number(current.z)||1)*factor,.05,10)};
   }
  }
+ const scaleMatch=text.match(/(?:nagyobb|kisebb|méretezd|scale|bigger|smaller|resize)[^0-9-]{0,24}(-?\\d+(?:[.,]\\d+)?)\\s*(%|x|×|szeres(?:ére)?|times)?/i);
+ if(scaleMatch&&!patch.scale){
+  const raw=Number(scaleMatch[1].replace(',','.')),unit=scaleMatch[2]||'',smaller=/kisebb|smaller/i.test(text);
+  const factor=unit==='%'?(smaller?1-raw/100:1+raw/100):(smaller?1/Math.max(1.01,Math.abs(raw)):Math.max(.05,Math.abs(raw)));
+  const current=selected.scale||{x:1,y:1,z:1};
+  patch.scale={x:clamp((Number(current.x)||1)*factor,.05,10),y:clamp((Number(current.y)||1)*factor,.05,10),z:clamp((Number(current.z)||1)*factor,.05,10)};
+ }
  if(/matt|matte/i.test(text))patch.roughness=.9;
  if(/fényes|csillogó|glossy|shiny/i.test(text))patch.roughness=.22;
  if(/fémes|metallic|króm|chrome/i.test(text))patch.metalness=.75;
