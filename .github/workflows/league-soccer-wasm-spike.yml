@@ -1,0 +1,59 @@
+name: League-Soccer Emscripten physics spike
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/league-soccer-web-port
+    paths:
+      - .github/workflows/league-soccer-wasm-spike.yml
+      - experiments/league-soccer-web-port/**
+
+permissions:
+  contents: read
+
+jobs:
+  compile-upstream-physics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Pitch11 experiment branch
+        uses: actions/checkout@v4
+        with:
+          path: pitch11
+
+      - name: Checkout pinned League-Soccer upstream
+        uses: actions/checkout@v4
+        with:
+          repository: awest813/League-Soccer
+          ref: 087414cde936c3e26ed0b8c244d9d85425ec5657
+          path: upstream
+
+      - name: Install native build tools and Boost headers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libboost-dev
+
+      - name: Install Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.74
+          actions-cache-folder: emsdk-cache
+
+      - name: Configure upstream with native game runtime disabled
+        working-directory: upstream
+        run: |
+          emcmake cmake -S . -B build-wasm -G Ninja \
+            -DGAMEPLAYFOOTBALL_BUILD_GAME=OFF \
+            -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile upstream math and ball-physics library for WebAssembly
+        working-directory: upstream
+        run: cmake --build build-wasm --target gf_ballphysicslib --parallel 2
+
+      - name: Upload compiled physics archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: league-soccer-upstream-physics-wasm-archive
+          path: upstream/build-wasm/libgf_ballphysicslib.a
+          if-no-files-found: error
