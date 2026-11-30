@@ -1,4 +1,4 @@
-// Exact browser-side port of ElizaController::_GetPassingOdds() from
+// Copyright 2019 Google LLC & Bastiaan Konings\n// Licensed under the Apache License, Version 2.0.\n// Exact browser-side port of ElizaController::_GetPassingOdds() from
 // awest813/League-Soccer @ 087414cde936c3e26ed0b8c244d9d85425ec5657
 // Source files: src/onthepitch/player/controller/elizacontroller.cpp
 // and src/base/geometry/line.cpp. Apache-2.0 upstream attribution retained.
@@ -9,7 +9,7 @@ const PASS_TYPES = Object.freeze(["shortPass", "longPass", "highPass", "shot", "
 
 function number(value, label) {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new TypeError(`${label} must be finite`);
-  return f(value);
+  const rounded=f(value);\n  if (!Number.isFinite(rounded)) throw new RangeError(`${label} exceeds Float32 range`);\n  return rounded;
 }
 function vec(value, label) {
   if (!Array.isArray(value) || value.length !== 3) throw new TypeError(`${label} must be a 3D vector`);
@@ -96,7 +96,7 @@ export function calculatePassingOddsToPlayer(input) {
   const origin=vec(input.originPosition,"originPosition");
   const receiverPosition=vec(input.receiverPosition,"receiverPosition");
   const receiverMovement=vec(input.receiverMovement,"receiverMovement");
-  const side=number(input.teamSide,"teamSide");
+  const side=number(input.teamSide,"teamSide");\n  if (side!==-1 && side!==1) throw new RangeError("teamSide must be -1 or 1");
   const initialDistance=length(sub(receiverPosition,origin));
   if (input.passType==="highPass" && initialDistance<10) return 0;
   const estimatedTime=f(f(0.7)+f(initialDistance*f(0.03)));
