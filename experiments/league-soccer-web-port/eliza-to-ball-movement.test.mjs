@@ -5,7 +5,6 @@ import { evaluateLeagueSoccerToBallMovement } from "./eliza-to-ball-movement.mjs
 function makeInput(overrides={}) {
   const predictions=Array.from({length:300},(_,i)=>({
     position:[-20+i*0.01,0,0],
-    timeNeededMs:Math.max(0,300-i*10)
   }));
   return {
     playerPosition:[0,0,0], playerMovement:[0,0,0],
@@ -39,7 +38,6 @@ test("rejects incomplete prediction snapshots and invalid vectors",()=>{
 test("ignores airborne ball samples above one metre unless outside the pitch",()=>{
   const predictions=Array.from({length:300},(_,i)=>({
     position:[-10,0,i===15?1.5:0],
-    timeNeededMs:Math.max(0,100-i*10)
   }));
   const result=evaluateLeagueSoccerToBallMovement(makeInput({predictions}));
   assert.ok(Number.isFinite(result.targetTimeMs));
