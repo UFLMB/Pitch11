@@ -38,7 +38,7 @@ function auditPerimeterGeometry(model,node,path){
  const min=[0,1,2].map(k=>Math.min(...positions.map(p=>p[k])));
  const max=[0,1,2].map(k=>Math.max(...positions.map(p=>p[k])));
  const maxAbsX=Math.max(Math.abs(min[0]),Math.abs(max[0])),maxAbsZ=Math.max(Math.abs(min[2]),Math.abs(max[2]));
- const faces=[];let longMin=Infinity,longMax=-Infinity,shortMin=Infinity,shortMax=-Infinity,heightMin=Infinity,heightMax=-Infinity,uvMin=Infinity,uvMax=-Infinity;
+ const faces=[];let longMin=Infinity,longMax=-Infinity,shortMin=Infinity,shortMax=-Infinity,heightMin=Infinity,heightMax=-Infinity;
  for(let t=0;t<Math.floor(indices.length/3);t++){
   const points=[0,1,2].map(k=>positions[indices[t*3+k]]);
   const a=points[0],b=points[1],c=points[2],u=b.map((v,k)=>v-a[k]),v=c.map((n,k)=>n-a[k]);
@@ -51,14 +51,18 @@ function auditPerimeterGeometry(model,node,path){
    if(axis==='z'){longMin=Math.min(longMin,p[0]);longMax=Math.max(longMax,p[0]);}
    else{shortMin=Math.min(shortMin,p[2]);shortMax=Math.max(shortMax,p[2]);}
    heightMin=Math.min(heightMin,p[1]);heightMax=Math.max(heightMax,p[1]);
-   let uv=axis==='z'?(p[0]-min[0])/(max[0]-min[0]):(p[2]-min[2])/(max[2]-min[2]);
-   if((axis==='z'&&normal[2]<0)||(axis==='x'&&normal[0]>0))uv=1-uv;
-   uvMin=Math.min(uvMin,uv);uvMax=Math.max(uvMax,uv);
   }
-  faces.push({axis,normal});
+  faces.push({points,axis,normal});
  }
  assert.equal(faces.length,16,`Expected 16 outward vertical advertising faces, found ${faces.length} in ${path}`);
  assert.ok(longMax-longMin>100&&shortMax-shortMin>60&&heightMax-heightMin>.8,'Perimeter board overlay bounds are incomplete');
+ const mappedU=[];
+ for(const face of faces)for(const p of face.points){
+  let uv=face.axis==='z'?(p[0]-longMin)/(longMax-longMin):(p[2]-shortMin)/(shortMax-shortMin);
+  if((face.axis==='z'&&face.normal[2]<0)||(face.axis==='x'&&face.normal[0]>0))uv=1-uv;
+  mappedU.push(uv);
+ }
+ const uvMin=Math.min(...mappedU),uvMax=Math.max(...mappedU);
  assert.ok(Math.abs(uvMin)<.001&&Math.abs(uvMax-1)<.001,'Perimeter board U mapping must normalize to 0..1');
  console.log(`  Perimeter overlay geometry: ${faces.length} outward faces; U spans ${(longMax-longMin).toFixed(1)}m / ${(shortMax-shortMin).toFixed(1)}m; height ${(heightMax-heightMin).toFixed(1)}m.`);
 }
