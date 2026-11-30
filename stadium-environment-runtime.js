@@ -1307,7 +1307,9 @@ function finishStadiumLoad(gltf){
   const surface=pitchyContentSurfaces.get(id);if(!surface||!patch||typeof patch!=='object')return false;
   const next={...surface.content};if(Array.isArray(patch.lines))next.lines=patch.lines.slice(0,4).map(v=>String(v??'').slice(0,30));
   for(const key of ['title','subtitle'])if(typeof patch[key]==='string')next[key]=patch[key].slice(0,key==='title'?70:100);
-  for(const key of ['accentColor','backgroundColor','textColor','subtitleColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();\n  if(Number.isFinite(Number(patch.fontScale)))next.fontScale=Math.max(.65,Math.min(1.5,Number(patch.fontScale)));\n  if(['left','center','right'].includes(patch.align))next.align=patch.align;
+  for(const key of ['accentColor','backgroundColor','textColor','subtitleColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();
+  if(Number.isFinite(Number(patch.fontScale)))next.fontScale=Math.max(.65,Math.min(1.5,Number(patch.fontScale)));
+  if(['left','center','right'].includes(patch.align))next.align=patch.align;
   surface.content=next;surface.draw();return true;
  }
  function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
