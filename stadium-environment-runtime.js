@@ -805,20 +805,30 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    add('Officials corridor right wall',.22,3.55,officialsLength,2.9,1.94,officialsMid,paint);
    add('Officials corridor ceiling',5.8,.22,officialsLength,0,3.67,officialsMid,ceiling);
    light(0,3.62,70);light(0,3.62,75);
-   // One shared low-resolution tactics-board texture and geometry serve all rooms.
-   const boardCanvas=document.createElement('canvas');boardCanvas.width=512;boardCanvas.height=320;
-   const boardContext=boardCanvas.getContext('2d');
-   boardContext.fillStyle='#202b30';boardContext.fillRect(0,0,512,320);
-   boardContext.strokeStyle='#d9e3d8';boardContext.lineWidth=3;boardContext.strokeRect(36,28,440,264);
-   boardContext.beginPath();boardContext.moveTo(256,28);boardContext.lineTo(256,292);boardContext.moveTo(36,160);boardContext.lineTo(476,160);boardContext.stroke();
-   boardContext.beginPath();boardContext.arc(256,160,48,0,Math.PI*2);boardContext.stroke();
-   boardContext.strokeRect(36,94,64,132);boardContext.strokeRect(412,94,64,132);
-   boardContext.fillStyle='#d9e3d8';
-   for(const [x,y] of [[90,120],[145,205],[220,105],[290,205],[350,115],[420,190],[255,160]]){boardContext.beginPath();boardContext.arc(x,y,7,0,Math.PI*2);boardContext.fill();}
-   boardContext.strokeStyle='#d4b36b';boardContext.lineWidth=5;boardContext.beginPath();boardContext.moveTo(90,120);boardContext.lineTo(145,205);boardContext.lineTo(220,105);boardContext.lineTo(290,205);boardContext.stroke();
-   const boardTexture=new THREE.CanvasTexture(boardCanvas);boardTexture.colorSpace=THREE.SRGBColorSpace;
-   const boardMaterial=new THREE.MeshBasicMaterial({map:boardTexture,side:THREE.DoubleSide});
+   // Each dressing room gets its own tactics-board canvas so Pitchy can edit it independently.
    const boardGeometry=new THREE.PlaneGeometry(1.8,1.12);
+   const createTacticsBoardMaterial=roomId=>{
+    const id='runtime:tactics-board:'+String(roomId).toLowerCase();
+    const defaults={title:roomId==='Officials'?'OFFICIALS · MATCH PLAN':roomId.toUpperCase()+' · MATCH PLAN',subtitle:'FORMATION · PRESSING · SET PIECES',accentColor:'#d4b36b',backgroundColor:'#202b30'};
+    const content={...defaults},canvas=document.createElement('canvas');canvas.width=768;canvas.height=512;
+    const context=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
+    const draw=()=>{
+     context.fillStyle=content.backgroundColor;context.fillRect(0,0,768,512);
+     context.fillStyle='#f0f2ec';context.font='700 31px Arial';context.textAlign='center';context.textBaseline='middle';context.fillText(String(content.title||'').slice(0,42),384,42);
+     context.strokeStyle='#d9e3d8';context.lineWidth=3;context.strokeRect(54,91,660,365);
+     context.beginPath();context.moveTo(384,91);context.lineTo(384,456);context.moveTo(54,273);context.lineTo(714,273);context.stroke();
+     context.beginPath();context.arc(384,273,58,0,Math.PI*2);context.stroke();
+     context.strokeRect(54,184,96,178);context.strokeRect(618,184,96,178);
+     context.fillStyle='#d9e3d8';
+     for(const [x,y] of [[135,220],[220,335],[325,190],[445,335],[545,215],[635,320],[384,273]]){context.beginPath();context.arc(x,y,9,0,Math.PI*2);context.fill();}
+     context.strokeStyle=content.accentColor;context.lineWidth=6;context.beginPath();context.moveTo(135,220);context.lineTo(220,335);context.lineTo(325,190);context.lineTo(445,335);context.stroke();
+     context.fillStyle=content.accentColor;context.font='600 22px Arial';context.fillText(String(content.subtitle||'').slice(0,70),384,484);
+     texture.needsUpdate=true;
+    };
+    draw();pitchyContentSurfaces.set(id,{id,name:roomId+' tactical board',kind:'tactics',content,baseContent:{...defaults},draw});
+    const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
+    return new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide});
+   };
    // Dressing-room shells have a single controlled doorway facing their corridor.
    const makeRoom=(id,cx,cz,w,d,accent,accentMat,orientation='front')=>{
     const h=3.55,door=id==='Officials'?4.2:2.35,side=.22,backZ=cz+d/2,frontZ=cz-d/2;
@@ -887,7 +897,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
      for(let i=0;i<4;i++)add(id+' boot shelf '+i,.48,.12,.55,bx-(orientation==='side-reverse'?-1:1)*.55,.16,bz-benchW/2+.45+i*(benchW-.9)/3,black);
     }
     // Shared magnetic tactics board: one texture and one geometry for all rooms.
-    const board=new THREE.Mesh(boardGeometry,boardMaterial);
+    const board=new THREE.Mesh(boardGeometry,createTacticsBoardMaterial(id));
     board.name=id+' tactical board';
     if(orientation==='front'){board.position.set(cx,2.55,backZ-.15);board.rotation.y=Math.PI;}
     else if(orientation==='side-reverse'){board.position.set(cx+w/2-.15,2.55,cz);board.rotation.y=-Math.PI/2;}
@@ -1300,7 +1310,7 @@ function finishStadiumLoad(gltf){
   for(const key of ['accentColor','backgroundColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();
   surface.content=next;surface.draw();return true;
  }
- function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
+ function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
  function pitchyResetContentPatch(id){const v=pitchyContentSurfaces.get(id);if(!v)return false;v.content={...v.baseContent,lines:Array.isArray(v.baseContent.lines)?v.baseContent.lines.slice():undefined};v.draw();return true;}
  function pitchyFindObject(id){
   let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object!==pitchyStadiumRoot&&(object.isMesh||object.isGroup)&&pitchyObjectPath(object)===id)found=object;});return found;
