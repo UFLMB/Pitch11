@@ -2482,6 +2482,7 @@ function drawPlayer3(p,a,markersOnly=false){                                 // 
   ctx.restore();
 }
 function render3D(a){
+  window.P11MatchPaused=S.mode==='subs';
   ctx.setTransform(dpr,0,0,dpr,0,0);camSet(a);
   if(window.P11Stadium&&window.P11Stadium.ready){
     window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs'});ctx.clearRect(0,0,W,H);ctx.save();
