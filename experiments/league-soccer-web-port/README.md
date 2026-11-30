@@ -123,3 +123,12 @@ Random draws are explicit normalized inputs so the decision is reproducible in t
 `eliza-dribble-movement.mjs` extracts the pinned upstream `AI_GetBestDribbleMovement()` force-field decision. It retains the five-nearest-active-opponent selection, 250 ms opponent/player extrapolation, opponent repulsion, sideline/backline repulsion, opponent-goal attraction, center-magnet setting, upstream field dimensions, and velocity quantisation thresholds.
 
 The module accepts explicit player/opponent snapshots and tactical settings instead of Match/Team/Player/MentalImage pointers. It returns a desired movement vector and quantised velocity; it does not yet update a player, control the ball, or issue a PlayerCommand. The native source also contains debug-overlay drawing, which is intentionally excluded as presentation-only. CI tests the deterministic extraction. Arithmetic uses JavaScript Float32 rounding at key operations; bit-for-bit equivalence against a native runtime reference is still a separate validation task.
+
+
+## Eliza ball-interception movement
+
+`eliza-to-ball-movement.mjs` isolates the candidate-selection and movement-output portion of the pinned upstream `AI_GetToBallMovement()`. It keeps the 16-way quantization in ball-direction space, attainable-ball sample filtering, just-in-time and shallow-angle forced cutoffs, movement/direction/time/perpendicularity scoring, prior-target continuity slot, adaptive prediction stepping, time-based velocity, velocity smoothing, and look-at clamping.
+
+The input is an explicit 10 ms ball-prediction snapshot. Each sample carries the `usual_ms` result from the upstream `AI_GetTimeNeededForDistance_ms()` calculation. This is intentional: that travel-time estimator has its own player-acceleration and movement-state dependencies and must be extracted/validated separately rather than approximated inside this selection module. The infinite-line projection used for the perpendicularity baseline follows the upstream `Line::GetClosestToPoint()` semantics (the projection parameter is not clamped to the segment).
+
+The module returns a target prediction time, desired direction, velocity, and look-at point; it does not yet update Player state or enqueue a PlayerCommand. The native debug drawing and commented-out experimental scoring branches are excluded. Float32 rounding is applied at key arithmetic boundaries, but bit-exact native equivalence remains to be validated with shared golden fixtures. CI runs its isolated contract tests.
