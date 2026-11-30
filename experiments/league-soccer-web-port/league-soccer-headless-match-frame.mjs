@@ -21,10 +21,11 @@ export function resolveLeagueSoccerControllerReactionTime(input) {
   if(difficulty<0||difficulty>1)throw new RangeError("matchDifficulty must be in [0,1]");
   const baseReactionMs=Math.floor((80-physicalReaction*40)+0.5);
   const isLastToucher=input.lastTouchIsSelf===true&&input.lastTouchWasAccidental===false;
-  const difficultyAdjustmentMs=input.humanGamerCount===0?(1-difficulty)*100:0;
-  const requestedReactionMs=isLastToucher?0:Math.floor(baseReactionMs+difficultyAdjustmentMs+0.5);
+  const difficultyAdjustmentMs=input.humanGamerCount===0?Math.trunc((1-difficulty)*100):0;
+  const requestedReactionMs=isLastToucher?0:baseReactionMs+difficultyAdjustmentMs;
   const historyCount=integer(input.mentalImageHistoryCount,"mentalImageHistoryCount",1);
-  const historyIndex=Math.min(Math.floor(requestedReactionMs/10),historyCount-1);
+  if(historyCount>30)throw new RangeError("mentalImageHistoryCount cannot exceed Match::Process 30-image history");
+  const historyIndex=Math.min(Math.floor(requestedReactionMs/10+0.5),historyCount-1);
   return Object.freeze({
     baseReactionMs,
     difficultyAdjustmentMs,
