@@ -66,7 +66,7 @@ function copyCommand(command, index) {
     throw new RangeError(`${label}.strictMovement is unknown`);
   }
   const useTouchInfo = boolean(command.useTouchInfo, `${label}.useTouchInfo`);
-  const modifier = integer(command.modifier, `${label}.modifier", 0, 31);
+  const modifier = integer(command.modifier, `${label}.modifier`, 0, 31);
   return Object.freeze({
     desiredFunctionType: command.desiredFunctionType,
     useDesiredMovement: boolean(command.useDesiredMovement, `${label}.useDesiredMovement`),
