@@ -10,14 +10,23 @@ const finite = (value, name) => {
 
 const clamp01 = value => Math.max(0, Math.min(1, value));
 
-export function getElizaOneTouchDifficulty(ballVelocity, playerVelocity, technicalShortPass) {
-  finite(ballVelocity, "ballVelocity");
-  finite(playerVelocity, "playerVelocity");
+export function getElizaOneTouchDifficulty(ballMovement, playerMovement, technicalShortPass) {
+  if (!Array.isArray(ballMovement) || ballMovement.length !== 3 ||
+      !Array.isArray(playerMovement) || playerMovement.length !== 3) {
+    throw new TypeError("ballMovement and playerMovement must be three-component vectors");
+  }
+  for (let i = 0; i < 3; i++) {
+    finite(ballMovement[i], "ballMovement[" + i + "]");
+    finite(playerMovement[i], "playerMovement[" + i + "]");
+  }
   finite(technicalShortPass, "technicalShortPass");
   if (technicalShortPass < 0 || technicalShortPass > 1) {
     throw new RangeError("technicalShortPass must be in [0,1]");
   }
-  const movementDifference = clamp01(Math.abs(ballVelocity - playerVelocity) / 10);
+  const dx = ballMovement[0] - playerMovement[0];
+  const dy = ballMovement[1] - playerMovement[1];
+  const dz = ballMovement[2] - playerMovement[2];
+  const movementDifference = clamp01(Math.hypot(dx, dy, dz) / 10);
   return movementDifference - technicalShortPass * movementDifference * 0.8;
 }
 
