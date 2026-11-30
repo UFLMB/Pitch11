@@ -501,15 +501,12 @@ export class MatchPlayerRenderer {
 
       // Four running footfalls, followed by the dedicated Rallying FBX.
       // Half gait cycles are counted using the run clip duration and time scale.
-      if (requestedAnimationState !== "celebrate") {
-        entry.goalCelebrationPhase = "";
+      if (requestedAnimationState === "celebrate" && !entry.goalCelebrationPhase) {
+        entry.goalCelebrationPhase = "run";
         entry.goalCelebrationStepProgress = 0;
-      } else {
-        if (!entry.goalCelebrationPhase) {
-          entry.goalCelebrationPhase = "run";
-          entry.goalCelebrationStepProgress = 0;
-          this.ensureMixamoState("celebrate", state.id);
-        }
+        this.ensureMixamoState("celebrate", state.id);
+      }
+      if (entry.goalCelebrationPhase && entry.goalCelebrationPhase !== "complete") {
         if (entry.goalCelebrationPhase === "run" && updateAnimations) {
           const runningAction = entry.activeAction;
           const runningClip = runningAction?.getClip?.();
@@ -519,8 +516,18 @@ export class MatchPlayerRenderer {
             if (entry.goalCelebrationStepProgress >= 4) entry.goalCelebrationPhase = "rally";
           }
         }
-        animationState = entry.goalCelebrationPhase === "rally" ? "celebrate" : "run";
+        if (entry.goalCelebrationPhase === "rally" &&
+            entry.activeClipName === "Rallying" &&
+            entry.activeAction?.paused) {
+          entry.goalCelebrationPhase = "complete";
+        }
       }
+      if (entry.goalCelebrationPhase === "complete" && requestedAnimationState !== "celebrate") {
+        entry.goalCelebrationPhase = "";
+        entry.goalCelebrationStepProgress = 0;
+      }
+      if (entry.goalCelebrationPhase === "run") animationState = "run";
+      else if (entry.goalCelebrationPhase === "rally" || entry.goalCelebrationPhase === "complete") animationState = "celebrate";
       let clip = null;
       if (this.modelSource === "mixamo-fbx") {
         if (state.manualClipFile) {
