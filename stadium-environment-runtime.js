@@ -1346,7 +1346,6 @@ function finishStadiumLoad(gltf){
   if(!pitchySelectionOutline)return;
   const outline=pitchySelectionOutline;
   outline.parent?.remove(outline);
-  outline.geometry?.dispose?.();
   outline.material?.dispose?.();
   pitchySelectionOutline=null;pitchySelectionId=null;
  }
@@ -1360,7 +1359,10 @@ function finishStadiumLoad(gltf){
   const material=new THREE.MeshBasicMaterial({color:0xff3038,side:THREE.BackSide,depthTest:true,depthWrite:false,toneMapped:false});
   const outline=new THREE.Mesh(object.geometry,material);
   outline.name='P11_PITCHY_SELECTION_RED_OUTLINE';
+  if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+  const center=object.geometry.boundingBox?.getCenter(new THREE.Vector3())||new THREE.Vector3();
   outline.scale.setScalar(1.025);
+  outline.position.copy(center).multiplyScalar(-.025);
   outline.renderOrder=1000;
   outline.frustumCulled=false;
   object.add(outline);
