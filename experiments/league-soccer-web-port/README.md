@@ -79,3 +79,11 @@ The dependency chain is also visible below `Match`: `Team` owns scene nodes, kit
 5. Only after the single-player browser match is stable should online authority, replication, prediction, and reconnect behavior be designed and tested.
 
 This audit is a scope guard: do not claim a browser port or multiplayer is complete based on the ball-physics artifact. The current successful workflow proves only the upstream ball-physics library and its JS/WASM bridge.
+
+## Player decision-to-animation command boundary
+
+The next extraction boundary is the upstream `PlayerCommandQueue` passed from `PlayerBase::RequestCommand()` / controller implementations into `Humanoid::Process()` and `HumanoidBase::SelectAnim()`. At the pinned upstream revision, the command structure is declared in `src/gamedefines.hpp`: function type, desired movement/look-at, strict-movement mode, optional touch metadata, trip parameters, special variables, and modifier bits.
+
+`player-command-contract.mjs` defines a versioned, immutable, pointer-free DTO for that existing command shape. Player pointers in upstream `TouchInfo` are represented by stable player IDs at the boundary. Its tests validate enum names, numeric/vector fields, optional touch data, identity, and immutability. CI runs these tests with the match clock and frame snapshot contract.
+
+This is still a **transport contract only**: it does not call `ElizaController`, make tactical decisions, generate commands, select animations, or update player positions. The pinned source audit shows why the split must be staged: `PlayerBase::Process()` invokes controller then humanoid in one update; `PlayerController::Process()` obtains reaction-time-filtered `MentalImage`; `ElizaController::RequestCommand()` and `TeamAIController::Process()` read live Match/Team/Player objects; `Humanoid::Process()` and `HumanoidBase::Process()` combine gameplay spatial state, animation selection, and render-facing animation buffers. The next extraction must preserve the upstream order and behavior while replacing object-pointer dependencies with explicit state/query interfaces—no substitute AI or movement algorithm should be introduced.
