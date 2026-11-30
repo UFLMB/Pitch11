@@ -2484,7 +2484,7 @@ function drawPlayer3(p,a,markersOnly=false){                                 // 
 function render3D(a){
   ctx.setTransform(dpr,0,0,dpr,0,0);camSet(a);
   if(window.P11Stadium&&window.P11Stadium.ready){
-    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball});ctx.clearRect(0,0,W,H);ctx.save();
+    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs'});ctx.clearRect(0,0,W,H);ctx.save();
     if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
     sortOrd();
     // Player markers remain in the 2D interaction layer; the match ball is rendered in Three.js.
@@ -6729,27 +6729,24 @@ requestAnimationFrame(tick);})();
 <script>
 /* PITCH 11 — cinematic live-match pause hub */
 (function(){
-  const p11PauseModes=Array.from({length:9},(_,i)=>i).filter(i=>i===8||CAMS[i]);
-  let p11PauseManualCam=null;
-  const p11PauseStarted=()=>M.pauseCineStarted||(M.pauseCineStarted=performance.now());
+  // Freeze the complete match timeline as soon as the pause flow opens.
+  // The render loop remains alive so the pause UI can still be drawn and used.
+  window.P11MatchPaused=false;
   const p11PauseOpenBase=openSubs;
   openSubs=function(reason,manualPause=false){
-    p11PauseManualCam=null;
-    M.pauseCineStarted=performance.now();
     p11PauseOpenBase(reason,manualPause);
+    window.P11MatchPaused=S.mode==='subs';
   };
-  const p11PauseCamBase=camSet;
-  camSet=function(a){
-    if(S.mode==='subs'&&M.pp==='hub'&&!M.instr&&p11PauseModes.length){
-      const elapsed=Math.max(0,performance.now()-p11PauseStarted());
-      const automatic=p11PauseModes[Math.floor(elapsed/6800)%p11PauseModes.length];
-      const selected=p11PauseManualCam==null?automatic:p11PauseManualCam;
-      const saved=G.cam;
-      try{G.cam=selected;p11PauseCamBase(a);}
-      finally{G.cam=saved;}
-      return;
-    }
-    p11PauseCamBase(a);
+  const p11PauseResumeBase=resumeSubs;
+  resumeSubs=function(){
+    const result=p11PauseResumeBase();
+    window.P11MatchPaused=S.mode==='subs';
+    return result;
+  };
+  const p11PauseUpdateBase=update;
+  update=function(){
+    if(S.mode==='subs')return;
+    p11PauseUpdateBase();
   };
   const p11PauseAction=(x,y,w,h,label,sub,active,fn,index)=>{
     UI.r.push({x,y,w,h,fn});
@@ -6772,7 +6769,7 @@ requestAnimationFrame(tick);})();
   };
   drawSubs=function(){
     if(M.instr){_dS();return;}
-    const back=()=>{if(S.ret==='half'||S.ret==='full')resumeSubs();else{if(M.pp==='set')p11PauseManualCam=G.cam;M.pp='hub';M.st=0;}};
+    const back=()=>{if(S.ret==='half'||S.ret==='full')resumeSubs();else{M.pp='hub';M.st=0;}};
     if(M.pp==='tact'){resumeSubs();return;}
     if(M.pp==='stats'){
       if(M.st){statsScr();return;}
@@ -6834,7 +6831,7 @@ requestAnimationFrame(tick);})();
     });
     const actionGap=H*(mobile?.007:.009),actionW=(rowW-actionGap*2)/3;
     const actions=[
-      ['◉ CAMERA',()=>{cycleCam();p11PauseManualCam=G.cam;}],
+      ['◉ CAMERA',()=>{cycleCam();}],
       [M.cf2?'↻ CONFIRM':'↻ RESTART',()=>{if(M.cf2){M.cf2=0;rematch();}else{M.cf2=1;M.conf=0;}}],
       [M.conf?'⏻ CONFIRM':'⏻ QUIT',()=>{if(M.conf)quitMatch();else{M.conf=1;M.cf2=0;}}]
     ];
