@@ -129,7 +129,7 @@ The module accepts explicit player/opponent snapshots and tactical settings inst
 
 `eliza-to-ball-movement.mjs` isolates the candidate-selection and movement-output portion of the pinned upstream `AI_GetToBallMovement()`. It keeps the 16-way quantization in ball-direction space, attainable-ball sample filtering, just-in-time and shallow-angle forced cutoffs, movement/direction/time/perpendicularity scoring, prior-target continuity slot, adaptive prediction stepping, time-based velocity, velocity smoothing, and look-at clamping.
 
-The input is an explicit 10 ms ball-prediction snapshot. Each sample carries the `usual_ms` result from the upstream `AI_GetTimeNeededForDistance_ms()` calculation. This is intentional: that travel-time estimator has its own player-acceleration and movement-state dependencies and must be extracted/validated separately rather than approximated inside this selection module. The infinite-line projection used for the perpendicularity baseline follows the upstream `Line::GetClosestToPoint()` semantics (the projection parameter is not clamped to the segment).
+The input is an explicit 10 ms ball-prediction snapshot. For each candidate, the module now computes `usual_ms` by calling the extracted `AI_GetTimeNeededForDistance_ms()` port with the current player position/movement, effective maximum velocity, designated-player precision mode, and the candidate time as `maxTime_ms`. The infinite-line projection used for the perpendicularity baseline follows the upstream `Line::GetClosestToPoint()` semantics (the projection parameter is not clamped to the segment).
 
 The module returns a target prediction time, desired direction, velocity, and look-at point; it does not yet update Player state or enqueue a PlayerCommand. The native debug drawing and commented-out experimental scoring branches are excluded. Float32 rounding is applied at key arithmetic boundaries, but bit-exact native equivalence remains to be validated with shared golden fixtures. CI runs its isolated contract tests.
 
@@ -138,5 +138,5 @@ The module returns a target prediction time, desired direction, velocity, and lo
 
 - `eliza-time-needed-for-distance.mjs` extracts the pinned upstream `AI_GetTimeNeededForDistance_ms()` calculation into a deterministic DTO function.
 - It preserves the 16 m / 48 m precision thresholds, front-of-foot offset, 700 ms acceleration window, 10 ms integration step, usual/optimistic reach radii, max-time cutoff, and fallback estimate.
-- `idleDribbleSwitch` is an explicit required input; the pinned native constant has not yet been resolved, so the module deliberately does not guess it.
-- `eliza-time-needed-for-distance.test.mjs` covers fast-path, near-target integration, max-time cutoff, and missing-constant validation. Native golden-fixture equivalence is still pending.
+- `idleDribbleSwitch` is sourced from the pinned upstream `src/onthepitch/velocitystate.hpp` constant (`1.8f`), not guessed.
+- `eliza-time-needed-for-distance.test.mjs` covers fast-path, near-target integration, max-time cutoff, and the pinned constant. The estimator is now called by `eliza-to-ball-movement.mjs`; native golden-fixture equivalence is still pending.
