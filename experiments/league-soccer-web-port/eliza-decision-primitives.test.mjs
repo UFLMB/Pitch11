@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { getElizaOneTouchDifficulty, shouldElizaUsePanicPass } from "./eliza-decision-primitives.mjs";
 
 test("one-touch difficulty follows upstream movement mismatch and technique reduction", () => {
-  assert.equal(getElizaOneTouchDifficulty(10, 0, 0), 1);
-  assert.equal(getElizaOneTouchDifficulty(10, 0, 1), 0.19999999999999996);
-  assert.equal(getElizaOneTouchDifficulty(5, 0, 0.5), 0.3);
+  assert.equal(getElizaOneTouchDifficulty([10, 0, 0], [0, 0, 0], 0), 1);
+  assert.equal(getElizaOneTouchDifficulty([10, 0, 0], [0, 0, 0], 1), 0.19999999999999996);
+  assert.equal(getElizaOneTouchDifficulty([3, 4, 0], [0, 0, 0], 0.5), 0.3);
 });
 
 test("one-touch difficulty validates technical stat range", () => {
-  assert.throws(() => getElizaOneTouchDifficulty(1, 0, 1.1), RangeError);
+  assert.throws(() => getElizaOneTouchDifficulty([1, 0, 0], [0, 0, 0], 1.1), RangeError);
 });
 
 test("panic decision is disabled at or above the upstream mindset threshold", () => {
