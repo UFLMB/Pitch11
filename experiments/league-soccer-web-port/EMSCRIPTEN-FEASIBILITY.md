@@ -20,6 +20,12 @@ The upstream CMake supports `GAMEPLAYFOOTBALL_BUILD_GAME=OFF`; however, that opt
 2. **Headless gameplay extraction:** separate match/team/player/ball simulation from scene, animation, menu, audio and resource objects. This is architecturally cleaner for a Pitch11 renderer, but the inspected Match class is currently deeply coupled, so estimate it as a larger port rather than a quick wrapper.
 3. **Selective JS port:** only if the first two paths fail or specific modules are demonstrably independent. Keep upstream source as the behavior reference and write parity tests; do not make Pitch11's existing simulation authoritative.
 
+## Added compile probe (2026-11-30)
+
+A branch-only GitHub Actions workflow was added at `.github/workflows/league-soccer-wasm-spike.yml`. It checks out upstream commit `087414cde936c3e26ed0b8c244d9d85425ec5657`, configures CMake with `GAMEPLAYFOOTBALL_BUILD_GAME=OFF`, and attempts to compile the upstream `gf_ballphysicslib` target with Emscripten. The workflow uploads the resulting static archive if the build succeeds.
+
+This is deliberately a **physics/math compile probe**, not a full-game build and not proof of browser gameplay. It is intended to validate the upstream toolchain boundary without pulling SDL/OpenGL into the first test. The workflow has been committed but its run result has not yet been verified.
+
 ## Gate before any code is presented as a playable port
 
 - A reproducible Emscripten build command and toolchain version.
