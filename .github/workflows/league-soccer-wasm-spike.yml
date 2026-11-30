@@ -55,9 +55,32 @@ jobs:
         working-directory: upstream
         run: cmake --build build-wasm --target gf_ballphysicslib --parallel 2
 
-      - name: Upload compiled physics archive
+      - name: Build JavaScript-callable upstream physics WASM module
+        working-directory: upstream
+        run: |
+          em++ -std=c++17 -O3 -I src \
+            ../pitch11/experiments/league-soccer-web-port/wasm/ballphysics-c-api.cpp \
+            build-wasm/libgf_ballphysicslib.a \
+            build-wasm/libgf_mathlib.a \
+            -sWASM=1 \
+            -sMODULARIZE=1 \
+            -sEXPORT_NAME=createLeagueSoccerPhysics \
+            -sENVIRONMENT=web,node \
+            -sALLOW_MEMORY_GROWTH=1 \
+            -sEXPORTED_FUNCTIONS=_league_soccer_physics_config_defaults,_league_soccer_physics_step,_malloc,_free \
+            -sEXPORTED_RUNTIME_METHODS=cwrap \
+            -o build-wasm/league-soccer-physics.js
+
+      - name: Smoke-test generated WASM through its C ABI
+        run: |
+          node pitch11/experiments/league-soccer-web-port/wasm/wasm-smoke.cjs \
+            "$GITHUB_WORKSPACE/upstream/build-wasm/league-soccer-physics.js"
+
+      - name: Upload JavaScript and WebAssembly module
         uses: actions/upload-artifact@v4
         with:
-          name: league-soccer-upstream-physics-wasm-archive
-          path: upstream/build-wasm/libgf_ballphysicslib.a
+          name: league-soccer-upstream-physics-wasm-module
+          path: |
+            upstream/build-wasm/league-soccer-physics.js
+            upstream/build-wasm/league-soccer-physics.wasm
           if-no-files-found: error
