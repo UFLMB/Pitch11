@@ -190,3 +190,6 @@ It also ports the controller reaction-time selection:
 `createLeagueSoccerControllerFrame()` then resolves the selected player's delayed MentalImage through the already-tested pointer-free snapshot adapter. This is the first unified frame contract joining match lifecycle context, controller reaction timing, player images and ball predictions.
 
 This remains an explicit browser-side DTO contract. The pinned upstream C++ Match is not yet compiled as a headless runtime and does not yet call this adapter. The next integration milestone is to expose the DTO from a native headless Match tick and compare captured frames against the C++ reference before wiring it to the browser gameplay.
+
+
+A separate native parity harness (`native-reaction-time-reference.cpp`) compiles the pinned upstream arithmetic for `IController::GetReactionTime_ms()`, `PlayerController::GetReactionTime_ms()`, last-touch override, and `Match::GetMentalImage()` history-index selection. CI compares the JavaScript controller-frame resolver against this C++ reference across AI/human control, accidental/non-accidental last touch, fractional difficulty and short history buffers. This validates the timing math independently; it does not yet execute the full upstream Match runtime.
