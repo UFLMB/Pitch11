@@ -75,7 +75,7 @@ jobs:
         run: node --test pitch11/experiments/league-soccer-web-port/wasm/league-soccer-physics-bridge.test.mjs
 
       - name: Test match clock and renderer-facing frame contract
-        run: node --test pitch11/experiments/league-soccer-web-port/match-clock.test.mjs pitch11/experiments/league-soccer-web-port/match-frame-contract.test.mjs pitch11/experiments/league-soccer-web-port/player-command-contract.test.mjs pitch11/experiments/league-soccer-web-port/eliza-passing-odds.test.mjs pitch11/experiments/league-soccer-web-port/eliza-pass-selection.test.mjs
+        run: node --test pitch11/experiments/league-soccer-web-port/match-clock.test.mjs pitch11/experiments/league-soccer-web-port/match-frame-contract.test.mjs pitch11/experiments/league-soccer-web-port/player-command-contract.test.mjs pitch11/experiments/league-soccer-web-port/eliza-passing-odds.test.mjs pitch11/experiments/league-soccer-web-port/eliza-pass-selection.test.mjs pitch11/experiments/league-soccer-web-port/eliza-decision-primitives.test.mjs
 
       - name: Smoke-test generated WASM through its C ABI
         run: |
