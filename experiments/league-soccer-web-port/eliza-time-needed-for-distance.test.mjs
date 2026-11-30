@@ -1,13 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { evaluateLeagueSoccerTimeNeededForDistance } from "./eliza-time-needed-for-distance.mjs";
+import { evaluateLeagueSoccerTimeNeededForDistance, LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH } from "./eliza-time-needed-for-distance.mjs";
 
 const config = {
   playerPosition: [0, 0, 0],
   playerMovement: [0, 0, 0],
   maxVelocity: 8,
   precise: true,
-  idleDribbleSwitch: 0.5
 };
 
 test("uses the upstream fast path beyond the precision radius", () => {
@@ -37,9 +36,10 @@ test("respects the upstream max-time cutoff and fallback", () => {
   assert.ok(result.usualMs >= 240);
 });
 
-test("requires native idleDribbleSwitch instead of guessing it", () => {
-  const { idleDribbleSwitch, ...missing } = config;
-  assert.throws(() => evaluateLeagueSoccerTimeNeededForDistance({
-    ...missing, targetPosition: [2, 0, 0]
-  }), /idleDribbleSwitch/);
+test("uses the exact pinned upstream idle-dribble threshold", () => {
+  assert.equal(LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH, 1.8);
+  const result = evaluateLeagueSoccerTimeNeededForDistance({
+    ...config, targetPosition: [2, 0, 0]
+  });
+  assert.ok(result.usualMs > 0);
 });
