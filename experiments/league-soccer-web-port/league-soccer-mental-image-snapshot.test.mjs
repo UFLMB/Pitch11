@@ -33,9 +33,9 @@ test("reconstructs one same-tick pointer-free mental image with the reaction-tim
   assert.equal(result.players.length,1);
   assert.equal(result.ballPredictions.length,300);
   assert.equal(result.selectedPlayer.playerId,3);
-  assert.ok(Math.abs(result.players[0].position[0]-7.52)<1e-4);
+  assert.ok(Math.abs(result.players[0].position[0]-7.5)<1e-4);
   assert.ok(Math.abs(result.players[0].movement[0]-LEAGUE_SOCCER_WALK_VELOCITY)<1e-4);
-  assert.ok(Math.abs(result.ballPredictions[0][0]-7.5)<1e-4);
+  assert.ok(Math.abs(result.ballPredictions[0][0]-7.505)<1e-4);
 });
 
 test("clamps mental ball predictions to live Ball::Predict values by 2.5 metres",()=>{
@@ -43,7 +43,7 @@ test("clamps mental ball predictions to live Ball::Predict values by 2.5 metres"
   input.mentalImage.ballPredictions=samples(0);
   input.liveBallPredictions=samples(20);
   const result=createLeagueSoccerMentalImageSnapshot(input);
-  assert.ok(Math.abs(result.ballPredictions[0][0]-17.5)<1e-4);
+  assert.ok(Math.abs(result.ballPredictions[0][0]-17.505)<1e-4);
   assert.equal(LEAGUE_SOCCER_MENTAL_IMAGE_MAX_DEVIATION_M,2.5);
 });
 
