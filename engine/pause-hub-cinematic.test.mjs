@@ -83,6 +83,7 @@ test("pause options remain vertically stacked in compact boxes with high-contras
 
 test("the live stadium freezes crowd, staff, flags, player animation and match ball while pause UI keeps rendering", () => {
   assert.match(source, /ball,paused:S\.mode==='subs'/);
+  assert.match(source, /window\.P11MatchPaused=S\.mode==='subs';/);
   assert.match(runtime, /if\(!options\.paused\)\{flagMeshes\.forEach/);
   assert.match(runtime, /if\(!options\.paused\)\{playerRenderer\.update/);
   assert.match(runtime, /renderer\.render\(scene,camera\)/);
