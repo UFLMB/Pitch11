@@ -92,7 +92,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
    if(Array.isArray(current.lines))current.lines.forEach((value,index)=>addTextField('LED ÜZENET '+(index+1),'lines',value,30,index));
    else {addTextField('FŐFELIRAT','title',current.title,70);addTextField('ALFELIRAT','subtitle',current.subtitle,100);}
    const colors=document.createElement('div');colors.className='p11ps-content-colors';
-   for(const [key,labelText] of [['accentColor','KIEMELŐ SZÍN'],['backgroundColor','HÁTTÉRSZÍN']]){if(!current[key])continue;const label=document.createElement('label');label.textContent=labelText;const input=document.createElement('input');input.type='color';input.value=current[key];input.addEventListener('change',()=>applyPatch(selected.id,{content:{...current,[key]:input.value}}));label.appendChild(input);colors.appendChild(label);}
+   for(const [key,labelText] of [['accentColor','KIEMELŐ SZÍN'],['backgroundColor','HÁTTÉRSZÍN']]){if(!current[key]&&!(key==='accentColor'&&selected.kind==='led'))continue;const label=document.createElement('label');label.textContent=labelText;const input=document.createElement('input');input.type='color';input.value=current[key]||'#b5e65b';input.addEventListener('change',()=>applyPatch(selected.id,{content:{...current,[key]:input.value}}));label.appendChild(input);colors.appendChild(label);}
    if(colors.childElementCount)editor.appendChild(colors);selectedBox.appendChild(editor);return;
   }
   const fields=document.createElement('div');fields.className='p11ps-property-grid';
