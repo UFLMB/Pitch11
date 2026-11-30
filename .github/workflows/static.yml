@@ -405,6 +405,8 @@ jobs:
           echo "Mobile stadium:  $(du -h assets/football-stadium-mobile.glb | cut -f1)"
       - name: Validate Pitchy imported stadium model coverage
         run: node scripts/validate-pitchy-stadium-model-coverage.mjs assets/football-stadium.glb assets/football-stadium-mobile.glb
+      - name: Inventory every Pitchy stadium mesh and textured surface
+        run: node scripts/audit-pitchy-stadium-surface-inventory.mjs assets/football-stadium.glb assets/football-stadium-mobile.glb
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
