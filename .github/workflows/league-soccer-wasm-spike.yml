@@ -28,6 +28,21 @@ jobs:
           ref: 087414cde936c3e26ed0b8c244d9d85425ec5657
           path: upstream
 
+      - name: Apply native PlayerController snapshot hook to pinned upstream
+        run: |
+          git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
+          cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
+          grep -F "league_soccer_web_snapshot::capture" upstream/src/onthepitch/player/controller/playercontroller.cpp
+
+      - name: Compile and run native controller snapshot ABI contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-controller-snapshot-contract.cpp \
+            -o "$RUNNER_TEMP/league-soccer-snapshot-contract"
+          "$RUNNER_TEMP/league-soccer-snapshot-contract"
+
       - name: Install native build tools and Boost headers
         run: |
           sudo apt-get update
