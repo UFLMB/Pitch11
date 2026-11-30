@@ -204,3 +204,16 @@ The accompanying `upstream-patches/league-soccer-controller-snapshot.hpp` reads 
 The packed C ABI is defined in `native/league-soccer-controller-snapshot.h`; its size/offset contract is compiled and tested natively. `league-soccer-native-controller-snapshot.mjs` decodes the fixed-layout records from Emscripten `HEAPU8`, and tests malformed/truncated data. The decoded player and ball states are already reaction-adjusted by upstream `MentalImage`; consumers must not extrapolate or clamp them a second time.
 
 **Boundary / remaining work:** CI currently verifies that the patch applies cleanly, the ABI layout compiles, and the JS decoder tests pass. It does not yet compile the full upstream `PlayerController` translation unit or run a complete native `Match`; the upstream Match/Team/Player runtime remains coupled to SDL/Scene3D/HID/presentation. The snapshot also does not yet include raw manual input, `GetLastSwitchBias()`, `autoBias`, effective max velocity, or the final `PlayerCommand`. Those are the next controller-command extraction inputs. The earlier `league-soccer-headless-match-frame.mjs` remains a synthetic DTO contract; this new native per-controller capture is the preferred source once the patched runtime is built.
+
+
+### Native movement-decision and PlayerCommand capture
+
+The same isolated upstream patch now adds a second hook at the end of `PlayerController::_MovementCommand()`, immediately before the final `PlayerCommand` is queued. This captures the result of the original C++ decision path rather than reimplementing `autoBias` in JavaScript.
+
+For each controller snapshot, the native payload now includes raw and quantized input direction, manual input speed, selected automatic direction/speed/look direction, final `PlayerCommand` direction/look-at/function/strict-movement/modifier, `autoBias`, `GetLastSwitchBias()` equivalent, configured input sprint cap, effective player max velocity (including physical-velocity stat and fatigue), current velocity, possession ratio, and own/opponent time-to-ball. It also records force-magnet/extra-haste and possession-state flags.
+
+The capture intentionally avoids reading `PlayerCommand::useTouchInfo`: the pinned upstream constructor does not initialize that member for movement commands. This avoids introducing undefined behavior merely for telemetry. The switch-bias snapshot mirrors the getter's out-of-play/set-piece reset semantics without mutating controller state a second time.
+
+The packed ABI now appends a 136-byte movement-command record. The JS decoder exposes it as `frame.movementCommand`; it is the authoritative native output for the movement tick. The existing JS `createElizaToBallPlayerCommand()` remains a tested DTO bridge, but it must not overwrite this native command when the full upstream controller is running.
+
+**Validation boundary:** CI applies both capture hooks and tests ABI size/layout plus JS decoding. It still does not compile the patched full `playercontroller.cpp` translation unit or run a complete native `Match`; the native snapshot adapter's full runtime compilation remains the next integration validation gate.
