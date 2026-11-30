@@ -8,7 +8,7 @@ int main() {
   static_assert(sizeof(LSControllerVec3) == 12);
   static_assert(sizeof(LSControllerPlayerImage) == 120);
   static_assert(offsetof(LSControllerSnapshot, players) == 112);
-  static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12);
+  static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12 + 4 * sizeof(float));
 
   LSControllerSnapshot frame{};
   frame.schema_version = LS_CONTROLLER_SNAPSHOT_SCHEMA_VERSION;
@@ -24,11 +24,15 @@ int main() {
   frame.players[21].team_id = 1;
   frame.players[21].player_id = 10;
   frame.ball_predictions[299] = {12.5f, -3.0f, 0.25f};
+  frame.team_possession_amount[0] = 1.25f;
+  frame.team_fading_possession_amount[1] = 0.75f;
 
   assert(frame.valid == 1);
   assert(frame.players[21].player_id == 10);
   assert(frame.ball_predictions[299].x == 12.5f);
   assert(frame.ball_predictions[299].y == -3.0f);
+  assert(frame.team_possession_amount[0] == 1.25f);
+  assert(frame.team_fading_possession_amount[1] == 0.75f);
   std::cout << "native controller snapshot ABI PASS: " << sizeof(frame) << " bytes\n";
   return 0;
 }
