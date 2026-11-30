@@ -15,6 +15,10 @@ assert.match(source, /const boxGeometryCache=new Map\(\)/, 'Tunnel box geometry 
 assert.match(source, /new THREE\.InstancedMesh\(boxGeometry\(w,h,d\),mat,placements\.length\)/, 'Repeated locker parts must use instancing');
 assert.match(source, /tunnelLightIndex\+\+%\(mobile\?3:2\)/, 'Mobile tunnel point lights must be budgeted more sparsely');
 assert.match(source, /const grainMap=new THREE\.CanvasTexture\(grainCanvas\)/, 'Tunnel surface grain must use one shared texture');
+assert.match(source, /function registerImportedStadiumScreens\(root\)/, 'Imported GLB screens must be discovered and registered with Pitchy');
+assert.match(source, /importedScreenNamePattern/, 'Imported screen detection must use explicit screen/display naming');
+assert.match(source, /P11_PITCHY_IMPORTED_SCREEN_OVERLAY/, 'Imported screens must receive a live editable content overlay');
+assert.match(source, /registerImportedStadiumScreens\(stadium\)/, 'Imported screens must be registered as soon as the stadium GLB loads');
 assert.match(source, /const createTacticsBoardMaterial=roomId=>/, 'Each changing room must create its own editable tactics-board material');
 assert.match(source, /runtime:tactics-board:/, 'Each tactics board must have a stable Pitchy content ID');
 assert.match(source, /pitchyContentSurfaces\.set\(id,\{id,name:roomId\+' tactical board',kind:'tactics'/, 'Tactics boards must be registered with the Pitchy content editor');
