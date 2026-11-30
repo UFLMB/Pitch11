@@ -32,7 +32,7 @@ assert.match(migration, /revoke all on table public\.stadium_override_history fr
 assert.doesNotMatch(publish, /user_metadata/);
 assert.match(envRuntime, /runtime:tactics-board:/);
 assert.match(envRuntime, /createTacticsBoardMaterial/);
-assert.match(envRuntime, /kind:'tactics'/);
+assert.match(envRuntime, /kind:'tactics'/);\nassert.match(envRuntime, /content\.textColor\|\|/);\nassert.match(envRuntime, /content\.subtitleColor\|\|/);\nassert.match(envRuntime, /patch\.fontScale/);\nassert.match(envRuntime, /patch\.align/);\nassert.match(editor, /BETŰMÉRET/);\nassert.match(editor, /FELIRAT IGAZÍTÁSA/);
 assert.match(envRuntime, /function pitchySetSelectionOutline\(id\)/);
 assert.match(envRuntime, /color:0xff3038,side:THREE\.BackSide/);
 assert.match(envRuntime, /setSelectedObject:pitchySetSelectionOutline/);
