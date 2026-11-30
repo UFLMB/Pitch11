@@ -11,9 +11,11 @@ export const LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES =
   LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES * 12;
 
 const integer=(v,n,min=0)=>{if(!Number.isSafeInteger(v)||v<min)throw new RangeError(n+" must be an integer >= "+min);return v;};
-const vec=(view,offset)=>Object.freeze([
-  view.getFloat32(offset,true),view.getFloat32(offset+4,true),view.getFloat32(offset+8,true)
-]);
+const vec=(view,offset)=>{
+  const values=[view.getFloat32(offset,true),view.getFloat32(offset+4,true),view.getFloat32(offset+8,true)];
+  if(!values.every(Number.isFinite))throw new RangeError("native vector contains a non-finite component");
+  return Object.freeze(values);
+};
 
 function readPlayer(view,offset) {
   return Object.freeze({
@@ -58,10 +60,12 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
     const schemaVersion=u32(0),valid=u32(4);
     if(schemaVersion!==LEAGUE_SOCCER_NATIVE_SNAPSHOT_SCHEMA_VERSION||valid!==1)throw new RangeError("native snapshot header is invalid");
     const tick=u32(12),actualTimeMs=u32(16),matchTimeMs=u32(20);
+    if(u32(8)!==tick)throw new RangeError("native snapshot generation and tick differ");
     const teamId=i32(24),playerId=i32(28);
     if(teamId!==0&&teamId!==1)throw new RangeError("native snapshot team id must be 0 or 1");
     integer(playerId,"playerId");
     const requestedReactionTimeMs=i32(32),reactionTimeMs=i32(36),historyIndex=i32(40);
+    if(requestedReactionTimeMs<0)throw new RangeError("native requested reaction time is invalid");
     const playerCount=i32(44);
     if(playerCount<0||playerCount>LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_LIMIT)throw new RangeError("native player count is invalid");
     if(reactionTimeMs<0||reactionTimeMs%10!==0||historyIndex!==reactionTimeMs/10)throw new RangeError("native reaction history metadata is inconsistent");
@@ -75,6 +79,10 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
       LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_LIMIT*LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_BYTES;
     const ballPredictions=[];
     for(let p=0;p<LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES;p++)ballPredictions.push(vec(view,ballOffset+p*12));
+    const difficulty=f32(108);
+    if(!Number.isFinite(difficulty)||difficulty<0||difficulty>1)throw new RangeError("native match difficulty is invalid");
+    const teamSides=[i32(100),i32(104)];
+    if(!teamSides.every(side=>side===-1||side===1))throw new RangeError("native team side metadata is invalid");
     const retainerTeam=i32(64),retainerPlayer=i32(68);
     const designatedTeam=i32(72),designatedPlayer=i32(76);
     const lastTouchTeam=i32(80),lastTouchPlayer=i32(84);
@@ -89,8 +97,8 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
       designatedPossessionPlayer:designatedPlayer<0?null:Object.freeze({teamId:designatedTeam,playerId:designatedPlayer}),
       lastTouch:lastTouchPlayer<0?null:Object.freeze({teamId:lastTouchTeam,playerId:lastTouchPlayer,wasAccidental:i32(88)===1}),
       teamHumanGamerCount:Object.freeze([i32(92),i32(96)]),
-      teamSide:Object.freeze([i32(100),i32(104)]),
-      matchDifficulty:f32(108),
+      teamSide:Object.freeze(teamSides),
+      matchDifficulty:difficulty,
       players:Object.freeze(players),
       ballPredictions:Object.freeze(ballPredictions),
       positionsAlreadyReactionAdjusted:true,
