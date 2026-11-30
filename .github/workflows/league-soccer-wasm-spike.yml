@@ -45,6 +45,7 @@ jobs:
           emcmake cmake -S . -B build-wasm -G Ninja \
             -DGAMEPLAYFOOTBALL_BUILD_GAME=OFF \
             -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
+            -DGF_BOOST_HEADER_DIR=/usr/include \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Compile upstream math and ball-physics library for WebAssembly
