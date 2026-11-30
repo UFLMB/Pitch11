@@ -57,4 +57,6 @@ test("rejects malformed, truncated and inconsistent native buffers",()=>{
  assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes:invalid,count:1}),/header/);
  const inconsistent=fixture();new DataView(inconsistent.buffer).setInt32(36,100,true);
  assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes:inconsistent,count:1}),/inconsistent/);
+ const nonFinite=fixture();new DataView(nonFinite.buffer).setFloat32(112+24,Number.NaN,true);
+ assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes:nonFinite,count:1}),/non-finite/);
 });
