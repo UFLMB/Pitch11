@@ -8,7 +8,7 @@ export const LEAGUE_SOCCER_NATIVE_SNAPSHOT_HEADER_BYTES = 112;
 export const LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES =
   LEAGUE_SOCCER_NATIVE_SNAPSHOT_HEADER_BYTES +
   LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_LIMIT * LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_BYTES +
-  LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES * 12 + 4 * 4;
+  LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES * 12 + 4 * 4 + 136;
 
 const integer=(v,n,min=0)=>{if(!Number.isSafeInteger(v)||v<min)throw new RangeError(n+" must be an integer >= "+min);return v;};
 const vec=(view,offset)=>{
@@ -86,10 +86,47 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
     const retainerTeam=i32(64),retainerPlayer=i32(68);
     const designatedTeam=i32(72),designatedPlayer=i32(76);
     const lastTouchTeam=i32(80),lastTouchPlayer=i32(84);
-    const possessionOffset=base+LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-16;
+    const possessionOffset=base+LEAGUE_SOCCER_NATIVE_SNAPSHOT_HEADER_BYTES+
+      LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_LIMIT*LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_BYTES+
+      LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES*12;
     const teamPossessionAmount=[view.getFloat32(possessionOffset,true),view.getFloat32(possessionOffset+4,true)];
     const teamFadingPossessionAmount=[view.getFloat32(possessionOffset+8,true),view.getFloat32(possessionOffset+12,true)];
     if(!teamPossessionAmount.concat(teamFadingPossessionAmount).every(Number.isFinite))throw new RangeError("native team possession values are non-finite");
+    const movementOffset=possessionOffset+16;
+    const movementValid=view.getInt32(movementOffset,true);
+    const movementFlags=view.getUint32(movementOffset+16,true);
+    const movementCommand=movementValid===1?Object.freeze({
+      valid:true,
+      desiredFunctionType:view.getInt32(movementOffset+4,true),
+      strictMovement:view.getInt32(movementOffset+8,true),
+      modifier:view.getInt32(movementOffset+12,true),
+      flags:movementFlags,
+      rawInputDirection:vec(view,movementOffset+20),
+      quantizedInputDirection:vec(view,movementOffset+32),
+      autoDirection:vec(view,movementOffset+44),
+      autoLookDirection:vec(view,movementOffset+56),
+      commandDirection:vec(view,movementOffset+68),
+      commandLookAt:vec(view,movementOffset+80),
+      rawInputVelocity:view.getFloat32(movementOffset+92,true),
+      manualVelocity:view.getFloat32(movementOffset+96,true),
+      autoVelocity:view.getFloat32(movementOffset+100,true),
+      autoBias:view.getFloat32(movementOffset+104,true),
+      lastSwitchBias:view.getFloat32(movementOffset+108,true),
+      maximumInputVelocity:view.getFloat32(movementOffset+112,true),
+      effectivePlayerMaxVelocity:view.getFloat32(movementOffset+116,true),
+      playerCurrentVelocity:view.getFloat32(movementOffset+120,true),
+      possessionAmount:view.getFloat32(movementOffset+124,true),
+      playerTimeNeededMs:view.getInt32(movementOffset+128,true),
+      opponentTimeNeededMs:view.getInt32(movementOffset+132,true)
+    }):null;
+    if(movementCommand){
+      const scalars=[movementCommand.rawInputVelocity,movementCommand.manualVelocity,movementCommand.autoVelocity,
+        movementCommand.autoBias,movementCommand.lastSwitchBias,movementCommand.maximumInputVelocity,
+        movementCommand.effectivePlayerMaxVelocity,movementCommand.playerCurrentVelocity,movementCommand.possessionAmount];
+      if(!scalars.every(Number.isFinite)||movementCommand.autoBias<0||movementCommand.autoBias>1||
+         movementCommand.lastSwitchBias<0||movementCommand.lastSwitchBias>1)
+        throw new RangeError("native movement command scalars are invalid");
+    }
     const frame=Object.freeze({
       schemaVersion,generation:u32(8),tick,actualTimeMs,matchTimeMs,
       teamId,playerId,requestedReactionTimeMs,reactionTimeMs,
@@ -104,6 +141,7 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
       teamSide:Object.freeze(teamSides),
       teamPossessionAmount:Object.freeze(teamPossessionAmount),
       teamFadingPossessionAmount:Object.freeze(teamFadingPossessionAmount),
+      movementCommand,
       matchDifficulty:difficulty,
       players:Object.freeze(players),
       ballPredictions:Object.freeze(ballPredictions),
