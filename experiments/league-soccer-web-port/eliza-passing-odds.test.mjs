@@ -54,7 +54,7 @@ test("long-pass receiver overload leads target away from the attacking side",()=
 test("rejects malformed vectors and invalid velocity multipliers",()=>{
   assert.throws(()=>calculatePassingOddsToPosition({...base,originPosition:[0,0]}),/3D vector/);
   assert.throws(()=>calculatePassingOddsToPosition({...base,ballVelocityMultiplier:0}),/greater than zero/);
-  assert.throws(()=>calculatePassingOddsToPosition({...base,passType:"invented"}),/function type/);
+  assert.throws(()=>calculatePassingOddsToPosition({...base,passType:"invented"}),/function type/);\n  assert.throws(()=>calculatePassingOddsToPosition({...base,originPosition:[3.5e38,0,0]}),/Float32 range/);\n  assert.throws(()=>calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[20,0,0],receiverMovement:[0,0,0],teamSide:0,passType:"shortPass",opponentImages:[]}),/teamSide/);
 });
 
 test("result is always clamped to the upstream [0,1] interval",()=>{
