@@ -95,6 +95,8 @@ jobs:
           NODE
       - name: Validate Pitchy Stadium publishing and isolation
         run: node scripts/validate-pitchy-stadium.mjs
+      - name: Check Pitchy stadium model coverage audit syntax
+        run: node --check scripts/validate-pitchy-stadium-model-coverage.mjs
       - name: Validate PITCH 11 audio module and registered assets
         run: |
           node --check engine/audio-assets.mjs
