@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>League-Soccer WASM Ball Physics · Pitch11 experiment</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; background: #101914; color: #eef5ef; }
+    body { margin: 0; padding: 20px; max-width: 980px; margin-inline: auto; }
+    h1 { font-size: clamp(1.25rem, 4vw, 2rem); margin: 0 0 8px; }
+    p { color: #b6c8ba; line-height: 1.5; }
+    canvas { display: block; width: 100%; aspect-ratio: 16 / 7; background: #285d38; border: 1px solid #6d9477; border-radius: 12px; }
+    .controls { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin:14px 0; }
+    button { border:0; border-radius:8px; padding:10px 16px; font-weight:650; background:#e9f1e9; color:#17251a; }
+    #status { font-size: .9rem; color:#c4d6c7; }
+    #telemetry { font: 13px ui-monospace, monospace; white-space: pre-wrap; background:#17251c; padding:12px; border-radius:8px; }
+  </style>
+  <script src="./league-soccer-physics.js"></script>
+</head>
+<body>
+  <h1>League-Soccer · upstream WASM ball physics</h1>
+  <p>Isolated browser proof-of-concept. The ball state is advanced by the pinned upstream C++ physics library compiled to WebAssembly. This page does not load or modify the live Pitch11 game.</p>
+  <canvas id="pitch" width="960" height="420" aria-label="Ball physics simulation canvas"></canvas>
+  <div class="controls">
+    <button id="reset" type="button">Reset ball</button>
+    <button id="pause" type="button">Pause</button>
+    <span id="status">Loading upstream WASM…</span>
+  </div>
+  <div id="telemetry">Waiting for physics module…</div>
+  <script type="module">
+    import { createLeagueSoccerPhysicsBridge } from "./league-soccer-physics-bridge.mjs";
+
+    const canvas = document.querySelector("#pitch");
+    const ctx = canvas.getContext("2d");
+    const status = document.querySelector("#status");
+    const telemetry = document.querySelector("#telemetry");
+    const resetButton = document.querySelector("#reset");
+    const pauseButton = document.querySelector("#pause");
+    let bridge, ball, running = true, previous = 0, accumulator = 0;
+    const fixedStep = 1 / 120;
+
+    function resetBall() {
+      ball = { x: 0, y: 0, z: 1.25, vx: 7, vy: 0, vz: 2.4 };
+      accumulator = 0;
+    }
+
+    function draw() {
+      const w = canvas.width, h = canvas.height, ground = h - 48, scale = 52;
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = "#2d7042"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 2;
+      ctx.strokeRect(18, 18, w - 36, h - 36);
+      ctx.beginPath(); ctx.moveTo(w / 2, 18); ctx.lineTo(w / 2, h - 18); ctx.stroke();
+      ctx.beginPath(); ctx.arc(w / 2, h / 2, 54, 0, Math.PI * 2); ctx.stroke();
+      const px = 55 + ball.x * scale;
+      const py = ground - ball.z * scale;
+      ctx.fillStyle = "rgba(0,0,0,.24)";
+      ctx.beginPath(); ctx.ellipse(px, ground - 3, 13, 4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#1c2520"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = "#17251a"; ctx.font = "12px system-ui"; ctx.fillText("UPSTREAM WASM", 28, 38);
+      telemetry.textContent =
+        `position (m)  x=${ball.x.toFixed(3)}  y=${ball.y.toFixed(3)}  z=${ball.z.toFixed(3)}\n` +
+        `velocity (m/s) vx=${ball.vx.toFixed(3)} vy=${ball.vy.toFixed(3)} vz=${ball.vz.toFixed(3)}\n` +
+        `fixed timestep: ${fixedStep.toFixed(6)} s · coordinate contract: Z-up`;
+    }
+
+    function frame(timestamp) {
+      if (!bridge) return;
+      if (!previous) previous = timestamp;
+      const elapsed = Math.min((timestamp - previous) / 1000, 0.05);
+      previous = timestamp;
+      if (running) {
+        accumulator += elapsed;
+        while (accumulator >= fixedStep) {
+          bridge.step(ball, fixedStep);
+          accumulator -= fixedStep;
+        }
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    try {
+      if (typeof window.createLeagueSoccerPhysics !== "function") {
+        throw new Error("Emscripten factory not found. Keep league-soccer-physics.js beside this page.");
+      }
+      const Module = await window.createLeagueSoccerPhysics({
+        locateFile: (file) => new URL(file, import.meta.url).href
+      });
+      bridge = createLeagueSoccerPhysicsBridge(Module);
+      resetBall();
+      status.textContent = "Upstream WASM loaded · physics running";
+      requestAnimationFrame(frame);
+    } catch (error) {
+      status.textContent = "Load failed: " + error.message;
+      telemetry.textContent = "Place league-soccer-physics.js and league-soccer-physics.wasm beside this page, then reload.";
+      console.error(error);
+    }
+
+    resetButton.addEventListener("click", resetBall);
+    pauseButton.addEventListener("click", () => {
+      running = !running;
+      pauseButton.textContent = running ? "Pause" : "Resume";
+      status.textContent = running ? "Physics running" : "Physics paused";
+    });
+  </script>
+</body>
+</html>
