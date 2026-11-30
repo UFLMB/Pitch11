@@ -7,6 +7,7 @@ import {
   LEAGUE_SOCCER_WALK_VELOCITY
 } from "./league-soccer-mental-image-snapshot.mjs";
 
+const formation = (role, position) => ({role,databasePosition:position,position});
 const samples = (x) => Array.from({length:LEAGUE_SOCCER_MENTAL_IMAGE_SAMPLE_COUNT},(_,i)=>[x+i*0.01,0,0]);
 const base = () => ({
   tick:10, actualTimeMs:100, reactionTimeMs:20,
@@ -15,7 +16,8 @@ const base = () => ({
     players:[{
       teamId:0,playerId:3,side:-1,
       position:[0,0,0],directionVec:[1,0,0],bodyDirectionVec:[1,0,0],
-      velocity:4,movement:[10,0,0]
+      velocity:4,movement:[10,0,0],
+      formationEntry:formation(1,[0.2,0.3,0]),dynamicFormationEntry:formation(2,[0.4,0.5,0])
     }],
     ballPredictions:samples(0)
   },
@@ -33,6 +35,8 @@ test("reconstructs one same-tick pointer-free mental image with the reaction-tim
   assert.equal(result.players.length,1);
   assert.equal(result.ballPredictions.length,300);
   assert.equal(result.selectedPlayer.playerId,3);
+  assert.equal(result.selectedPlayer.formationEntry.role,1);
+  assert.equal(result.selectedPlayer.dynamicFormationEntry.role,2);
   assert.ok(Math.abs(result.players[0].position[0]-7.5)<1e-4);
   assert.ok(Math.abs(result.players[0].movement[0]-LEAGUE_SOCCER_WALK_VELOCITY)<1e-4);
   assert.ok(Math.abs(result.ballPredictions[0][0]-7.505)<1e-4);
@@ -51,7 +55,8 @@ test("preserves all active players and stable team/player identities",()=>{
   const input=base();
   input.mentalImage.players.push({
     teamId:1,playerId:8,side:1,position:[2,3,0],directionVec:[0,1,0],
-    bodyDirectionVec:[0,1,0],velocity:2,movement:[0,2,0]
+    bodyDirectionVec:[0,1,0],velocity:2,movement:[0,2,0],
+    formationEntry:formation(4,[0,0.2,0]),dynamicFormationEntry:formation(5,[0,0.3,0])
   });
   input.livePlayers.push({teamId:1,playerId:8,position:[2,3,0],movement:[0,2,0]});
   const result=createLeagueSoccerMentalImageSnapshot(input);
