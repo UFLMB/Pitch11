@@ -231,6 +231,49 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
  const v3=new THREE.Vector3(),v4=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
  let ready=false,lastRender=0,ledTextures=[],flagMeshes=[],goalNetMesh=null,crowdFans=[],securityGuards=[],staffActors=[];
  const pitchyContentSurfaces=new Map();let pitchyBoardSequence=0,pitchySignSequence=0;
+ const importedScreenNamePattern=/(screen|display|scoreboard|jumbotron|billboard|advert|sponsor|signage|monitor|television|videowall|video_wall|ledpanel|led_panel)/i;
+ function registerImportedStadiumScreens(root){
+  let registered=0;
+  root?.traverse(object=>{
+   if(!object.isMesh||object.isSkinnedMesh||!object.geometry?.attributes?.uv||object.userData?.p11PitchyContentOverlay)return;
+   const materialList=Array.isArray(object.material)?object.material:[object.material];
+   const names=[object.name||'',...materialList.map(material=>material?.name||'')];
+   let ancestor=object.parent;while(ancestor&&ancestor!==root){names.push(ancestor.name||'');ancestor=ancestor.parent;}
+   if(!importedScreenNamePattern.test(names.join(' ')))return;
+   const path=getStadiumObjectPath(object,root);if(!path)return;
+   const id='imported-content:screen:'+path;
+   if(pitchyContentSurfaces.has(id))return;
+   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+   const ctx=canvas.getContext('2d');
+   const content={title:String(object.name||'PITCH 11').slice(0,70),subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
+   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+   const draw=()=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle=content.backgroundColor||'#07131d';ctx.globalAlpha=.88;ctx.fillRect(0,0,1024,512);ctx.globalAlpha=1;
+    ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(66,72,8,368);
+    const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?112:align==='right'?912:512,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
+    ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(58*scale)+'px Arial';ctx.fillText(String(content.title||'').slice(0,70),x,222,800);
+    ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(30*scale)+'px Arial';ctx.fillText(String(content.subtitle||'').slice(0,100),x,310,800);
+   };
+   draw();
+   const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,toneMapped:false});
+   const hasNamedScreenMaterial=materialList.some(material=>importedScreenNamePattern.test(material?.name||''));
+   let overlayMaterials=overlayMaterial;
+   if(hasNamedScreenMaterial&&Array.isArray(object.material)&&object.geometry.groups?.length){
+    const hiddenMaterial=new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+    overlayMaterials=materialList.map(material=>importedScreenNamePattern.test(material?.name||'')?overlayMaterial:hiddenMaterial);
+   }
+   const overlay=new THREE.Mesh(object.geometry,overlayMaterials);overlay.name='P11_PITCHY_IMPORTED_SCREEN_OVERLAY';overlay.userData.p11PitchyContentOverlay=true;overlay.renderOrder=12;overlay.frustumCulled=false;object.add(overlay);
+   object.userData.p11PitchyContentId=id;
+   const surface={id,name:'Importált kijelző · '+(object.name||'Stadionképernyő'),kind:'imported-screen',content,baseContent:{...content},draw,object,texture};
+   pitchyContentSurfaces.set(id,surface);
+   const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
+   registered++;
+  });
+  console.info('PITCH 11 imported stadium screens registered for Pitchy:',registered);
+  return registered;
+ }
+
  let stadiumLoadState='loading',stadiumLoadProgress=0,stadiumLoadError='',stadiumLoadAttempts=0,previewFailure='loading';
  const optionalAssets={dugout:'pending',cornerFlag:'pending',playerEntrance:'pending',testGoal:'pending'};
  let playerEntranceTunnel=null,walkColliderMeshes=[],walkSurfaceMeshes=[],walkNavigationStadiumRoot=null,walkNavigationExtraRoots=[];
@@ -1122,7 +1165,7 @@ function finishStadiumLoad(gltf){
    if(environmentMode){try{tunnelClearanceDiagnostics=carveStadiumForPlayerEntrance(stadium);}catch(e){console.warn('PITCH 11 tunnel clearance carving skipped',e);}}
   // Place player feet on the actual GLB pitch surface, not at world Y=0.
   if(playerRenderer)playerRenderer.setGroundHeight(pitchSurfaceY + 0.025);
-  pitchyStadiumRoot=stadium;scene.add(stadium);
+  pitchyStadiumRoot=stadium;scene.add(stadium);registerImportedStadiumScreens(stadium);
   fetchPublishedStadiumOverrides().then(published=>{publishedStadiumVersion=published.version;publishedStadiumPatches=published.patches;publishedStadiumReady=true;publishedStadiumAvailable=true;for(const entry of published.patches){if(entry?.patch?.content)pitchyApplyContentPatch(entry.id,entry.patch.content);}const applied=applyStadiumOverridePatches(stadium,published.patches);console.info('PITCH 11 shared stadium overrides loaded',{version:published.version,...applied});window.dispatchEvent(new CustomEvent('p11stadiumoverridesready'));}).catch(error=>{publishedStadiumReady=true;publishedStadiumAvailable=false;console.warn('PITCH 11 shared stadium overrides unavailable; using base stadium',error);window.dispatchEvent(new CustomEvent('p11stadiumoverrideserror',{detail:error?.message||'Unavailable'}));});
   addFloodlightTowers();pitchMarkingsGroup=addPitchMarkings();pitchMarkingsGroup.name='PITCH MARKINGS';pitchDiagnostics.tunnelClearance=tunnelClearanceDiagnostics;pitchDiagnostics.markings={children:pitchMarkingsGroup.children.length,meshes:pitchMarkingsGroup.children.filter(o=>o.isMesh).length,lines:pitchMarkingsGroup.children.filter(o=>o.isLine).length,visible:pitchMarkingsGroup.visible,positionY:pitchMarkingsGroup.position.y,lineY:pitchSurfaceY+.018,lineCount:pitchMarkingsGroup.children.filter(o=>o.isMesh||o.isLine).length,sampleChildren:pitchMarkingsGroup.children.slice(0,6).map(o=>({type:o.type,visible:o.visible,positionY:+o.position.y.toFixed(4),renderOrder:o.renderOrder,material:o.material?{type:o.material.type,depthTest:o.material.depthTest,depthWrite:o.material.depthWrite,transparent:o.material.transparent,opacity:o.material.opacity,side:o.material.side}:null}))};
   if(!environmentMode){previewBall=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),new THREE.MeshStandardMaterial({color:0xf5f4ec,roughness:.38,metalness:.02}));previewBall.position.set(0,.23,0);previewBall.visible=false;scene.add(previewBall);}
@@ -1298,7 +1341,8 @@ function finishStadiumLoad(gltf){
   const n=String(name||'').toLowerCase();
   if(/seat|chair|bleacher/.test(n))return 'SEATING';
   if(/roof|stand|tier|concourse|facade|beam|truss|pillar|column|wall|stair|railing/.test(n))return 'STRUCTURE';
-  if(/board|advert|led|screen|banner|sign|sponsor/.test(n))return 'ADVERTISING';
+  if(/screen|display|scoreboard|jumbotron|monitor|television|videowall|video_wall/.test(n))return 'SCREENS';
+  if(/board|advert|led|banner|sign|sponsor/.test(n))return 'ADVERTISING';
   if(/light|lamp|flood|speaker|camera|flag|gate|door|tunnel|goal|net|bench|dugout/.test(n))return 'EQUIPMENT';
   if(/pitch|turf|grass|field|marking/.test(n))return 'PITCH';
   return 'OTHER';
@@ -1312,7 +1356,7 @@ function finishStadiumLoad(gltf){
   if(['left','center','right'].includes(patch.align))next.align=patch.align;
   surface.content=next;surface.draw();return true;
  }
- function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
+ function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':v.kind==='imported-screen'?'SCREENS':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
  function pitchyResetContentPatch(id){const v=pitchyContentSurfaces.get(id);if(!v)return false;v.content={...v.baseContent,lines:Array.isArray(v.baseContent.lines)?v.baseContent.lines.slice():undefined};v.draw();return true;}
  function pitchyFindObject(id){
   let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object!==pitchyStadiumRoot&&(object.isMesh||object.isGroup)&&pitchyObjectPath(object)===id)found=object;});return found;
@@ -1328,7 +1372,7 @@ function finishStadiumLoad(gltf){
  function pitchyListObjects(){
   const records=[];pitchyPathMap.clear();
   pitchyStadiumRoot?.traverse(object=>{
-   if(object===pitchyStadiumRoot)return;
+   if(object===pitchyStadiumRoot||object.userData?.p11PitchyContentOverlay)return;
    const isMesh=!!(object.isMesh&&object.geometry);
    const isNamedGroup=!!(object.isGroup&&object.name&&object.children?.length);
    if(!isMesh&&!isNamedGroup)return;
@@ -1388,7 +1432,7 @@ function finishStadiumLoad(gltf){
   if(id===pitchySelectionId&&(pitchySelectionOutline||pitchySelectionBox))return true;
   pitchyClearSelectionOutline();if(!id)return true;
   if(!pitchyPathMap.has(id))pitchyListObjects();
-  const object=pitchyPathMap.get(id);if(!object)return false;
+  const object=pitchyPathMap.get(id)||pitchyContentSurfaces.get(id)?.object;if(!object)return false;
   if(object.isMesh&&object.geometry){
    const material=new THREE.MeshBasicMaterial({color:0xff3038,side:THREE.BackSide,depthTest:true,depthWrite:false,toneMapped:false});
    const outline=new THREE.Mesh(object.geometry,material);outline.name='P11_PITCHY_SELECTION_RED_OUTLINE';
@@ -1406,7 +1450,7 @@ function finishStadiumLoad(gltf){
   if(!rect||!rect.width||!rect.height)return null;
   const pointer=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1),raycaster=new THREE.Raycaster();
   raycaster.setFromCamera(pointer,camera);const hits=raycaster.intersectObject(scene,true);
-  for(const hit of hits){if(hit.object?.isMesh&&hit.object.geometry){const id=pitchyObjectPath(hit.object);if(id)return pitchyPathMap.has(id)?id:(pitchyListObjects(),pitchyPathMap.has(id)?id:null);}}
+  for(const hit of hits){if(hit.object?.userData?.p11PitchyContentOverlay)continue;if(hit.object?.isMesh&&hit.object.geometry){const contentId=hit.object.userData?.p11PitchyContentId;if(contentId)return contentId;const id=pitchyObjectPath(hit.object);if(id)return pitchyPathMap.has(id)?id:(pitchyListObjects(),pitchyPathMap.has(id)?id:null);}}
   return null;
  }
  window.P11Stadium={
