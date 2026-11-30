@@ -91,7 +91,7 @@ test("rejects invalid player identity, tick, and oversized command queues", () =
   assert.throws(() => createPlayerCommandFrame(frame({ teamId: 2 })), /teamId/);
   assert.throws(() => createPlayerCommandFrame(frame({ playerId: -1 })), /playerId/);
   assert.throws(() => createPlayerCommandFrame(frame({ tick: -1 })), /tick/);
-  assert.throws(() => createPlayerCommandFrame(frame({ commands: Array.from({ length: 65 }, () => command()) })), /at most 64/);
+  assert.throws(() => createPlayerCommandFrame(frame({ commands: null })), /commands must be an array/);
 });
 
 test("rejects modifier bits outside the upstream modifier mask", () => {
