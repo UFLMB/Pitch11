@@ -14,8 +14,10 @@ assert.match(source, /const boxGeometryCache=new Map\(\)/, 'Tunnel box geometry 
 assert.match(source, /new THREE\.InstancedMesh\(boxGeometry\(w,h,d\),mat,placements\.length\)/, 'Repeated locker parts must use instancing');
 assert.match(source, /tunnelLightIndex\+\+%\(mobile\?3:2\)/, 'Mobile tunnel point lights must be budgeted more sparsely');
 assert.match(source, /const grainMap=new THREE\.CanvasTexture\(grainCanvas\)/, 'Tunnel surface grain must use one shared texture');
-assert.match(source, /const boardTexture=new THREE\.CanvasTexture\(boardCanvas\)/, 'Changing rooms must share a single tactics-board texture');
-assert.match(source, /new THREE\.Mesh\(boardGeometry,boardMaterial\)/, 'Changing rooms must reuse the tactics-board geometry and material');
+assert.match(source, /const createTacticsBoardMaterial=roomId=>/, 'Each changing room must create its own editable tactics-board material');
+assert.match(source, /runtime:tactics-board:/, 'Each tactics board must have a stable Pitchy content ID');
+assert.match(source, /pitchyContentSurfaces\.set\(id,\{id,name:roomId\+' tactical board',kind:'tactics'/, 'Tactics boards must be registered with the Pitchy content editor');
+assert.match(source, /new THREE\.Mesh\(boardGeometry,createTacticsBoardMaterial\(id\)\)/, 'Each changing room must use its own independently editable tactics-board material');
 assert.doesNotMatch(source, /applySurfaceGrain\(/, 'Per-material grain textures must not be reintroduced');
 
 assert.match(source, /function rebuildWalkColliders\(stadiumRoot\)/);
