@@ -76,7 +76,7 @@ export function evaluateLeagueSoccerToBallMovement(input) {
   const ball0=at(predictions,0).position, ball1000=at(predictions,1000).position;
   const lineA=[ball0[0],ball0[1],0], lineB=[ball1000[0],ball1000[1],0];
   const line=sub(lineB,lineA), lineLenSq=dot(line,line);
-  const lineU=lineLenSq>0?clamp(dot(sub(playerPosition,lineA),line)/lineLenSq,0,1):0;
+  const lineU=lineLenSq>0?f(dot(sub(playerPosition,lineA),line)/lineLenSq):0;
   const shortestTarget=add(lineA,mul(line,lineU));
 
   const ballSpaceDirection=normalize(sub(lineA,lineB),adaptedDesiredDirection);
