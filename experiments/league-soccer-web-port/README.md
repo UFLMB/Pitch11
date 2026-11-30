@@ -179,7 +179,7 @@ The boundary is now tested in CI. The remaining work is to expose these values f
 2. `MentalImage::TakeSnapshot()` has copied active players and the ball prediction array.
 3. `Team::Process()` has not yet started; player controllers will consume this frame.
 
-The adapter requires the capture stage explicitly and rejects paused ticks, wrong team ordering, malformed identities and incomplete state. It carries the match's in-play/set-piece flags, possession/retainer IDs, last-touch context and per-team human gamer counts.
+The adapter requires the capture stage explicitly and rejects paused ticks, wrong team ordering, malformed identities and incomplete state. It carries the match's in-play/set-piece flags, possession/retainer IDs, last-touch context (matched by both team and player identity) and per-team human gamer counts.
 
 It also ports the controller reaction-time selection:
 - `IController::GetReactionTime_ms()`: `round(80 - physical_reaction * 40)`;
