@@ -55,3 +55,20 @@ Contract tests use a deterministic fake Emscripten module and are run in CI befo
 `wasm/demo.html` is a minimal 2D browser presentation of a ball whose state is stepped through the upstream WASM physics bridge. To run it locally, build the module with the branch workflow, download the `league-soccer-upstream-physics-wasm-module` artifact, and place `league-soccer-physics.js` and `league-soccer-physics.wasm` beside `demo.html`. Serve this directory over HTTP (ES modules and WASM should not be opened from `file://`) and open `demo.html`.
 
 The demo is a physics proof-of-concept only: no player, match state, collisions with goals/boundaries, Three.js rendering, or multiplayer is connected. The workflow's Node smoke test also exercises this bridge against the real generated WASM module before artifact upload.
+
+
+## Critical upstream porting constraint (architecture audit)
+
+The pinned upstream `Match` class is not a headless simulation object. Its header directly includes and owns presentation/runtime systems such as the scoreboard, player HUD, radar, stats overlay, menu task, Scene3D camera/audio objects, and renderer-facing team/player/ball objects. Its constructor creates and attaches scene nodes through the global Scene3D runtime. Its `Process()` loop also reads global scheduler/environment/input state and advances referee, ball, AI mental-image, and team processing in one coupled sequence.
+
+The dependency chain is also visible below `Match`: `Team` owns scene nodes, kits, human HID devices, and renderer-backed `Player` instances; `Player` inherits the humanoid/rendering stack and menu captions; `Ball` owns geometry, sound, Scene3D state, and temporal render buffers. Therefore, compiling the existing `Match`/ `Team` / `Player` classes directly into a browser WASM module is not a small build-flag change. The physics WASM module alone does not make the game engine browser-playable.
+
+### Required extraction order
+
+1. Identify and isolate the authoritative simulation data and deterministic update functions from Scene3D, GUI, audio, scheduler globals, and HID access.
+2. Keep upstream gameplay algorithms as the source of truth; introduce narrow interfaces/adapters for time, input commands, and presentation output rather than replacing AI or match rules with a new Pitch11 simulation.
+3. Build a headless WASM match-core target and test deterministic ball/player state updates before connecting any renderer.
+4. Connect that core to a browser presentation layer; initially render one player, the ball, and a pitch, then scale to 22 players and full match phases.
+5. Only after the single-player browser match is stable should online authority, replication, prediction, and reconnect behavior be designed and tested.
+
+This audit is a scope guard: do not claim a browser port or multiplayer is complete based on the ball-physics artifact. The current successful workflow proves only the upstream ball-physics library and its JS/WASM bridge.
