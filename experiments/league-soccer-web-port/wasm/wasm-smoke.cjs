@@ -3,6 +3,23 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
 
 (async () => {
   const Module = await createLeagueSoccerPhysics();
+  const { pathToFileURL } = require("node:url");
+  const { dirname } = require("node:path");
+  const { createLeagueSoccerPhysicsBridge } = await import(
+    new URL("./league-soccer-physics-bridge.mjs", pathToFileURL(__filename))
+  );
+  const bridge = createLeagueSoccerPhysicsBridge(Module);
+  try {
+    const bridgedBall = { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 };
+    bridge.setConfig({ drag: 0, gravity: 0 });
+    bridge.step(bridgedBall, 0.1);
+    assert.ok(Math.abs(bridgedBall.vx - 9.245) < 1e-4,
+      `real WASM bridge ground roll: ${bridgedBall.vx}`);
+    assert.ok(Math.abs(bridgedBall.z - 0.11) < 1e-6,
+      `real WASM bridge vertical coordinate: ${bridgedBall.z}`);
+  } finally {
+    bridge.dispose();
+  }
   const defaults = Module.cwrap("league_soccer_physics_config_defaults", null, ["number"]);
   const step = Module.cwrap("league_soccer_physics_step", "number", ["number", "number", "number", "number"]);
 
