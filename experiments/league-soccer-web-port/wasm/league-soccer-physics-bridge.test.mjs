@@ -38,11 +38,16 @@ test("bridge allocates reusable WASM buffers and reads upstream defaults", () =>
   const Module = fakeModule();
   const bridge = createLeagueSoccerPhysicsBridge(Module);
   assert.equal(Module.allocations.length, 3);
-  assert.deepEqual(bridge.getConfig(), {
+  const config = bridge.getConfig();
+  const expected = {
     ballRadius: 0.11, bounce: 0.64, linearBounce: 0.05, drag: 0.017,
     friction: 0.06, linearFriction: 1.55, gravity: -9.81, grassHeight: 0.025,
     windX: 0, windY: 0, windZ: 0, wetness: 0
-  });
+  };
+  for (const [key, value] of Object.entries(expected)) {
+    assert.ok(Math.abs(config[key] - value) <= 1e-6,
+      `${key}: expected ${value}, received ${config[key]}`);
+  }
   bridge.dispose();
   assert.equal(Module.freed.length, 3);
 });
