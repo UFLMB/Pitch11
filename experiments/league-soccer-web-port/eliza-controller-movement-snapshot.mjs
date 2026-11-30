@@ -9,6 +9,7 @@ const pow=(v,p)=>f(Math.pow(v,p));
 const dot=(a,b)=>f(f(a[0]*b[0])+f(a[1]*b[1]));
 const length2=v=>f(Math.sqrt(Math.max(0,dot(v,v))));
 const angle2=v=>Math.atan2(v[1],v[0]);
+const signedAngle2=(a,b)=>{let d=angle2(a)-angle2(b);while(d>Math.PI)d-=2*Math.PI;while(d< -Math.PI)d+=2*Math.PI;return d;};
 const normalizedClamp=(v,lo,hi)=>hi>lo?clamp((clamp(v,lo,hi)-lo)/(hi-lo),0,1):0;
 const curve=(source,bias=1)=>f((f(Math.sin(f((source-0.5)*Math.PI))*0.5)+0.5)*bias+source*(1-bias));
 
@@ -52,7 +53,7 @@ export function evaluateElizaToBallDecisionSnapshot(s) {
   const haste=(extraHaste||forceMagnet||possessionAmount<1.1)?1:0;
   let autoBias=1;
   if(!designatedPossessionPlayerIsSelf){
-    const sameDirFactor=f(1-clamp(Math.abs(angle2(autoDirection)-angle2(inputDirection))/Math.PI,0,1));
+    const sameDirFactor=f(1-clamp(Math.abs(signedAngle2(autoDirection,inputDirection))/Math.PI,0,1));
     const adaptedSameDirFactor=f(sameDirFactor*0.5+0.5);
     autoBias=0;
     if(lastTouchBias>0.01&&timeNeededToGetToBallMs<1700){
