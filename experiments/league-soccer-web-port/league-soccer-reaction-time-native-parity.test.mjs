@@ -20,7 +20,7 @@ test("controller reaction-time and MentalImage ring-buffer selection match pinne
   const args=[input.physicalReaction,input.matchDifficulty,input.humanGamerCount,input.lastTouchIsSelf?1:0,input.lastTouchWasAccidental?1:0,input.mentalImageHistoryCount].map(String);
   const native=spawnSync(binary,args,{encoding:"utf8"});
   assert.equal(native.status,0,native.stderr||"native reaction reference failed");
-  const [requested,effectiveIndex,effectiveMs]=native.stdout.trim().split(/\\s+/).map(Number);
+  const [requested,effectiveIndex,effectiveMs]=native.stdout.trim().split(/\s+/).map(Number);
   const js=resolveLeagueSoccerControllerReactionTime(input);
   assert.equal(js.requestedReactionMs,requested,JSON.stringify(input)+" requested reaction mismatch");
   assert.equal(js.effectiveHistoryIndex,effectiveIndex,JSON.stringify(input)+" history index mismatch");
