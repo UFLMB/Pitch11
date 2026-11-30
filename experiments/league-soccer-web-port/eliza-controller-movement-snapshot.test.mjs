@@ -44,3 +44,13 @@ test("rejects malformed or out-of-range controller snapshots",()=>{
  assert.throws(()=>evaluateElizaToBallDecisionSnapshot({...base,lastTouchBias:1.1}),/invalid possession/);
  assert.throws(()=>evaluateElizaToBallDecisionSnapshot({...base,inputDirection:[1,0]}),/inputDirection/);
 });
+
+
+test("same-direction bias uses the shortest wrapped angle across the ±pi boundary",()=>{
+ const r=evaluateElizaToBallDecisionSnapshot({
+  ...base,designatedPossessionPlayerIsSelf:false,designatedTeamPossessionPlayerIsSelf:true,
+  lastTouchBias:0.5,timeNeededToGetToBallMs:1000,oppTeamHasPossession:true,
+  inputDirection:[-1,-0.001,0],autoDirection:[-1,0.001,0]
+ });
+ assert.ok(r.autoBias>0.6);
+});
