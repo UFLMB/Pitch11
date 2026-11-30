@@ -1,34 +1,43 @@
-# League-Soccer Web Port — isolated experiment
+# League-Soccer → Pitch11 Web Migration (isolated experiment)
 
-Branch: `experiment/league-soccer-web-port`
+## Product direction
 
-This experiment does not change the live Pitch11 game or `main`.
+League-Soccer / GameplayFootball is the target gameplay foundation. Pitch11 is adapted around it—not the other way around. Preserve Pitch11 assets, presentation, tools, and systems wherever they are compatible and worth keeping.
 
-## Pitch11 already has a web match prototype
+This branch is experimental. Do not merge to `main`, change the live game, or deploy until the web port is playable and validated.
 
-The existing `engine/simulation.mjs` is a DOM- and renderer-independent 22-player match simulation. It includes formations, player/team AI, movement, passing, shooting, tackles, goalkeeper saves, ball contacts, goal-frame collisions, offside, fouls/restarts, weather, and snapshots.
+## Integration principles
 
-`simulation-lab.html` plus `engine/simulation-lab.mjs` already render a Three.js 3D 11v11 lab with keyboard and mobile controls. The `Pitch11SimulationAdapter` maps its metre-based simulation to the legacy world, but the live `pitch11.html` does not import this simulation yet. It remains a separate prototype.
+1. **Port the upstream gameplay core first.** Do not treat Pitch11's existing simulation as the new authoritative match engine.
+2. **Keep the native upstream source intact.** Make a clearly separated browser port/adaptation; do not make irreversible upstream edits.
+3. **Reuse Pitch11 content selectively:** stadium/pitch, player FBX and kit pipeline, goal assets, animations, match presentation, menu/loading/audio, Viewer and tooling after compatibility and license checks.
+4. **Do not maintain duplicate systems.** Audit existing modules (including the League-Soccer ball-physics adaptation and match clock) and reuse or replace them deliberately.
+5. **No live-game regressions.** Keep all work on this branch until full-match browser testing passes on desktop and mobile.
 
-Pitch11 also already contains the upstream League-Soccer ball-physics adaptation at `engine/league-soccer-ballphysics.mjs` with its own tests. Do not duplicate that module.
+## Work stages
 
-## First unique system ported
+- [x] Isolated migration branch exists.
+- [x] Ported and tested a small engine-independent match-clock module (8 tests).
+- [ ] Audit upstream architecture and identify simulation/render/input/audio/platform boundaries.
+- [ ] Build a browser-only proof of concept using the upstream match/gameplay logic as the authority.
+- [ ] Validate one player + ball + pitch, then full 22-player match.
+- [ ] Replace/adapt upstream rendering with Pitch11's player, pitch, stadium and presentation assets where feasible.
+- [ ] Mobile controls, performance, pause/resume, match phases and restart rules.
+- [ ] License/asset attribution audit and automated test/build checks.
+- [ ] Only after validation: prepare a review PR; do not auto-merge or deploy.
 
-`match-clock.mjs` ports the engine-independent `src/onthepitch/matchclock.hpp` from League-Soccer / GameplayFootball. It adds:
-- minute and stoppage-time display helpers;
-- stoppage-time calculation;
-- half-time/full-time transitions;
-- extra time and extra-time break;
-- penalty shootout state and tie handling.
+## Current status
 
-Period lengths are configurable for tests; defaults retain upstream 45-minute halves and 15-minute extra-time periods.
+The upstream project is a C++/SDL2/OpenGL game. It is not currently a browser game. A direct browser build may require Emscripten plus SDL/WebGL adaptation, or a staged port of gameplay modules. Feasibility must be proven from the upstream source before promising a complete browser build.
 
-Run tests from this directory:
+Pitch11 already has browser assets and a Three.js environment that may be reused, but its existing simulation remains a separate legacy/prototype system—not the target gameplay authority.
+
+## Match clock
+
+`match-clock.mjs` is a port of upstream `src/onthepitch/matchclock.hpp`; its tests are run with:
 
 ```sh
 node --test match-clock.test.mjs
 ```
 
-## Current limitation and next integration step
-
-The match-clock module is tested but is **not yet wired into** `FootballSimulation` or the 3D lab. Next step is to integrate it on this experiment branch while preserving the existing simulation API and its fixed-step update behavior. Only after tests and browser validation should it be considered for the live game.
+The clock is currently standalone and is not wired into the browser match. Integrate it with the upstream-based web port, not the legacy Pitch11 simulation.
