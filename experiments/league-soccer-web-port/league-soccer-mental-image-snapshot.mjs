@@ -12,6 +12,7 @@ export const LEAGUE_SOCCER_MENTAL_IMAGE_HISTORY_MS = 290;
 export const LEAGUE_SOCCER_MENTAL_IMAGE_SAMPLE_MS = 10;
 export const LEAGUE_SOCCER_MENTAL_IMAGE_SAMPLE_COUNT = 300;
 export const LEAGUE_SOCCER_MENTAL_IMAGE_MAX_DEVIATION_M = 2.5;
+export const LEAGUE_SOCCER_WALK_VELOCITY = 5.0;
 
 const f = Math.fround;
 const finite = (v, name) => {
@@ -83,6 +84,7 @@ export function createLeagueSoccerMentalImageSnapshot(input) {
   integer(tick, "tick");
   integer(actualTimeMs, "actualTimeMs");
   integer(reactionTimeMs, "reactionTimeMs");
+  if (reactionTimeMs % 10 !== 0) throw new RangeError("reactionTimeMs must use 10 ms ticks");
   if (reactionTimeMs > LEAGUE_SOCCER_MENTAL_IMAGE_HISTORY_MS) {
     throw new RangeError("reactionTimeMs exceeds the 290 ms MentalImage history window");
   }
@@ -126,7 +128,7 @@ export function createLeagueSoccerMentalImageSnapshot(input) {
     const extrapolated = Object.freeze(mental.position.map((v, i) =>
       f(v + f(mental.movement[i] * f(reactionTimeMs * 0.001)))));
     const position = enforceMaximumDeviation(extrapolated, live.position, 2.5);
-    const movement = enforceMaximumDeviation(mental.movement, live.movement, f(0.0 + input.maxMovementDeviation));
+    const movement = enforceMaximumDeviation(mental.movement, live.movement, LEAGUE_SOCCER_WALK_VELOCITY);
     players.push(Object.freeze({
       teamId: mental.teamId, playerId: mental.playerId, side: mental.side,
       position, directionVec: mental.directionVec, bodyDirectionVec: mental.bodyDirectionVec,
