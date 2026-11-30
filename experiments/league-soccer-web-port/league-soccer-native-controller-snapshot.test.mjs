@@ -23,10 +23,21 @@ function fixture(){
  f(ball,1.25);f(ball+4,2.5);f(ball+8,3.75);
  const last=ball+299*12;
  f(last,299);f(last+4,300);f(last+8,301);
- f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-16,1.1);
- f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-12,0.9);
- f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-8,1.0);
- f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-4,0.8);
+ const possession=112+22*120+300*12;
+ f(possession,1.1);f(possession+4,0.9);
+ f(possession+8,1.0);f(possession+12,0.8);
+ const movement=possession+16;
+ i(movement,1);i(movement+4,0);i(movement+8,2);i(movement+12,0);u(movement+16,3);
+ f(movement+20,1);f(movement+24,0);f(movement+28,0);
+ f(movement+32,0);f(movement+36,1);f(movement+40,0);
+ f(movement+44,0);f(movement+48,1);f(movement+52,0);
+ f(movement+56,0);f(movement+60,1);f(movement+64,0);
+ f(movement+68,0);f(movement+72,1);f(movement+76,0);
+ f(movement+80,0);f(movement+84,10);f(movement+88,0);
+ f(movement+92,0.8);f(movement+96,0.8);f(movement+100,7.5);
+ f(movement+104,0.65);f(movement+108,0.25);
+ f(movement+112,8);f(movement+116,7.6);f(movement+120,3);
+ f(movement+124,1.1);i(movement+128,350);i(movement+132,420);
  return bytes;
 }
 
@@ -49,6 +60,14 @@ test("decodes the packed native controller snapshot without losing source fields
  assert.ok(Math.abs(frame.teamPossessionAmount[1]-0.9)<1e-6);
  assert.ok(Math.abs(frame.teamFadingPossessionAmount[0]-1.0)<1e-6);
  assert.ok(Math.abs(frame.teamFadingPossessionAmount[1]-0.8)<1e-6);
+ assert.equal(frame.movementCommand.valid,true);
+ assert.equal(frame.movementCommand.desiredFunctionType,0);
+ assert.equal(frame.movementCommand.strictMovement,2);
+ assert.equal(frame.movementCommand.flags,3);
+ assert.deepEqual(frame.movementCommand.commandDirection,[0,1,0]);
+ assert.ok(Math.abs(frame.movementCommand.autoBias-0.65)<1e-6);
+ assert.equal(frame.movementCommand.playerTimeNeededMs,350);
+ assert.equal(frame.movementCommand.opponentTimeNeededMs,420);
  assert.deepEqual(frame.players[0].position,[0.25,1.25,2.25]);
  assert.deepEqual(frame.players[0].dynamicFormationPosition,[21.25,22.25,23.25]);
  assert.equal(frame.ballPredictions.length,300);
