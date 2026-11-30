@@ -169,3 +169,24 @@ The high-level `evaluateElizaToBallCommand()` now takes a same-tick `controllerS
 The source ordering matters: `Match::Process()` advances the ball, creates the MentalImage, then processes the teams; each `PlayerController::Process()` selects a reaction-time-filtered MentalImage before its controller requests a command. This adapter therefore accepts the source image and live values captured for the same controller decision; it does not create a new simulation tick or claim to be a live C++ Match binding.
 
 The boundary is now tested in CI. The remaining work is to expose these values from a headless upstream match-core update (including per-player controller situation, possession and input state), then feed the snapshot directly into the already-extracted Eliza movement/command pipeline. The legacy Pitch11 simulation remains untouched.
+
+
+## Headless match-frame and controller reaction-time boundary
+
+`league-soccer-headless-match-frame.mjs` adds a typed DTO boundary for the exact upstream `Match::Process()` lifecycle seam at the pinned SHA:
+
+1. `Ball::Process()` has advanced the ball prediction state.
+2. `MentalImage::TakeSnapshot()` has copied active players and the ball prediction array.
+3. `Team::Process()` has not yet started; player controllers will consume this frame.
+
+The adapter requires the capture stage explicitly and rejects paused ticks, wrong team ordering, malformed identities and incomplete state. It carries the match's in-play/set-piece flags, possession/retainer IDs, last-touch context and per-team human gamer counts.
+
+It also ports the controller reaction-time selection:
+- `IController::GetReactionTime_ms()`: `round(80 - physical_reaction * 40)`;
+- AI-only difficulty adjustment, with C++ integer truncation of `(1 - difficulty) * 100`;
+- the last non-accidental toucher receives zero delay;
+- `Match::GetMentalImage()` rounds to the nearest 10 ms image and clamps to the available 1..30 retained snapshots.
+
+`createLeagueSoccerControllerFrame()` then resolves the selected player's delayed MentalImage through the already-tested pointer-free snapshot adapter. This is the first unified frame contract joining match lifecycle context, controller reaction timing, player images and ball predictions.
+
+This remains an explicit browser-side DTO contract. The pinned upstream C++ Match is not yet compiled as a headless runtime and does not yet call this adapter. The next integration milestone is to expose the DTO from a native headless Match tick and compare captured frames against the C++ reference before wiring it to the browser gameplay.
