@@ -150,7 +150,8 @@ inline void capture_movement(Player& selected, const PlayerCommand& command,
                              const blunted::Vector3& auto_look_direction,
                              float auto_bias, unsigned long last_switch_time_ms,
                              unsigned int last_switch_duration_ms, unsigned long actual_time_ms,
-                             float maximum_input_velocity, bool force_magnet, bool extra_haste,
+                             bool in_play, bool in_set_piece, float maximum_input_velocity,
+                             bool force_magnet, bool extra_haste,
                              float possession_amount, int player_time_needed_ms,
                              int opponent_time_needed_ms, bool has_possession,
                              bool has_best_possession, bool team_has_possession,
@@ -169,7 +170,6 @@ inline void capture_movement(Player& selected, const PlayerCommand& command,
     movement.flags =
         (command.useDesiredMovement ? 1u << 0 : 0u) |
         (command.useDesiredLookAt ? 1u << 1 : 0u) |
-        (command.useTouchInfo ? 1u << 2 : 0u) |
         (command.onlyDeflectAnimsThatPickupBall ? 1u << 3 : 0u) |
         (command.useTripType ? 1u << 4 : 0u) |
         (command.useDesiredTripDirection ? 1u << 5 : 0u) |
@@ -191,10 +191,12 @@ inline void capture_movement(Player& selected, const PlayerCommand& command,
     movement.manual_velocity = raw_input_velocity;
     movement.auto_velocity = auto_velocity;
     movement.auto_bias = auto_bias;
+    const unsigned long effective_switch_time =
+        (!in_play || in_set_piece) ? static_cast<unsigned long>(-10000) : last_switch_time_ms;
     movement.last_switch_bias =
         last_switch_duration_ms > 0
             ? 1.0f - std::max(0.0f, std::min(
-                  (actual_time_ms - last_switch_time_ms) /
+                  (actual_time_ms - effective_switch_time) /
                       static_cast<float>(last_switch_duration_ms),
                   1.0f))
             : 0.0f;
