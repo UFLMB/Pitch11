@@ -100,3 +100,12 @@ The module is a pure query with explicit position/movement inputs and no Match/T
 `eliza-pass-selection.mjs` extracts the candidate-scoring portion of the pinned upstream `ElizaController::GetOnTheBallCommands()` into an explicit immutable-input DTO function. It retains the upstream two-stage tactical selection: role-mindset-weighted forward-space/space/forward ratings, progressive-pass threshold, support-pass eligibility and bonus from `AITactics`, best-of-short/long/high passing odds, tactical-difference weighting, one-touch difficulty deduction, pass minimum and pass threshold, including the goalkeeper back-pass penalty and possession-duration factors.
 
 This is only the **pass candidate ranking/selection** segment. The input snapshot must be supplied by a future headless match core. It does not yet port upstream pass-request consumption, panic clearances, shot selection, pass command construction (`AI_GetPass`), dribble movement (`AI_GetBestDribbleMovement`), random shot variation, or set-piece decisions. The original controller is tightly coupled to live Match/Team/Player/MentalImage objects; those dependencies must be extracted separately before this function can drive a playable match. CI runs its isolated deterministic tests.
+
+
+## Eliza one-touch and panic decision primitives
+
+`eliza-decision-primitives.mjs` isolates two deterministic calculations from the pinned upstream `ElizaController::GetOnTheBallCommands()`:
+- one-touch difficulty from the 3D ball/player movement delta and the player's `technical_shortpass` attribute;
+- panic-pass eligibility using role mindset, distance to the opponent goal, possession amount, best-pass rating, and the separate goalkeeper possession threshold.
+
+The panic-pass function reports the decision and reason only; the upstream panic command queue (high pass, shot, long pass alternatives) is not emitted here. Its random-free eligibility conditions are separated from the command construction. The module is tested in CI.
