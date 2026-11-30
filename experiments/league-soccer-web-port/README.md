@@ -193,3 +193,14 @@ This remains an explicit browser-side DTO contract. The pinned upstream C++ Matc
 
 
 A separate native parity harness (`native-reaction-time-reference.cpp`) compiles the pinned upstream arithmetic for `IController::GetReactionTime_ms()`, `PlayerController::GetReactionTime_ms()`, last-touch override, and `Match::GetMentalImage()` history-index selection. CI compares the JavaScript controller-frame resolver against this C++ reference across AI/human control, accidental/non-accidental last touch, fractional difficulty and short history buffers. This validates the timing math independently; it does not yet execute the full upstream Match runtime.
+
+
+## Native PlayerController → browser snapshot seam
+
+The pinned upstream source now has an isolated patch at `upstream-patches/0001-capture-native-player-controller-frame.patch`. It inserts a capture call immediately after `PlayerController::Process()` obtains its reaction-time-selected `MentalImage`. CI applies the patch to a fresh checkout of the exact pinned upstream SHA before continuing the existing build checks.
+
+The accompanying `upstream-patches/league-soccer-controller-snapshot.hpp` reads the real `Match`, `Team`, `Player`, `Ball`, and selected `MentalImage` objects at that controller seam. It captures each active controller's own reaction-adjusted player images and 300 ball-prediction samples, plus tick/time, play/set-piece state, team sides and human counts, possession/retainer identities, last-touch identity/type, and reaction-history index. It does not serialize pointers.
+
+The packed C ABI is defined in `native/league-soccer-controller-snapshot.h`; its size/offset contract is compiled and tested natively. `league-soccer-native-controller-snapshot.mjs` decodes the fixed-layout records from Emscripten `HEAPU8`, and tests malformed/truncated data. The decoded player and ball states are already reaction-adjusted by upstream `MentalImage`; consumers must not extrapolate or clamp them a second time.
+
+**Boundary / remaining work:** CI currently verifies that the patch applies cleanly, the ABI layout compiles, and the JS decoder tests pass. It does not yet compile the full upstream `PlayerController` translation unit or run a complete native `Match`; the upstream Match/Team/Player runtime remains coupled to SDL/Scene3D/HID/presentation. The snapshot also does not yet include raw manual input, `GetLastSwitchBias()`, `autoBias`, effective max velocity, or the final `PlayerCommand`. Those are the next controller-command extraction inputs. The earlier `league-soccer-headless-match-frame.mjs` remains a synthetic DTO contract; this new native per-controller capture is the preferred source once the patched runtime is built.
