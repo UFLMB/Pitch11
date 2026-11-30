@@ -7,7 +7,7 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
   const step = Module.cwrap("league_soccer_physics_step", "number", ["number", "number", "number", "number"]);
 
   const statePtr = Module._malloc(6 * 4);
-  const configPtr = Module._malloc(11 * 4);
+  const configPtr = Module._malloc(12 * 4);
   const interactionPtr = Module._malloc(2 * 4);
   assert.ok(statePtr && configPtr && interactionPtr, "WASM memory allocation");
 
