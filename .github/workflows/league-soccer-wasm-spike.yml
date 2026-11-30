@@ -58,7 +58,7 @@ jobs:
       - name: Build JavaScript-callable upstream physics WASM module
         working-directory: upstream
         run: |
-          em++ -std=c++17 -O3 -I src \
+          em++ -std=c++17 -O3 -I src -I "$RUNNER_TEMP/boost-headers" \
             ../pitch11/experiments/league-soccer-web-port/wasm/ballphysics-c-api.cpp \
             build-wasm/libgf_ballphysicslib.a \
             build-wasm/libgf_mathlib.a \
