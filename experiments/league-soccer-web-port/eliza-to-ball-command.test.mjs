@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createElizaToBallPlayerCommand, LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH } from "./eliza-to-ball-command.mjs";
+import { createElizaToBallPlayerCommand, evaluateElizaToBallCommand, LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH } from "./eliza-to-ball-command.mjs";
 
 const base={
   tick:101,teamId:0,playerId:7,
@@ -59,4 +59,29 @@ test("rejects invalid auto-bias, missing vectors, and invalid velocity bounds",(
   assert.throws(()=>createElizaToBallPlayerCommand({...base,autoBias:1.1}),/invalid movement blend/);
   assert.throws(()=>createElizaToBallPlayerCommand({...base,playerPosition:[0,1]}),/playerPosition/);
   assert.throws(()=>createElizaToBallPlayerCommand({...base,maximumInputVelocity:-1}),/invalid movement blend/);
+});
+
+
+test("runs prediction snapshot through interception selection into PlayerCommand in one tick",()=>{
+  const predictions=Array.from({length:300},(_,i)=>({position:[-20+i*0.01,0,0]}));
+  const result=evaluateElizaToBallCommand({
+    toBallInput:{
+      playerPosition:[0,0,0],playerMovement:[0,0,0],
+      playerDirection:[-1,0,0],desiredDirection:[-1,0,0],
+      desiredVelocity:6,maxVelocity:8,currentVelocity:3,
+      currentTimeNeededMs:100,previousDesiredTargetTimeMs:100,
+      haste:0,predictions
+    },
+    commandContext:{
+      tick:102,teamId:1,playerId:18,
+      playerPosition:[0,0,0],manualDirection:[-1,0,0],
+      manualVelocity:5,quantizedInputDirection:[-1,0,0],
+      autoBias:1,idleVelocity:0,maximumInputVelocity:8
+    }
+  });
+  assert.ok(result.toBallMovement.targetTimeMs>=80);
+  assert.equal(result.commandFrame.tick,102);
+  assert.equal(result.commandFrame.commands.length,1);
+  assert.equal(result.commandFrame.commands[0].desiredFunctionType,"movement");
+  assert.ok(Number.isFinite(result.commandFrame.commands[0].desiredVelocityFloat));
 });
