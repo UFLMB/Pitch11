@@ -41,8 +41,6 @@ const liveSource = fs.readFileSync('stadium-runtime.js', 'utf8');
 assert.match(liveSource, /function removeEmbeddedStadiumGoals\(root\)/, 'Live match must use the same embedded-goal removal');
 assert.match(liveSource, /removeEmbeddedStadiumGoals\(stadium\)/, 'Live match must remove the same built-in stadium goal');
 assert.match(liveSource, /\.\/assets\/football-goal-test\.glb/, 'Live match must keep the production goal asset');
-assert.match(liveSource, /removeEmbeddedStadiumGoals\\(stadium\\)/, 'Live match must remove the same built-in stadium goal');
-assert.match(liveSource, /\\.\\/assets\\/football-goal-test\\.glb/, 'Live match must keep the production goal asset');
 assert.match(source, /if\(side>0&&i===2\)continue/, 'Only the north-side ramp staff member is removed');
 assert.match(source, /walkSurfaceMeshes=\[\]/, 'Ground surfaces must be tracked independently from obstruction colliders');
 assert.match(source, /walkRaycaster\.intersectObjects\(nearbyBlockers,false\)/, 'Horizontal movement must query obstruction meshes only');
