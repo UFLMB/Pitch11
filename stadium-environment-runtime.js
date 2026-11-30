@@ -702,10 +702,10 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     mesh.instanceMatrix.needsUpdate=true;root.add(mesh);return mesh;
    };
    const sign=(name,title,subtitle,x,y,z,accent=0xc9b77a,rotation=0,width=4.4)=>{
-     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;const ctx=canvas.getContext('2d');
+     const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;const g=canvas.getContext('2d');
      const content={title,subtitle,accentColor:'#'+accent.toString(16).padStart(6,'0'),backgroundColor:'#252c30'};
      const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-     const draw=()=>{ctx.fillStyle=content.backgroundColor;ctx.fillRect(0,0,1024,320);ctx.fillStyle='#b7b8ae';ctx.fillRect(0,0,1024,10);ctx.fillStyle=content.accentColor;ctx.fillRect(54,244,916,5);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f2f1e9';ctx.font='700 66px Arial';ctx.fillText(String(content.title||'').slice(0,42),512,112,930);ctx.fillStyle='#c1c5c2';ctx.font='500 30px Arial';ctx.fillText(String(content.subtitle||'').slice(0,70),512,190,930);tex.needsUpdate=true;};draw();
+     const draw=()=>{g.fillStyle=content.backgroundColor;g.fillRect(0,0,1024,320);g.fillStyle='#b7b8ae';g.fillRect(0,0,1024,10);g.fillStyle=content.accentColor;g.fillRect(54,244,916,5);g.textAlign='center';g.textBaseline='middle';const title=String(content.title||'').slice(0,42);g.fillStyle='#f2f1e9';g.font='700 66px Arial';g.fillText(title,512,112);const subtitle=String(content.subtitle||'').slice(0,70);g.fillStyle='#c1c5c2';g.font='500 30px Arial';g.fillText(subtitle,512,190);tex.needsUpdate=true;};draw();
      const m=new THREE.Mesh(new THREE.PlaneGeometry(width,1.38),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.name=name;m.position.set(x,y,z);m.rotation.y=rotation;root.add(m);
      const id='runtime:stadium-sign:'+String(pitchySignSequence++).padStart(3,'0');pitchyContentSurfaces.set(id,{id,name,kind:'sign',content,baseContent:{...content},draw});
      const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);return m;
