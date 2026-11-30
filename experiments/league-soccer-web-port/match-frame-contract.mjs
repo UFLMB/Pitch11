@@ -18,7 +18,7 @@ function vector3(value, label) {
   if (!Array.isArray(value) || value.length !== 3) {
     throw new TypeError(`${label} must be a three-number array`);
   }
-  return value.map((part, index) => finite(part, `${label}[${index}]`));
+  return Object.freeze(value.map((part, index) => finite(part, `${label}[${index}]`)));
 }
 
 function nonNegativeInteger(value, label) {
