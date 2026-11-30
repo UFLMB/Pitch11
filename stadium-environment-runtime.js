@@ -1270,8 +1270,21 @@ function carveStadiumForPlayerEntrance(stadium){
   console.info('PITCH 11 Environment Lab precise tunnel clearance:',diagnostics);return diagnostics;
  }
 
+function removeEmbeddedStadiumGoals(root){
+  // Both desktop and mobile stadium GLBs contain a mesh node named "Goals".
+  // Remove only that exact embedded goal; the dedicated production asset is authoritative.
+  const embedded=[];
+  root.traverse(object=>{
+   if(object.name?.trim().toLowerCase()==='goals')embedded.push(object);
+  });
+  for(const object of embedded)if(object.parent)object.parent.remove(object);
+  if(embedded.length)console.info('PITCH 11 embedded stadium goals removed; using production goal asset',{count:embedded.length});
+  return embedded.length;
+}
+
 function finishStadiumLoad(gltf){
   const stadium=gltf.scene;
+  removeEmbeddedStadiumGoals(stadium);
   stadium.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;}});
   const bounds=new THREE.Box3().setFromObject(stadium),center=bounds.getCenter(new THREE.Vector3());
   stadium.position.x-=center.x;stadium.position.z-=center.z;stadium.position.y-=bounds.min.y;
