@@ -317,6 +317,10 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    draw();
    function createPerimeterBoardOverlayGeometry(sourceGeometry){
   const position=sourceGeometry?.attributes?.position;if(!position)return null;
+  sourceGeometry.computeBoundingBox();
+  const bounds=sourceGeometry.boundingBox;
+  if(!bounds)return null;
+  const maxAbsX=Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x)),maxAbsZ=Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z));
   const index=sourceGeometry.index,triangleCount=(index?index.count:position.count)/3,faces=[];
   let longMin=Infinity,longMax=-Infinity,shortMin=Infinity,shortMax=-Infinity,heightMin=Infinity,heightMax=-Infinity;
   for(let triangle=0;triangle<triangleCount;triangle++){
@@ -325,6 +329,9 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    const normal=points[1].clone().sub(points[0]).cross(points[2].clone().sub(points[0]));
    if(normal.lengthSq()<1e-10||Math.abs(normal.y)/normal.length()>.18)continue;
    const axis=Math.abs(normal.z)>=Math.abs(normal.x)?'z':'x';
+   const plane=points.reduce((sum,point)=>sum+(axis==='z'?point.z:point.x),0)/3;
+   const outerExtent=axis==='z'?maxAbsZ:maxAbsX;
+   if(Math.abs(plane)<outerExtent-Math.max(.25,outerExtent*.01))continue;
    for(const point of points){
     if(axis==='z'){longMin=Math.min(longMin,point.x);longMax=Math.max(longMax,point.x);}
     else{shortMin=Math.min(shortMin,point.z);shortMax=Math.max(shortMax,point.z);}
