@@ -36,7 +36,7 @@ const distance = (a, b) => {
 function enforceMaximumDeviation(predicted, reference, maxDistance) {
   const delta = predicted.map((v, i) => f(v - reference[i]));
   const length = distance(predicted, reference);
-  if (length <= maxDistance || length <= 1e-7) return predicted.slice();
+  if (length <= maxDistance || length <= 1e-7) return Object.freeze(predicted.slice());
   const scale = f(maxDistance / length);
   return Object.freeze(reference.map((v, i) => f(v + f(delta[i] * scale))));
 }
