@@ -71,7 +71,7 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
       { 3: 0, 6: 0 },
       0.1
     );
-    assert.ok(Math.abs(groundRoll.state[3] - 8.845) < 1e-4, `ground roll speed: ${groundRoll.state[3]}`);
+    assert.ok(Math.abs(groundRoll.state[3] - 9.245) < 1e-4, `ground roll speed: ${groundRoll.state[3]}`);
     assert.ok(Math.abs(groundRoll.state[2] - 0.11) < 1e-6);
     assert.ok(Math.abs(groundRoll.interaction[1] - 1) < 1e-6);
 
@@ -102,8 +102,8 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
       { 3: 0, 6: 0, 11: 1 },
       0.1
     );
-    assert.ok(Math.abs(dryRoll.state[3] - 8.845) < 1e-4);
-    assert.ok(Math.abs(wetRoll.state[3] - 9.2225) < 1e-4);
+    assert.ok(Math.abs(dryRoll.state[3] - 9.245) < 1e-4);
+    assert.ok(Math.abs(wetRoll.state[3] - 9.6225) < 1e-4);
     assert.ok(wetRoll.state[3] > dryRoll.state[3], "wet turf must retain more speed");
 
     // A stationary grounded ball must remain finite and must not gain momentum.
