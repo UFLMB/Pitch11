@@ -23,6 +23,10 @@ function fixture(){
  f(ball,1.25);f(ball+4,2.5);f(ball+8,3.75);
  const last=ball+299*12;
  f(last,299);f(last+4,300);f(last+8,301);
+ f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-16,1.1);
+ f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-12,0.9);
+ f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-8,1.0);
+ f(LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-4,0.8);
  return bytes;
 }
 
@@ -41,6 +45,8 @@ test("decodes the packed native controller snapshot without losing source fields
  assert.equal(frame.inPlay,true);
  assert.equal(frame.inSetPiece,false);
  assert.deepEqual(frame.lastTouch,{teamId:1,playerId:7,wasAccidental:false});
+ assert.deepEqual(frame.teamPossessionAmount,[1.1,0.9]);
+ assert.deepEqual(frame.teamFadingPossessionAmount,[1.0,0.8]);
  assert.deepEqual(frame.players[0].position,[0.25,1.25,2.25]);
  assert.deepEqual(frame.players[0].dynamicFormationPosition,[21.25,22.25,23.25]);
  assert.equal(frame.ballPredictions.length,300);
