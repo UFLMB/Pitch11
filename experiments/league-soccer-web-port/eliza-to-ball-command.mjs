@@ -4,6 +4,7 @@
 // pointer-free PlayerCommand DTO, following PlayerController::_MovementCommand
 // at pinned upstream SHA 087414cde936c3e26ed0b8c244d9d85425ec5657.
 import { createPlayerCommandFrame } from "./player-command-contract.mjs";
+import { evaluateLeagueSoccerToBallMovement } from "./eliza-to-ball-movement.mjs";
 
 const f = Math.fround;
 const clamp = (v, lo, hi) => f(Math.max(lo, Math.min(hi, v)));
@@ -89,4 +90,21 @@ export function createElizaToBallPlayerCommand(input) {
       modifier:0
     }]
   });
+}
+
+
+/**
+ * End-to-end deterministic bridge for one controller movement tick:
+ * prediction/player snapshot -> upstream-derived interception choice ->
+ * upstream PlayerController movement blend -> PlayerCommand DTO frame.
+ */
+export function evaluateElizaToBallCommand(input) {
+  if(!input||typeof input!=="object") throw new TypeError("input is required");
+  const {toBallInput,commandContext}=input;
+  const toBallMovement=evaluateLeagueSoccerToBallMovement(toBallInput);
+  const commandFrame=createElizaToBallPlayerCommand({
+    ...commandContext,
+    toBallMovement
+  });
+  return Object.freeze({toBallMovement,commandFrame});
 }
