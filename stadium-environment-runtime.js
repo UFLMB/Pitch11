@@ -248,32 +248,41 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    const path=getStadiumObjectPath(object,root);if(!path)return;
    const id='imported-content:screen:'+path;
    if(pitchyContentSurfaces.has(id))return;
-   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
-   const ctx=canvas.getContext('2d');
-   const content={title:'PITCH 11',subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
-   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
-   const draw=()=>{
-    ctx.clearRect(0,0,canvas.width,canvas.height);
-    ctx.fillStyle=content.backgroundColor||'#07131d';ctx.globalAlpha=.88;ctx.fillRect(0,0,1024,512);ctx.globalAlpha=1;
-    ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(66,72,8,368);
-    const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?112:align==='right'?912:512,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
-    ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(58*scale)+'px Arial';ctx.fillText(String(content.title||'').slice(0,70),x,222,800);
-    ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(30*scale)+'px Arial';ctx.fillText(String(content.subtitle||'').slice(0,100),x,310,800);
-    texture.needsUpdate=true;
-   };
-   draw();
-   const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,toneMapped:false});
    const hasNamedScreenMaterial=materialList.some(material=>importedScreenNamePattern.test(material?.name||''));
-   let overlayMaterials=overlayMaterial;
-   if(hasNamedScreenMaterial&&Array.isArray(object.material)&&object.geometry.groups?.length){
-    const hiddenMaterial=new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
-    overlayMaterials=materialList.map(material=>importedScreenNamePattern.test(material?.name||'')?overlayMaterial:hiddenMaterial);
-   }
-   const overlay=new THREE.Mesh(object.geometry,overlayMaterials);overlay.name='P11_PITCHY_IMPORTED_SCREEN_OVERLAY';overlay.userData.p11PitchyContentOverlay=true;overlay.renderOrder=12;overlay.frustumCulled=false;object.add(overlay);
+   const hiddenMaterial=new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+   const makeFace=(face,side,faceId)=>{
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+    const ctx=canvas.getContext('2d',{alpha:false});
+    const content={title:'PITCH 11',subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
+    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+    const draw=()=>{
+     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
+     // A back-face texture needs mirrored UV artwork so lettering reads normally
+     // when viewed from behind the physical display.
+     if(face==='back'){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
+     ctx.globalAlpha=1;ctx.fillStyle=content.backgroundColor||'#07131d';ctx.fillRect(0,0,1024,512);
+     ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(66,72,8,368);
+     const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?112:align==='right'?912:512,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
+     ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(58*scale)+'px Arial';ctx.fillText(String(content.title||'').slice(0,70),x,222,800);
+     ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(30*scale)+'px Arial';ctx.fillText(String(content.subtitle||'').slice(0,100),x,310,800);
+     ctx.restore();texture.needsUpdate=true;
+    };
+    draw();
+    const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:false,opacity:1,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side,toneMapped:false});
+    const overlayMaterials=hasNamedScreenMaterial&&Array.isArray(object.material)&&object.geometry.groups?.length
+     ?materialList.map(material=>importedScreenNamePattern.test(material?.name||'')?overlayMaterial:hiddenMaterial)
+     :overlayMaterial;
+    const overlay=new THREE.Mesh(object.geometry,overlayMaterials);overlay.name='P11_PITCHY_IMPORTED_SCREEN_OVERLAY_'+face.toUpperCase();overlay.userData.p11PitchyContentOverlay=true;overlay.renderOrder=12;overlay.frustumCulled=false;object.add(overlay);
+    const label=face==='front'?'A oldal · elülső felület':'B oldal · hátoldali felület';
+    const surface={id:faceId,name:'Importált kijelző · '+(object.name||'Stadionképernyő')+' · '+label,kind:'imported-screen',content,baseContent:{...content},draw,object,texture,face};
+    pitchyContentSurfaces.set(faceId,surface);
+    const published=publishedStadiumPatches.find(item=>item?.id===faceId)?.patch?.content||(face==='back'?publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content:null);
+    if(published)pitchyApplyContentPatch(faceId,published);
+   };
+   // Keep the legacy ID for the front face so existing published edits remain valid.
+   makeFace('front',THREE.FrontSide,id);
+   makeFace('back',THREE.BackSide,id+':back');
    object.userData.p11PitchyContentId=id;
-   const surface={id,name:'Importált kijelző · '+(object.name||'Stadionképernyő'),kind:'imported-screen',content,baseContent:{...content},draw,object,texture};
-   pitchyContentSurfaces.set(id,surface);
-   const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
    registered++;
   });
   console.info('PITCH 11 imported stadium screens registered for Pitchy:',registered,[...pitchyContentSurfaces.values()].filter(surface=>surface.kind==='imported-screen').map(surface=>surface.name));
@@ -1462,7 +1471,7 @@ function finishStadiumLoad(gltf){
   Object.assign(surface.content,next);surface.draw();return true;
  }
  function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':v.kind==='imported-screen'?'SCREENS':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
- function pitchyResetContentPatch(id){const v=pitchyContentSurfaces.get(id);if(!v)return false;v.content={...v.baseContent,lines:Array.isArray(v.baseContent.lines)?v.baseContent.lines.slice():undefined};v.draw();return true;}
+ function pitchyResetContentPatch(id){const v=pitchyContentSurfaces.get(id);if(!v)return false;Object.assign(v.content,v.baseContent,{lines:Array.isArray(v.baseContent.lines)?v.baseContent.lines.slice():undefined});v.draw();return true;}
  function pitchyFindObject(id){
   let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object!==pitchyStadiumRoot&&(object.isMesh||object.isGroup)&&pitchyObjectPath(object)===id)found=object;});return found;
  }
