@@ -5,6 +5,7 @@
 // at pinned upstream SHA 087414cde936c3e26ed0b8c244d9d85425ec5657.
 import { createPlayerCommandFrame } from "./player-command-contract.mjs";
 import { evaluateLeagueSoccerToBallMovement } from "./eliza-to-ball-movement.mjs";
+import { evaluateElizaToBallDecisionSnapshot } from "./eliza-controller-movement-snapshot.mjs";
 
 const f = Math.fround;
 const clamp = (v, lo, hi) => f(Math.max(lo, Math.min(hi, v)));
@@ -100,11 +101,25 @@ export function createElizaToBallPlayerCommand(input) {
  */
 export function evaluateElizaToBallCommand(input) {
   if(!input||typeof input!=="object") throw new TypeError("input is required");
-  const {toBallInput,commandContext}=input;
-  const toBallMovement=evaluateLeagueSoccerToBallMovement(toBallInput);
+  const {toBallInput,commandContext,controllerSnapshot}=input;
+  if(!controllerSnapshot||typeof controllerSnapshot!=="object")
+    throw new TypeError("controllerSnapshot is required");
+  // Upstream decides branch eligibility and haste before calculating the
+  // intercept vector; autoBias is finalized afterwards using that vector.
+  const branch=evaluateElizaToBallDecisionSnapshot({
+    ...controllerSnapshot,
+    autoDirection:controllerSnapshot.autoDirection||toBallInput.desiredDirection
+  });
+  if(!branch.eligible) return Object.freeze({decision:branch,toBallMovement:null,commandFrame:null});
+  const toBallMovement=evaluateLeagueSoccerToBallMovement({...toBallInput,haste:branch.haste});
+  const decision=evaluateElizaToBallDecisionSnapshot({
+    ...controllerSnapshot,
+    autoDirection:toBallMovement.bestDirection
+  });
   const commandFrame=createElizaToBallPlayerCommand({
     ...commandContext,
+    autoBias:decision.autoBias,
     toBallMovement
   });
-  return Object.freeze({toBallMovement,commandFrame});
+  return Object.freeze({decision,toBallMovement,commandFrame});
 }
