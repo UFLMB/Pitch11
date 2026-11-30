@@ -48,13 +48,16 @@ test("receiver overload rejects short high passes and predicts braking position"
 test("long-pass receiver overload leads target away from the attacking side",()=>{
   const short=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"shortPass",opponentImages:[{position:[25,8,0],movement:[0,0,0]}]});
   const long=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"longPass",opponentImages:[{position:[25,8,0],movement:[0,0,0]}]});
-  assert.ok(Math.abs(short-0.3)<0.002, `short-pass reference mismatch: ${short}`);\n  assert.ok(Math.abs(long-0.175)<0.002, `long-pass reference mismatch: ${long}`);
+  assert.ok(Math.abs(short-0.3)<0.002, `short-pass reference mismatch: ${short}`);
+  assert.ok(Math.abs(long-0.175)<0.002, `long-pass reference mismatch: ${long}`);
 });
 
 test("rejects malformed vectors and invalid velocity multipliers",()=>{
   assert.throws(()=>calculatePassingOddsToPosition({...base,originPosition:[0,0]}),/3D vector/);
   assert.throws(()=>calculatePassingOddsToPosition({...base,ballVelocityMultiplier:0}),/greater than zero/);
-  assert.throws(()=>calculatePassingOddsToPosition({...base,passType:"invented"}),/function type/);\n  assert.throws(()=>calculatePassingOddsToPosition({...base,originPosition:[3.5e38,0,0]}),/Float32 range/);\n  assert.throws(()=>calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[20,0,0],receiverMovement:[0,0,0],teamSide:0,passType:"shortPass",opponentImages:[]}),/teamSide/);
+  assert.throws(()=>calculatePassingOddsToPosition({...base,passType:"invented"}),/function type/);
+  assert.throws(()=>calculatePassingOddsToPosition({...base,originPosition:[3.5e38,0,0]}),/Float32 range/);
+  assert.throws(()=>calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[20,0,0],receiverMovement:[0,0,0],teamSide:0,passType:"shortPass",opponentImages:[]}),/teamSide/);
 });
 
 test("result is always clamped to the upstream [0,1] interval",()=>{
