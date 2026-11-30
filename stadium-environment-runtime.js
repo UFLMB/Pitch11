@@ -256,13 +256,16 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     const content={title:'PITCH 11',subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
     const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
     const draw=()=>{
-     ctx.clearRect(0,0,canvas.width,canvas.height);
+     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
+     // A back-face texture needs mirrored UV artwork so lettering reads normally
+     // when viewed from behind the physical display.
+     if(face==='back'){ctx.translate(canvas.width,0);ctx.scale(-1,1);}
      ctx.globalAlpha=1;ctx.fillStyle=content.backgroundColor||'#07131d';ctx.fillRect(0,0,1024,512);
      ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(66,72,8,368);
      const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?112:align==='right'?912:512,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
      ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(58*scale)+'px Arial';ctx.fillText(String(content.title||'').slice(0,70),x,222,800);
      ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(30*scale)+'px Arial';ctx.fillText(String(content.subtitle||'').slice(0,100),x,310,800);
-     texture.needsUpdate=true;
+     ctx.restore();texture.needsUpdate=true;
     };
     draw();
     const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:false,opacity:1,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side,toneMapped:false});
