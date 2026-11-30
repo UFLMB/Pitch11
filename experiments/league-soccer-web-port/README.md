@@ -48,3 +48,10 @@ The clock is currently standalone and is not wired into the browser match. Integ
 A browser-side adapter now exists at `wasm/league-soccer-physics-bridge.mjs`. It accepts an initialized Emscripten module, allocates reusable WASM buffers, marshals the six-float ball state and twelve-float upstream config, and returns the two ground-interaction outputs. The bridge deliberately preserves upstream coordinates (X/Y ground plane, Z vertical, metres); any Three.js Y-up conversion must happen once at the renderer boundary.
 
 Contract tests use a deterministic fake Emscripten module and are run in CI before the real C ABI smoke test. This validates the JavaScript/WASM boundary shape and memory lifecycle, but **does not yet load the module in a browser or connect it to a gameplay simulation**. The handwritten JavaScript physics adaptation and legacy Pitch11 game remain untouched and are not authoritative for the League-Soccer port.
+
+
+## Isolated browser ball demo
+
+`wasm/demo.html` is a minimal 2D browser presentation of a ball whose state is stepped through the upstream WASM physics bridge. To run it locally, build the module with the branch workflow, download the `league-soccer-upstream-physics-wasm-module` artifact, and place `league-soccer-physics.js` and `league-soccer-physics.wasm` beside `demo.html`. Serve this directory over HTTP (ES modules and WASM should not be opened from `file://`) and open `demo.html`.
+
+The demo is a physics proof-of-concept only: no player, match state, collisions with goals/boundaries, Three.js rendering, or multiplayer is connected. The workflow's Node smoke test also exercises this bridge against the real generated WASM module before artifact upload.
