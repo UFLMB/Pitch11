@@ -720,9 +720,22 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
  function setStadiumLoadState(state,error=''){
   stadiumLoadState=state;stadiumLoadError=error;boot.state=state;boot.progress=stadiumLoadProgress;boot.error=error;
  }
- function finishStadiumLoad(gltf){
+ function removeEmbeddedStadiumGoals(root){
+  // Both desktop and mobile stadium GLBs contain a mesh node named "Goals".
+  // Remove only that exact embedded goal; the dedicated production asset is authoritative.
+  const embedded=[];
+  root.traverse(object=>{
+   if(object.name?.trim().toLowerCase()==='goals')embedded.push(object);
+  });
+  for(const object of embedded)if(object.parent)object.parent.remove(object);
+  if(embedded.length)console.info('PITCH 11 embedded stadium goals removed; using production goal asset',{count:embedded.length});
+  return embedded.length;
+}
+
+function finishStadiumLoad(gltf){
   const finishStartedAt=performance.now();
   const stadium=gltf.scene;
+  removeEmbeddedStadiumGoals(stadium);
   const traversalStartedAt=performance.now();
   stadium.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;if(o.material)for(const m of(Array.isArray(o.material)?o.material:[o.material]))if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;}});
   boot.timings.stadiumSceneTraversalMs=Math.round(performance.now()-traversalStartedAt);
