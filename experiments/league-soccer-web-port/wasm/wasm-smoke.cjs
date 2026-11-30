@@ -52,6 +52,69 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
     assert.ok(Math.abs(bounced[5] - 6.35) < 1e-4);
     assert.ok(Math.abs(interaction[0] - (9.5 / 12)) < 1e-4);
 
+    const runPhysicsCase = (initialState, overrides, timeStep = 0.1) => {
+      defaults(configPtr);
+      const caseConfig = read(configPtr, 12);
+      for (const [index, value] of Object.entries(overrides)) {
+        caseConfig[Number(index)] = value;
+      }
+      write(statePtr, initialState);
+      write(configPtr, caseConfig);
+      write(interactionPtr, [0, 0]);
+      assert.equal(step(statePtr, configPtr, timeStep, interactionPtr), 0);
+      return { state: read(statePtr, 6), interaction: read(interactionPtr, 2) };
+    };
+
+    // Ground roll: isolate the upstream quadratic + linear turf friction.
+    const groundRoll = runPhysicsCase(
+      [0, 0, 0.11, 10, 0, 0],
+      { 3: 0, 6: 0 },
+      0.1
+    );
+    assert.ok(Math.abs(groundRoll.state[3] - 8.845) < 1e-4, `ground roll speed: ${groundRoll.state[3]}`);
+    assert.ok(Math.abs(groundRoll.state[2] - 0.11) < 1e-6);
+    assert.ok(Math.abs(groundRoll.interaction[1] - 1) < 1e-6);
+
+    // Air drag: at altitude, the default quadratic drag reduces speed by k*v^2*dt.
+    const airDrag = runPhysicsCase(
+      [0, 0, 10, 10, 0, 0],
+      { 6: 0, 4: 0, 5: 0 },
+      0.1
+    );
+    assert.ok(Math.abs(airDrag.state[3] - 9.83) < 1e-4, `air drag speed: ${airDrag.state[3]}`);
+
+    // Wind affects an airborne ball, including a stationary ball accelerated by wind.
+    const wind = runPhysicsCase(
+      [0, 0, 10, 0, 0, 0],
+      { 3: 0, 6: 0, 8: 2, 9: -1, 10: 0 },
+      0.1
+    );
+    assertArrayClose(wind.state.slice(3), [0.2, -0.1, 0], 1e-6, "airborne wind momentum");
+
+    // Wet turf halves ground friction at full wetness, retaining more ball speed.
+    const dryRoll = runPhysicsCase(
+      [0, 0, 0.11, 10, 0, 0],
+      { 3: 0, 6: 0, 11: 0 },
+      0.1
+    );
+    const wetRoll = runPhysicsCase(
+      [0, 0, 0.11, 10, 0, 0],
+      { 3: 0, 6: 0, 11: 1 },
+      0.1
+    );
+    assert.ok(Math.abs(dryRoll.state[3] - 8.845) < 1e-4);
+    assert.ok(Math.abs(wetRoll.state[3] - 9.2225) < 1e-4);
+    assert.ok(wetRoll.state[3] > dryRoll.state[3], "wet turf must retain more speed");
+
+    // A stationary grounded ball must remain finite and must not gain momentum.
+    const stationary = runPhysicsCase(
+      [0, 0, 0.11, 0, 0, 0],
+      { 3: 0, 6: 0 },
+      0.1
+    );
+    assert.ok(stationary.state.every(Number.isFinite), "zero-speed state must stay finite");
+    assertArrayClose(stationary.state.slice(3), [0, 0, 0], 1e-6, "zero-speed momentum");
+
     assert.equal(step(0, configPtr, 0.1, interactionPtr), -1, "reject null state pointer");
     assert.equal(step(statePtr, configPtr, -0.1, interactionPtr), -1, "reject negative timestep");
     process.stdout.write("League-Soccer WASM C ABI smoke tests: PASS\\n");
