@@ -116,3 +116,10 @@ The panic-pass function reports the decision and reason only; the upstream panic
 `eliza-shot-decision.mjs` isolates the shot-selection segment of the pinned upstream `GetOnTheBallCommands()`. It preserves the ideal-shot-position gate (including the upstream sine curve), center/left/right goal-target comparison order and strict tie behavior, square-root conversion of the best passing-odds estimate, bounded random threshold, technical-shot aim spread, movement lead, velocity-based direction blend, and distance-scaled power range.
 
 Random draws are explicit normalized inputs so the decision is reproducible in tests. The function consumes the three shot-odds values calculated by the upstream `_GetPassingOdds()` geometry query; it does not yet calculate those odds itself, enqueue a PlayerCommand, or integrate with the live controller. Dribble movement selection remains a separate upstream dependency.
+
+
+## Eliza dribble movement
+
+`eliza-dribble-movement.mjs` extracts the pinned upstream `AI_GetBestDribbleMovement()` force-field decision. It retains the five-nearest-active-opponent selection, 250 ms opponent/player extrapolation, opponent repulsion, sideline/backline repulsion, opponent-goal attraction, center-magnet setting, upstream field dimensions, and velocity quantisation thresholds.
+
+The module accepts explicit player/opponent snapshots and tactical settings instead of Match/Team/Player/MentalImage pointers. It returns a desired movement vector and quantised velocity; it does not yet update a player, control the ball, or issue a PlayerCommand. The native source also contains debug-overlay drawing, which is intentionally excluded as presentation-only. CI tests the deterministic extraction. Arithmetic uses JavaScript Float32 rounding at key operations; bit-for-bit equivalence against a native runtime reference is still a separate validation task.
