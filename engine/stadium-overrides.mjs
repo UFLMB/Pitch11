@@ -41,7 +41,9 @@ export function applyStadiumOverridePatches(root, patches) {
   if (!root || !Array.isArray(patches)) return { applied: 0, missing: 0 };
   const byPath = new Map();
   root.traverse((object) => {
-    if (object.isMesh && object.geometry) byPath.set(getStadiumObjectPath(object, root), object);
+    if (object !== root && ((object.isMesh && object.geometry) || (object.isGroup && object.name && object.children?.length))) {
+      byPath.set(getStadiumObjectPath(object, root), object);
+    }
   });
   let applied = 0, missing = 0;
   for (const entry of patches) {
