@@ -91,7 +91,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
   list.replaceChildren();if(!objects.length){list.textContent='Nem található szerkeszthető stadionobjektum.';return;}
   const fragment=document.createDocumentFragment();for(const item of objects){const row=document.createElement('div');row.className='p11ps-item'+(selected?.id===item.id?' active':'');const name=document.createElement('span');name.className='p11ps-name';name.textContent=item.name||item.kind;const meta=document.createElement('span');meta.className='p11ps-meta';meta.textContent=item.category;row.append(name,meta);row.addEventListener('click',()=>select(item.id));fragment.appendChild(row);}list.appendChild(fragment);
  };
- const select=id=>{const item=find(id);if(!item)return;selected={...item};window.P11PitchyStadiumSelected=id;renderObjects();renderSelected();setStatus('Kijelölve: '+(item.name||item.kind),'success');};
+ const select=id=>{const item=find(id);if(!item)return;selected={...item};window.P11PitchyStadiumSelected=id;api()?.setSelectedObject?.(id);renderObjects();renderSelected();setStatus('Kijelölve: '+(item.name||item.kind),'success');};
  const applyPatch=(id,patch)=>{
   if(!api()?.publishedStadiumReady)throw new Error('A közös stadionverzió betöltése folyamatban van. Várj néhány másodpercet.');
   if(patches.length>=MAX_PATCHES&&!patches.some(p=>p.id===id))throw new Error('Elérted a módosítások biztonsági korlátját.');
@@ -134,7 +134,7 @@ export function mountPitchyStadium({api=()=>window.P11Stadium,host=document.body
  };
  panel.addEventListener('click',async event=>{
   const button=event.target.closest('button[data-action]');if(!button)return;const action=button.dataset.action;
-  if(action==='close'){panel.classList.remove('open');window.P11PitchyStadiumActive=false;return;}
+  if(action==='close'){panel.classList.remove('open');window.P11PitchyStadiumActive=false;api()?.clearSelectedObject?.();return;}
   if(action==='prompt'){if(busy)return;try{const patch=parseStadiumPrompt(prompt.value,selected);busy=true;button.disabled=true;applyPatch(selected.id,patch);prompt.value='';}catch(e){setStatus(e.message,'error');}finally{busy=false;button.disabled=false;}}
   if(action==='reset-one'&&selected){undoStack.push(JSON.parse(JSON.stringify(patches)));patches=patches.filter(p=>p.id!==selected.id);api()?.resetObjectPatch?.(selected.id);objects=api()?.listEditableObjects?.()||objects;selected=find(selected.id)||selected;renderObjects();renderSelected();syncPublishControls();setStatus('Objektum visszaállítva az éles stadionverzióra.','success');}
   if(action==='save'){const ok=writeDraft({version:1,savedAt:new Date().toISOString(),patches});setStatus(ok?'Piszkozat mentve ezen az eszközön.':'A helyi mentés nem sikerült.',ok?'success':'error');}
