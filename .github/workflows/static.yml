@@ -95,6 +95,8 @@ jobs:
           NODE
       - name: Validate Pitchy Stadium publishing and isolation
         run: node scripts/validate-pitchy-stadium.mjs
+      - name: Check Pitchy stadium model coverage audit syntax
+        run: node --check scripts/validate-pitchy-stadium-model-coverage.mjs
       - name: Validate PITCH 11 audio module and registered assets
         run: |
           node --check engine/audio-assets.mjs
@@ -401,6 +403,8 @@ jobs:
           test "$(stat -c%s assets/football-stadium-mobile.glb)" -lt "$(stat -c%s assets/football-stadium.glb)"
           echo "Desktop stadium: $(du -h assets/football-stadium.glb | cut -f1)"
           echo "Mobile stadium:  $(du -h assets/football-stadium-mobile.glb | cut -f1)"
+      - name: Validate Pitchy imported stadium model coverage
+        run: node scripts/validate-pitchy-stadium-model-coverage.mjs assets/football-stadium.glb assets/football-stadium-mobile.glb
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
