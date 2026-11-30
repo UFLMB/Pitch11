@@ -78,6 +78,10 @@ test("returns deeply immutable arrays and records",()=>{
   assert.ok(Object.isFrozen(result));
   assert.ok(Object.isFrozen(result.players));
   assert.ok(Object.isFrozen(result.players[0]));
+  assert.ok(Object.isFrozen(result.players[0].position));
+  assert.ok(Object.isFrozen(result.players[0].movement));
+  assert.ok(Object.isFrozen(result.players[0].formationEntry));
+  assert.ok(Object.isFrozen(result.players[0].formationEntry.position));
   assert.ok(Object.isFrozen(result.ballPredictions));
   assert.ok(Object.isFrozen(result.ballPredictions[0]));
 });
