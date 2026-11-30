@@ -237,15 +237,20 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
   root?.traverse(object=>{
    if(!object.isMesh||object.isSkinnedMesh||!object.geometry?.attributes?.uv||object.userData?.p11PitchyContentOverlay)return;
    const materialList=Array.isArray(object.material)?object.material:[object.material];
-   const names=[object.name||'',...materialList.map(material=>material?.name||'')];
-   let ancestor=object.parent;while(ancestor&&ancestor!==root){names.push(ancestor.name||'');ancestor=ancestor.parent;}
-   if(!importedScreenNamePattern.test(names.join(' ')))return;
+   const ownNames=[object.name||'',...materialList.map(material=>material?.name||'')].join(' ');
+   let ancestor=object.parent,parentNames='';while(ancestor&&ancestor!==root){parentNames+=' '+(ancestor.name||'');ancestor=ancestor.parent;}
+   const ownNameMatch=importedScreenNamePattern.test(ownNames);
+   if(!ownNameMatch){
+    if(!importedScreenNamePattern.test(parentNames))return;
+    const bounds=new THREE.Box3().setFromObject(object),size=bounds.getSize(new THREE.Vector3()),dimensions=[size.x,size.y,size.z].sort((a,b)=>b-a);
+    if(!dimensions[0]||dimensions[2]/dimensions[0]>.12||dimensions[1]/dimensions[0]<.16)return;
+   }
    const path=getStadiumObjectPath(object,root);if(!path)return;
    const id='imported-content:screen:'+path;
    if(pitchyContentSurfaces.has(id))return;
    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
    const ctx=canvas.getContext('2d');
-   const content={title:String(object.name||'PITCH 11').slice(0,70),subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
+   const content={title:'PITCH 11',subtitle:'MATCHDAY LIVE',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
    const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
    const draw=()=>{
     ctx.clearRect(0,0,canvas.width,canvas.height);
