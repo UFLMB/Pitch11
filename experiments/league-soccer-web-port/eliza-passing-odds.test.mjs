@@ -46,8 +46,8 @@ test("receiver overload rejects short high passes and predicts braking position"
 });
 
 test("long-pass receiver overload leads target away from the attacking side",()=>{
-  const short=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"shortPass",opponentImages:[{position:[27,0,0],movement:[0,0,0]}]});
-  const long=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"longPass",opponentImages:[{position:[27,0,0],movement:[0,0,0]}]});
+  const short=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"shortPass",opponentImages:[{position:[25,8,0],movement:[0,0,0]}]});
+  const long=calculatePassingOddsToPlayer({originPosition:[0,0,0],originMovement:[0,0,0],receiverPosition:[30,0,0],receiverMovement:[0,0,0],teamSide:1,passType:"longPass",opponentImages:[{position:[25,8,0],movement:[0,0,0]}]});
   assert.notEqual(long,short);
 });
 
