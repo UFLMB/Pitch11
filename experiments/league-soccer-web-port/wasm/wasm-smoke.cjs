@@ -13,12 +13,21 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
 
   const write = (ptr, values) => Module.HEAPF32.set(values, ptr >>> 2);
   const read = (ptr, count) => Array.from(Module.HEAPF32.subarray(ptr >>> 2, (ptr >>> 2) + count));
+  const assertArrayClose = (actual, expected, tolerance = 1e-6, label = "values") => {
+    assert.equal(actual.length, expected.length, `${label}: length`);
+    actual.forEach((value, index) => {
+      assert.ok(
+        Math.abs(value - expected[index]) <= tolerance,
+        `${label}[${index}]: expected ${expected[index]}, received ${value}`
+      );
+    });
+  };
 
   try {
     defaults(configPtr);
     const config = read(configPtr, 12);
-    assert.deepEqual(config.slice(0, 8), [0.11, 0.64, 0.05, 0.017, 0.06, 1.55, -9.81, 0.025]);
-    assert.deepEqual(config.slice(8), [0, 0, 0, 0]);
+    assertArrayClose(config.slice(0, 8), [0.11, 0.64, 0.05, 0.017, 0.06, 1.55, -9.81, 0.025], 1e-6, "default config");
+    assertArrayClose(config.slice(8), [0, 0, 0, 0], 1e-6, "default wind and wetness");
 
     // Airborne gravity + drag: this must be the upstream C++ implementation,
     // called through the generated WASM module and its C ABI.
