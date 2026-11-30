@@ -161,7 +161,7 @@ The high-level `evaluateElizaToBallCommand()` now takes a same-tick `controllerS
 `league-soccer-mental-image-snapshot.mjs` defines the first concrete, pointer-free capture boundary for the upstream `MentalImage` used by the player controllers. It mirrors the pinned `MentalImage::TakeSnapshot()`, `GetPlayerImage()`, and `GetBallPrediction()` data behavior:
 
 - carries the 10 ms match tick, source snapshot tick, and controller reaction-time offset;
-- copies the active players' team/player identity, side, position, facing/body directions, velocity and movement without native `Player*` pointers;
+- copies the active players' team/player identity, side, position, facing/body directions, velocity, movement, and both formation entries (including the upstream role enum and positions) without native `Player*` pointers;
 - applies the upstream 2.5 m maximum position/ball-prediction deviation and 5.0 m/s `walkVelocity` movement-deviation limit against live values;
 - reconstructs the 300 ball-prediction samples at 10 ms intervals, applying the reaction-time index offset and clamping against current `Ball::Predict(t)`;
 - rejects mismatched ticks, identities, missing samples and malformed/non-finite state.
