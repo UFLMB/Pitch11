@@ -16,9 +16,9 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
 
   try {
     defaults(configPtr);
-    const config = read(configPtr, 11);
+    const config = read(configPtr, 12);
     assert.deepEqual(config.slice(0, 8), [0.11, 0.64, 0.05, 0.017, 0.06, 1.55, -9.81, 0.025]);
-    assert.deepEqual(config.slice(8), [0, 0, 0]);
+    assert.deepEqual(config.slice(8), [0, 0, 0, 0]);
 
     // Airborne gravity + drag: this must be the upstream C++ implementation,
     // called through the generated WASM module and its C ABI.
