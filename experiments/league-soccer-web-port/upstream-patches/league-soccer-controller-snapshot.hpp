@@ -89,6 +89,8 @@ inline void capture(Match& match, Player& selected, const MentalImage& mental_im
     Team* team = match.GetTeam(id);
     frame.team_human_gamer_count[id] = static_cast<int32_t>(team->GetHumanGamerCount());
     frame.team_side[id] = team->GetSide();
+    frame.team_possession_amount[id] = team->GetTeamPossessionAmount();
+    frame.team_fading_possession_amount[id] = team->GetFadingTeamPossessionAmount();
   }
 
   Player* retainer = match.GetBallRetainer();
