@@ -31,6 +31,14 @@ assert.match(migration, /grant select on table public\.stadium_overrides to anon
 assert.match(migration, /revoke all on table public\.stadium_override_history from anon, authenticated/i);
 assert.doesNotMatch(publish, /user_metadata/);
 assert.match(envRuntime, /runtime:tactics-board:/);
+assert.match(envRuntime, /function registerImportedStadiumScreens\(root\)/);
+assert.match(envRuntime, /imported-content:screen:/);
+assert.match(envRuntime, /P11_PITCHY_IMPORTED_SCREEN_OVERLAY/);
+assert.match(envRuntime, /kind:'imported-screen'/);
+assert.match(envRuntime, /registerImportedStadiumScreens\(stadium\)/);
+assert.match(envRuntime, /p11PitchyContentId/);
+assert.match(envRuntime, /p11PitchyContentOverlay/);
+assert.match(shared, /imported-content:/);
 assert.match(envRuntime, /createTacticsBoardMaterial/);
 assert.match(envRuntime, /kind:'tactics'/);
 assert.match(envRuntime, /content\.textColor\|\|/);
