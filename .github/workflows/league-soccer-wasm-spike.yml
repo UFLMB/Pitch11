@@ -71,6 +71,17 @@ jobs:
             -sEXPORTED_RUNTIME_METHODS=cwrap \
             -o build-wasm/league-soccer-physics.js
 
+      - name: Compile pinned native travel-time reference harness
+        run: |
+          g++ -std=c++17 -O2 -ffp-contract=off \
+            pitch11/experiments/league-soccer-web-port/native-time-needed-reference.cpp \
+            -o "$RUNNER_TEMP/league-soccer-time-reference"
+
+      - name: Compare JavaScript travel-time estimator with native C++
+        env:
+          LEAGUE_SOCCER_TIME_REFERENCE: ${{ runner.temp }}/league-soccer-time-reference
+        run: node --test pitch11/experiments/league-soccer-web-port/eliza-time-needed-native-parity.test.mjs
+
       - name: Test browser-side WASM bridge contract
         run: node --test pitch11/experiments/league-soccer-web-port/wasm/league-soccer-physics-bridge.test.mjs
 
