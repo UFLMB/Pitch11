@@ -99,7 +99,7 @@ export function createLeagueSoccerControllerFrame(input) {
     physicalReaction:input.physicalReaction,
     matchDifficulty:frame.matchDifficulty,
     humanGamerCount:team.humanGamerCount,
-    lastTouchIsSelf:frame.lastTouchPlayerId===playerId,
+    lastTouchIsSelf:frame.lastTouchPlayerId===playerId&&frame.lastTouchTeamId===teamId,
     lastTouchWasAccidental:frame.lastTouchWasAccidental,
     mentalImageHistoryCount:integer(input.mentalImageHistoryCount,"mentalImageHistoryCount",1)
   });
