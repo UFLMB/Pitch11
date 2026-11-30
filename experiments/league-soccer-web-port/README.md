@@ -109,3 +109,10 @@ This is only the **pass candidate ranking/selection** segment. The input snapsho
 - panic-pass eligibility using role mindset, distance to the opponent goal, possession amount, best-pass rating, and the separate goalkeeper possession threshold.
 
 The panic-pass function reports the decision and reason only; the upstream panic command queue (high pass, shot, long pass alternatives) is not emitted here. Its random-free eligibility conditions are separated from the command construction. The module is tested in CI.
+
+
+## Eliza shot decision
+
+`eliza-shot-decision.mjs` isolates the shot-selection segment of the pinned upstream `GetOnTheBallCommands()`. It preserves the ideal-shot-position gate (including the upstream sine curve), center/left/right goal-target comparison order and strict tie behavior, square-root conversion of the best passing-odds estimate, bounded random threshold, technical-shot aim spread, movement lead, velocity-based direction blend, and distance-scaled power range.
+
+Random draws are explicit normalized inputs so the decision is reproducible in tests. The function consumes the three shot-odds values calculated by the upstream `_GetPassingOdds()` geometry query; it does not yet calculate those odds itself, enqueue a PlayerCommand, or integrate with the live controller. Dribble movement selection remains a separate upstream dependency.
