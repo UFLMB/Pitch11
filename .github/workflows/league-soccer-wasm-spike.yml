@@ -77,6 +77,17 @@ jobs:
             pitch11/experiments/league-soccer-web-port/native-time-needed-reference.cpp \
             -o "$RUNNER_TEMP/league-soccer-time-reference"
 
+      - name: Compile pinned native controller reaction-time reference
+        run: |
+          g++ -std=c++17 -O2 -ffp-contract=off \
+            pitch11/experiments/league-soccer-web-port/native-reaction-time-reference.cpp \
+            -o "$RUNNER_TEMP/league-soccer-reaction-reference"
+
+      - name: Compare JavaScript controller reaction timing with native C++
+        env:
+          LEAGUE_SOCCER_REACTION_REFERENCE: ${{ runner.temp }}/league-soccer-reaction-reference
+        run: node --test pitch11/experiments/league-soccer-web-port/league-soccer-reaction-time-native-parity.test.mjs
+
       - name: Compare JavaScript travel-time estimator with native C++
         env:
           LEAGUE_SOCCER_TIME_REFERENCE: ${{ runner.temp }}/league-soccer-time-reference
