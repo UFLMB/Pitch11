@@ -4,16 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const runtime = readFileSync(new URL('../stadium-runtime.js', import.meta.url), 'utf8');
 
-test('imported football goal remains a separate visual test object', () => {
-  assert.match(runtime, /testGoal:'pending'/);
+test('imported football goal replaces the procedural match goal at both ends', () => {
   assert.match(runtime, /\.\/assets\/football-goal-test\.glb/);
-  assert.match(runtime, /PITCH 11 imported football goal test/);
-  assert.match(runtime, /doesNotReplaceProceduralGoal:true/);
-  assert.match(runtime, /testGoal\.position\.set\(55\.5,\.019,0\)/);
+  assert.match(runtime, /PITCH 11 imported goal \+X/);
+  assert.match(runtime, /PITCH 11 imported goal -X/);
+  assert.match(runtime, /productionGoal:true/);
+  assert.match(runtime, /goalModels\.push/);
+  assert.doesNotMatch(runtime, /new THREE\.LineSegments\(geometry,material\)/);
 });
 
-test('existing procedural goal geometry remains the active match goal', () => {
+test('imported goal dimensions remain configurable through the existing stadium API', () => {
   assert.match(runtime, /function setGoalDimensions\(/);
+  assert.match(runtime, /entry\.model\.scale\.set\(entry\.baseScale\.x\*ratios\.x,entry\.baseScale\.y\*ratios\.y,entry\.baseScale\.z\*ratios\.z\)/);
   assert.match(runtime, /setGoalDimensions\(\);addFlags\(\)/);
-  assert.match(runtime, /goalNetMesh=new THREE\.LineSegments\(geometry,material\)/);
 });
