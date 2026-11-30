@@ -52,7 +52,8 @@ export const MIXAMO_ANIMATION_FILES = Object.freeze([
   "standing up.fbx",
   "strike foward jog.fbx",
   "throw in.fbx",
-  "transition.fbx"
+  "transition.fbx",
+  "Rallying.fbx"
 ]);
 const STATE_FILES = Object.freeze({
   idle:["offensive idle.fbx"], walk:["jog forward.fbx"], run:["jog forward.fbx"], sprint:["jog forward.fbx"],
@@ -66,7 +67,7 @@ const STATE_FILES = Object.freeze({
   pass:["kick soccerball.fbx","kick soccerball (2).fbx"], shot:["strike foward jog.fbx"], penaltyShot:["soccer penalty kick.fbx"],
   shotHigh:["kick up soccerball.fbx"], header:["header soccerball.fbx","header soccerball (2).fbx"], throwIn:["throw in.fbx"],
   tackle:["soccer tackle.fbx","soccer tackle (2).fbx","soccer tackle (3).fbx"], slide:["soccer tackle.fbx","soccer tackle (2).fbx","soccer tackle (3).fbx"], fall:["soccer trip.fbx"],
-  fallenIdle:["fallen idle.fbx"], getUp:["standing up.fbx"], transition:["transition.fbx"],
+  fallenIdle:["fallen idle.fbx"], getUp:["standing up.fbx"], transition:["transition.fbx"], celebrate:["Rallying.fbx"],
   keeperSet:["goalkeeper idle.fbx","goalkeeper idle (2).fbx"], keeperPenaltyReady:["transition.fbx"],
   keeperMove:["goalkeeper sidestep.fbx","goalkeeper sidestep (2).fbx"],
   keeperDirect:["goalkeeper directing.fbx","goalkeeper directing (2).fbx"],
