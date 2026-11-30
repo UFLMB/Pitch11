@@ -32,6 +32,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake ninja-build libboost-dev
+          mkdir -p "$RUNNER_TEMP/boost-headers"
+          cp -a /usr/include/boost "$RUNNER_TEMP/boost-headers/"
 
       - name: Install Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
@@ -45,7 +47,7 @@ jobs:
           emcmake cmake -S . -B build-wasm -G Ninja \
             -DGAMEPLAYFOOTBALL_BUILD_GAME=OFF \
             -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
-            -DGF_BOOST_HEADER_DIR=/usr/include \
+            -DGF_BOOST_HEADER_DIR="$RUNNER_TEMP/boost-headers" \
             -DBUILD_TESTING=OFF \
             -DCMAKE_BUILD_TYPE=Release
 
