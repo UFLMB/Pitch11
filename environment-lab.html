@@ -95,6 +95,7 @@ body.ui-hidden .hud button,body.ui-hidden #drone-hud button,body.ui-hidden #pov-
   <button id="tunnel" title="Tunnel entry" aria-label="Tunnel entry">⇢</button>
   <button id="element-ids" title="Show color-coded element IDs" aria-label="Show element IDs" aria-pressed="false">#</button>
   <button id="pitchy-stadium-toggle" title="Open Pitchy Stadium" aria-label="Open Pitchy Stadium">✦</button>
+  <button id="stadium-export" title="Download current stadium model" aria-label="Download current stadium model">⇩</button>
   <button id="day" class="active" data-time="0" title="Day" aria-label="Day">☀</button>
   <button id="sunset" data-time="1" title="Sunset" aria-label="Sunset">◒</button>
   <button id="night" data-time="2" title="Night" aria-label="Night">☾</button>
@@ -122,6 +123,8 @@ body.ui-hidden .hud button,body.ui-hidden #drone-hud button,body.ui-hidden #pov-
 <div id="loading">LOADING LIVE MATCHDAY ENVIRONMENT<small>Using the current PITCH 11 stadium runtime · player models and gameplay disabled</small></div>
 <script type="module">
 import { mountPitchyStadium } from './engine/pitchy-stadium.mjs';
+import { GLTFExporter } from './vendor/three/examples/jsm/exporters/GLTFExporter.js';
+import { STLExporter } from './vendor/three/examples/jsm/exporters/STLExporter.js';
 const runtimeImport=import('./stadium-environment-runtime.js');
 runtimeImport.catch(error=>{
  const message=error&&error.message?error.message:String(error||'Unknown runtime import error');
@@ -271,6 +274,76 @@ document.querySelector('#element-ids').addEventListener('click',()=>{
  const button=document.querySelector('#element-ids');button.classList.toggle('active',elementIdsVisible);button.setAttribute('aria-pressed',String(elementIdsVisible));
  document.querySelector('#element-id-layer').style.display=elementIdsVisible?'block':'none';document.querySelector('#element-id-legend').style.display=elementIdsVisible?'block':'none';
  if(elementIdsVisible&&!elementIdRecords.length)buildElementIds();updateElementIds();
+});
+
+const exportButton=document.querySelector('#stadium-export');
+function downloadBlob(blob,filename){
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download=filename;link.style.display='none';document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function makeStlExportScene(source){
+ source.updateMatrixWorld(true);
+ const target=new THREE.Scene();
+ source.traverse(object=>{
+  if(!object.visible||!object.isMesh||!object.geometry||object.name==='P11_PITCHY_SELECTION_RED_OUTLINE')return;
+  const addMesh=(geometry,matrix,material,name)=>{
+   const baked=geometry.clone();baked.applyMatrix4(matrix);
+   const mesh=new THREE.Mesh(baked,material);mesh.name=name||object.name||'StadiumObject';target.add(mesh);
+  };
+  if(object.isInstancedMesh){
+   const instanceMatrix=new THREE.Matrix4();
+   for(let i=0;i<object.count;i++){
+    object.getMatrixAt(i,instanceMatrix);
+    addMesh(object.geometry,new THREE.Matrix4().multiplyMatrices(object.matrixWorld,instanceMatrix),object.material,(object.name||'Instance')+'_'+i);
+   }
+  }else if(object.isSkinnedMesh){
+   object.skeleton?.update();
+   const geometry=object.geometry.clone(),position=geometry.getAttribute('position');
+   if(position&&object.applyBoneTransform){
+    const vertex=new THREE.Vector3();
+    for(let i=0;i<position.count;i++){vertex.fromBufferAttribute(position,i);object.applyBoneTransform(i,vertex);position.setXYZ(i,vertex.x,vertex.y,vertex.z);}
+    position.needsUpdate=true;
+   }
+   geometry.applyMatrix4(object.matrixWorld);target.add(new THREE.Mesh(geometry,object.material));
+  }else addMesh(object.geometry,object.matrixWorld,object.material,object.name);
+ });
+ return target;
+}
+async function exportCurrentStadium(format){
+ const api=window.P11Stadium;if(!api?.ready||!api.scene)throw new Error('The stadium has not finished loading.');
+ const filename='PITCH11_STADIUM';
+ if(format==='glb'){
+  const exporter=new GLTFExporter();
+  const result=await new Promise((resolve,reject)=>exporter.parse(api.scene,resolve,reject,{binary:true,onlyVisible:true,trs:false}));
+  downloadBlob(new Blob([result],{type:'model/gltf-binary'}),filename+'.glb');return;
+ }
+ if(format==='stl'){
+  const exporter=new STLExporter(),exportScene=makeStlExportScene(api.scene);
+  try{const data=exporter.parse(exportScene,{binary:true});downloadBlob(new Blob([data],{type:'model/stl'}),filename+'.stl');}
+  finally{exportScene.traverse(object=>{if(object.geometry)object.geometry.dispose();});}
+  return;
+ }
+ throw new Error('Unsupported export format.');
+}
+document.querySelector('#stadium-export').addEventListener('click',()=>{
+ if(!ready){status.textContent='WAIT UNTIL THE STADIUM HAS FINISHED LOADING';return;}
+ const old=document.querySelector('#stadium-export-menu');if(old){old.remove();return;}
+ const menu=document.createElement('div');menu.id='stadium-export-menu';
+ menu.style.cssText='position:fixed;z-index:20;right:clamp(12px,2.2vw,28px);top:calc(clamp(12px,2.2vw,28px) + 46px);display:flex;gap:6px;padding:8px;border:1px solid #ffffff35;border-radius:10px;background:#07130df2;backdrop-filter:blur(12px)';
+ [['GLB','glb'],['STL','stl']].forEach(([label,format])=>{
+  const item=document.createElement('button');item.type='button';item.textContent='↓ '+label;item.style.cssText='white-space:nowrap';
+  item.addEventListener('click',async()=>{
+   item.disabled=true;item.textContent='… '+label;status.textContent='EXPORTING COMPLETE STADIUM · '+label;
+   try{await exportCurrentStadium(format);status.textContent='STADIUM EXPORTED · '+label;}
+   catch(error){console.error('PITCH 11 stadium export failed',error);status.textContent='EXPORT FAILED · '+String(error?.message||error);}
+   finally{menu.remove();}
+  });
+  menu.appendChild(item);
+ });
+ document.body.appendChild(menu);
+ const close=e=>{if(!menu.contains(e.target)&&e.target.id!=='stadium-export'){menu.remove();document.removeEventListener('pointerdown',close);}};
+ setTimeout(()=>document.addEventListener('pointerdown',close),0);
 });
 
 function animate(now){
