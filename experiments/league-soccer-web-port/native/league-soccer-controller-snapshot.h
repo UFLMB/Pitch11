@@ -1,6 +1,7 @@
 #ifndef PITCH11_LEAGUE_SOCCER_CONTROLLER_SNAPSHOT_H
 #define PITCH11_LEAGUE_SOCCER_CONTROLLER_SNAPSHOT_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
