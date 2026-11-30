@@ -36,6 +36,31 @@ typedef struct LSControllerPlayerImage {
   LSControllerVec3 dynamic_formation_position;
 } LSControllerPlayerImage;
 
+typedef struct LSControllerMovementCommand {
+  int32_t valid;
+  int32_t desired_function_type;
+  int32_t strict_movement;
+  int32_t command_modifier;
+  uint32_t flags;
+  LSControllerVec3 raw_input_direction;
+  LSControllerVec3 quantized_input_direction;
+  LSControllerVec3 auto_direction;
+  LSControllerVec3 auto_look_direction;
+  LSControllerVec3 command_direction;
+  LSControllerVec3 command_look_at;
+  float raw_input_velocity;
+  float manual_velocity;
+  float auto_velocity;
+  float auto_bias;
+  float last_switch_bias;
+  float maximum_input_velocity;
+  float effective_player_max_velocity;
+  float player_current_velocity;
+  float possession_amount;
+  int32_t player_time_needed_ms;
+  int32_t opponent_time_needed_ms;
+} LSControllerMovementCommand;
+
 typedef struct LSControllerSnapshot {
   uint32_t schema_version;
   uint32_t valid;
@@ -67,6 +92,7 @@ typedef struct LSControllerSnapshot {
   LSControllerVec3 ball_predictions[LS_CONTROLLER_SNAPSHOT_BALL_SAMPLES];
   float team_possession_amount[2];
   float team_fading_possession_amount[2];
+  LSControllerMovementCommand movement_command;
 } LSControllerSnapshot;
 #pragma pack(pop)
 
@@ -75,7 +101,8 @@ typedef struct LSControllerSnapshot {
 static_assert(sizeof(LSControllerVec3) == 12, "Vector3 ABI must be 12 bytes");
 static_assert(sizeof(LSControllerPlayerImage) == 120, "Player image ABI layout changed");
 static_assert(offsetof(LSControllerSnapshot, players) == 112, "Snapshot metadata ABI layout changed");
-static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12 + 4 * sizeof(float),
+static_assert(sizeof(LSControllerMovementCommand) == 176, "Movement command ABI layout changed");
+static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12 + 4 * sizeof(float) + 176,
               "Snapshot ABI size changed");
 #endif
 
