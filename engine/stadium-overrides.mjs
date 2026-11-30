@@ -47,6 +47,7 @@ export function applyStadiumOverridePatches(root, patches) {
   });
   let applied = 0, missing = 0;
   for (const entry of patches) {
+    if (String(entry?.id || "").startsWith("runtime:")) continue;
     const object = byPath.get(entry?.id), patch = entry?.patch;
     if (!object || !patch || typeof patch !== "object") { missing++; continue; }
     applyVector(object.position, patch.position, -500, 500);
