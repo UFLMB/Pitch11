@@ -4,24 +4,31 @@ Branch: `experiment/league-soccer-web-port`
 
 This experiment does not change the live Pitch11 game or `main`.
 
-## Audit result
+## Pitch11 already has a web match prototype
 
-Pitch11 already contains a tested JavaScript adaptation of the upstream League-Soccer ball physics:
+The existing `engine/simulation.mjs` is a DOM- and renderer-independent 22-player match simulation. It includes formations, player/team AI, movement, passing, shooting, tackles, goalkeeper saves, ball contacts, goal-frame collisions, offside, fouls/restarts, weather, and snapshots.
 
-- `engine/league-soccer-ballphysics.mjs`
-- `engine/league-soccer-ballphysics.test.mjs`
+`simulation-lab.html` plus `engine/simulation-lab.mjs` already render a Three.js 3D 11v11 lab with keyboard and mobile controls. The `Pitch11SimulationAdapter` maps its metre-based simulation to the legacy world, but the live `pitch11.html` does not import this simulation yet. It remains a separate prototype.
 
-That implementation is already part of `main`; do not create a second ball-physics system.
+Pitch11 also already contains the upstream League-Soccer ball-physics adaptation at `engine/league-soccer-ballphysics.mjs` with its own tests. Do not duplicate that module.
 
-The candidate's match simulation is C++ and is coupled to native SDL/scene/UI/rendering classes. The browser port should therefore focus on reusable, engine-independent gameplay logic and a web runtime bridge—not try to upload the native OpenGL executable to Pages.
+## First unique system ported
 
-## Next port targets
+`match-clock.mjs` ports the engine-independent `src/onthepitch/matchclock.hpp` from League-Soccer / GameplayFootball. It adds:
+- minute and stoppage-time display helpers;
+- stoppage-time calculation;
+- half-time/full-time transitions;
+- extra time and extra-time break;
+- penalty shootout state and tie handling.
 
-1. Inspect the existing Pitch11 simulation and adapter boundaries.
-2. Identify one self-contained League-Soccer rule or AI module that Pitch11 does not already implement.
-3. Port it into the existing engine structure and add regression tests.
-4. Only then connect the port to the live browser match loop on this branch.
+Period lengths are configurable for tests; defaults retain upstream 45-minute halves and 15-minute extra-time periods.
 
-## Safety
+Run tests from this directory:
 
-No files in `main` were changed. Do not merge this branch into `main` until the port has been tested in the browser and on mobile.
+```sh
+node --test match-clock.test.mjs
+```
+
+## Current limitation and next integration step
+
+The match-clock module is tested but is **not yet wired into** `FootballSimulation` or the 3D lab. Next step is to integrate it on this experiment branch while preserving the existing simulation API and its fixed-step update behavior. Only after tests and browser validation should it be considered for the live game.
