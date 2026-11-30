@@ -2,8 +2,9 @@
 // Licensed under the Apache License, Version 2.0.
 // Deterministic extraction of AI_GetToBallMovement from the pinned
 // League-Soccer src/onthepitch/AIsupport/AIfunctions.cpp.
-// The native AI_GetTimeNeededForDistance_ms query is supplied per prediction
-// sample so this module remains independent of Match/Player/MentalImage objects.
+// Per-sample travel time is computed with the extracted upstream estimator,
+// using the same player snapshot and max-time cutoff as native Player::GetTimeNeededToGetToBall.
+import { evaluateLeagueSoccerTimeNeededForDistance } from "./eliza-time-needed-for-distance.mjs";
 
 const f = Math.fround;
 const PI = f(Math.PI);
@@ -53,7 +54,7 @@ export function evaluateLeagueSoccerToBallMovement(input) {
   const {
     playerPosition, playerMovement, playerDirection, desiredDirection,
     desiredVelocity, maxVelocity, currentVelocity, currentTimeNeededMs,
-    previousDesiredTargetTimeMs, haste=0, predictions
+    previousDesiredTargetTimeMs, haste=0, precise=false, predictions
   }=input;
   for(const [v,n] of [[playerPosition,"playerPosition"],[playerMovement,"playerMovement"],
     [playerDirection,"playerDirection"],[desiredDirection,"desiredDirection"]]) validateVector(v,n);
@@ -66,7 +67,7 @@ export function evaluateLeagueSoccerToBallMovement(input) {
   if(!Array.isArray(predictions)||predictions.length<300) throw new TypeError("predictions must contain 300 samples at 10 ms intervals");
   predictions.forEach((p,i)=>{
     validateVector(p.position,"predictions["+i+"].position");
-    if(!Number.isFinite(p.timeNeededMs)||p.timeNeededMs<0) throw new TypeError("each prediction requires a non-negative timeNeededMs");
+    if(p.position[2] < -1000) throw new RangeError("invalid prediction height");
   });
 
   const predictionSizeMs=3000, halfW=55, halfH=36, sprint=8, idle=0, touchOffset=80, velocityMultiplier=2.6;
@@ -110,7 +111,10 @@ export function evaluateLeagueSoccerToBallMovement(input) {
     if(Math.abs(target[0])>halfW-0.2||Math.abs(target[1])>halfH-0.2) forced=true;
     if(!forced&&target[2]>=1) continue;
     target=[target[0],target[1],0];
-    const timeNeededMs=sample.timeNeededMs;
+    const timeNeededMs=evaluateLeagueSoccerTimeNeededForDistance({
+      playerPosition, playerMovement, targetPosition:target, maxVelocity,
+      precise, maxTimeMs:timeMs
+    }).usualMs;
     timeStep=Math.min(Math.max(Math.round((timeNeededMs-timeMs)*0.05)-5,1),10);
 
     if(timeNeededMs<=timeMs) {
