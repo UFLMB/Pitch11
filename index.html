@@ -1698,10 +1698,10 @@ function render2D(a){
   let cx=cam.px+(cam.x-cam.px)*a,cy=cam.py+(cam.y-cam.py)*a;
   cx=vw>=WW?WW/2:clamp(cx,vw/2,WW-vw/2);cy=vh>=WH?WH/2:clamp(cy,vh/2,WH-vh/2);
   const stadiumTop=!!(window.P11Stadium&&window.P11Stadium.ready);
-  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs});ctx.clearRect(0,0,cw,ch);}
+  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs,paused:S.mode==='subs'});ctx.clearRect(0,0,cw,ch);}
   else{ctx.fillStyle='#24602f';ctx.fillRect(0,0,cw,ch);}
   ctx.setTransform(sc,0,0,sc,cw/2-cx*sc,ch/2-cy*sc);
-  if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+  if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
   if(!stadiumTop)drawPitch();
   if(!stadiumTop)drawBallShadow(a);
   for(let i=1;i<22;i++){const v=ORD[i];let j=i-1;while(j>=0&&ORD[j].y>v.y){ORD[j+1]=ORD[j];j--;}ORD[j+1]=v;}   // depth sort (insertion, nearly sorted)
@@ -2405,7 +2405,7 @@ function drawBall3(a){
 function drawPlayer3(p,a,markersOnly=false){                                 // standing figure, 1 unit = 10 cm, mirrored to face left or right
   const x=p.px+(p.x-p.px)*a,y=p.py+(p.y-p.py)*a;pj(x,y,0);
   const s=V.s,sx=V.sx,sy=V.sy;if(sx<-90||sx>W+90||sy<-20||sy-40*s>H)return;
-  if(p.rf===undefined)p.rf=p.face;p.rf+=angd(p.face,p.rf)*0.35;
+  if(p.rf===undefined)p.rf=p.face;if(S.mode!=='subs')p.rf+=angd(p.face,p.rf)*0.35;
   const u=pz(p),ak=u?p.ak:0,k=KIT[p.team],fc=faceSide(p.rf);
   const sp=Math.hypot(p.vx,p.vy),pace=clamp(sp/70,0,1.15),gait=clamp(sp/50,0,1);
   const sk=SKIN[p.skin],lie=p.dive>0||p.down,gk=p.gk;
@@ -2486,7 +2486,7 @@ function render3D(a){
   ctx.setTransform(dpr,0,0,dpr,0,0);camSet(a);
   if(window.P11Stadium&&window.P11Stadium.ready){
     window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs'});ctx.clearRect(0,0,W,H);ctx.save();
-    if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+    if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
     sortOrd();
     // Player markers remain in the 2D interaction layer; the match ball is rendered in Three.js.
     for(const p of ORD){if(p.out)continue;drawPlayer3(p,a,true);}
@@ -2495,7 +2495,7 @@ function render3D(a){
   }
   const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0b1422');sky.addColorStop(.55,'#1b2b3b');sky.addColorStop(1,'#263b42');
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-  if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+  if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
   if(V.yw)drawEnds();
   const SY=PY0-16;                                         // layered far-side stand, crowd and roof
   path3([PX0-100,SY,0,PX1+100,SY,0,PX1+100,SY-118,108,PX0-100,SY-118,108],3);ctx.closePath();ctx.fillStyle='#172536';ctx.fill();
