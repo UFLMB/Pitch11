@@ -306,7 +306,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     const title=String(content.title||'').slice(0,70),subtitle=String(content.subtitle||'').slice(0,100);
     if(!title&&!subtitle){texture.needsUpdate=true;return;}
     const isPerimeterBoard=/perimeter[_ -]?boards?/i.test(object.name||'');
-    ctx.fillStyle=content.backgroundColor||'#07131d';ctx.globalAlpha=isPerimeterBoard?.9:.76;ctx.fillRect(0,isPerimeterBoard?0:354,1024,isPerimeterBoard?512:158);ctx.globalAlpha=1;
+    ctx.fillStyle=content.backgroundColor||'#07131d';ctx.globalAlpha=isPerimeterBoard ? .9 : .76;ctx.fillRect(0,isPerimeterBoard?0:354,1024,isPerimeterBoard?512:158);ctx.globalAlpha=1;
     ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(58,isPerimeterBoard?72:378,7,isPerimeterBoard?368:106);
     const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?100:align==='right'?948:524,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
     ctx.textAlign=align;ctx.textBaseline='middle';
