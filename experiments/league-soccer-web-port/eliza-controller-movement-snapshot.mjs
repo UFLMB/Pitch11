@@ -26,13 +26,13 @@ function vec2(v,name){if(!Array.isArray(v)||v.length!==3||v.some(x=>!Number.isFi
 export function evaluateElizaToBallDecisionSnapshot(s) {
   if(!s||typeof s!=="object")throw new TypeError("snapshot is required");
   const {
-    inputDirection,autoDirection,teamSide,ballRetainerIsSelf=false,
+    inputDirection,quantizedInputDirection=inputDirection,autoDirection,teamSide,ballRetainerIsSelf=false,
     designatedPossessionPlayerIsSelf=false,designatedTeamPossessionPlayerIsSelf=false,
     forceMagnet=false,extraHaste=false,hasBestPossession=false,
     lastTouchBias=0,possessionAmount=0,oppTeamHasPossession=false,
     humanControlled=false,lastSwitchBias=0,timeNeededToGetToBallMs=0
   }=s;
-  vec2(inputDirection,"inputDirection");vec2(autoDirection,"autoDirection");
+  vec2(inputDirection,"inputDirection");vec2(quantizedInputDirection,"quantizedInputDirection");vec2(autoDirection,"autoDirection");
   finite(teamSide,"teamSide");finite(lastTouchBias,"lastTouchBias");
   finite(possessionAmount,"possessionAmount");finite(lastSwitchBias,"lastSwitchBias");
   finite(timeNeededToGetToBallMs,"timeNeededToGetToBallMs");
@@ -53,7 +53,7 @@ export function evaluateElizaToBallDecisionSnapshot(s) {
   const haste=(extraHaste||forceMagnet||possessionAmount<1.1)?1:0;
   let autoBias=1;
   if(!designatedPossessionPlayerIsSelf){
-    const sameDirFactor=f(1-clamp(Math.abs(signedAngle2(autoDirection,inputDirection))/Math.PI,0,1));
+    const sameDirFactor=f(1-clamp(Math.abs(signedAngle2(autoDirection,quantizedInputDirection))/Math.PI,0,1));
     const adaptedSameDirFactor=f(sameDirFactor*0.5+0.5);
     autoBias=0;
     if(lastTouchBias>0.01&&timeNeededToGetToBallMs<1700){
