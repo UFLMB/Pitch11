@@ -1306,7 +1306,8 @@ function finishStadiumLoad(gltf){
    let ancestor=object,animatedActor=false;while(ancestor&&ancestor!==scene){if(/crowd|fan actor|security actor|staff actor|match player|player model/i.test(ancestor.name||'')){animatedActor=true;break;}ancestor=ancestor.parent;}
    if(animatedActor)return;
    const id=pitchyObjectPath(object);if(!id)return;pitchyPathMap.set(id,object);
-   records.push({id,name,kind:object.type,category:pitchyCategory(name),editableType:isMesh?'mesh':'group',position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible});
+   const material=Array.isArray(object.material)?object.material[0]:object.material;
+   records.push({id,name,kind:object.type,category:pitchyCategory(name),editableType:isMesh?'mesh':'group',position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible,color:material?.color?.getHexString?'#'+material.color.getHexString():null,roughness:Number.isFinite(material?.roughness)?material.roughness:null,metalness:Number.isFinite(material?.metalness)?material.metalness:null});
   });
   records.sort((a,b)=>a.id.localeCompare(b.id));return records;
  }
