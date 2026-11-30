@@ -1471,6 +1471,25 @@ function finishStadiumLoad(gltf){
   });
   return pitchyBaselines.get(object);
  }
+ function pitchySurfaceMetadata(object){
+  if(!object?.isMesh||!object.geometry)return{surfaceClass:'group',surfaceLabel:'Szerkezeti csoport',surfaceDetails:null};
+  const geometry=object.geometry,position=geometry.getAttribute('position'),uv=geometry.getAttribute('uv');
+  const materials=(Array.isArray(object.material)?object.material:[object.material]).filter(Boolean);
+  const names=[object.name||'',...materials.map(material=>material.name||'')].join(' ');
+  const textures=[...new Set(materials.flatMap(material=>['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','bumpMap','alphaMap'].filter(key=>!!material[key]).map(key=>key.replace(/Map$/,'').replace(/^map$/,'baseColor'))))];
+  const bounds=new THREE.Box3().setFromObject(object),size=bounds.getSize(new THREE.Vector3());
+  let uvRange=null;
+  if(uv?.count){let minU=Infinity,minV=Infinity,maxU=-Infinity,maxV=-Infinity;for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,v);maxV=Math.max(maxV,v);}uvRange={minU:+minU.toFixed(3),maxU:+maxU.toFixed(3),minV:+minV.toFixed(3),maxV:+maxV.toFixed(3)};}
+  let surfaceClass='general',surfaceLabel='Általános 3D-felület';
+  if(/perimeter|advert|adboard|hoarding|banner|poster|sign|logo|graphic|decal/i.test(names)){surfaceClass='advertising';surfaceLabel='Reklám / grafikai felület';}
+  else if(/seat|seating|bleacher|chair/i.test(names)){surfaceClass='seating';surfaceLabel='Ülőhely / lelátó';}
+  else if(/pitch|grass|turf|field/i.test(names)){surfaceClass='pitch';surfaceLabel='Játéktér / gyep';}
+  else if(/glass|polycarbonate|window|glazing/i.test(names)){surfaceClass='glass';surfaceLabel='Üveg / áttetsző felület';}
+  else if(/light|lamp|flood/i.test(names)){surfaceClass='lighting';surfaceLabel='Világítás';}
+  else if(/concrete|steel|aluminium|aluminum|roof|facade|truss|stair|structure|gate|door/i.test(names)){surfaceClass='architecture';surfaceLabel='Építészeti / szerkezeti felület';}
+  else if(/goal|net|bench|dugout|flag|equipment/i.test(names)){surfaceClass='equipment';surfaceLabel='Stadionfelszerelés';}
+  return{surfaceClass,surfaceLabel,surfaceDetails:{geometry:geometry.type||'BufferGeometry',vertices:position?.count||0,materialCount:materials.length,materials:materials.map(material=>material.name||material.type||'Material'),textures,hasUV:!!uv,uvRange,dimensions:{x:+size.x.toFixed(2),y:+size.y.toFixed(2),z:+size.z.toFixed(2)},capabilities:{transform:true,visibility:true,material:materials.some(material=>!!material.color),content:surfaceClass==='advertising'&&!!uv}}};
+ }
  function pitchyListObjects(){
   const records=[];pitchyPathMap.clear();
   pitchyStadiumRoot?.traverse(object=>{
@@ -1483,7 +1502,8 @@ function finishStadiumLoad(gltf){
    if(animatedActor)return;
    const id=pitchyObjectPath(object);if(!id)return;pitchyPathMap.set(id,object);
    const material=Array.isArray(object.material)?object.material[0]:object.material;
-   records.push({id,name,kind:object.type,category:pitchyCategory(name),editableType:isMesh?'mesh':'group',position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible,color:material?.color?.getHexString?'#'+material.color.getHexString():null,roughness:Number.isFinite(material?.roughness)?material.roughness:null,metalness:Number.isFinite(material?.metalness)?material.metalness:null});
+   const surface=pitchySurfaceMetadata(object);
+   records.push({id,name,kind:object.type,category:pitchyCategory(name),editableType:isMesh?'mesh':'group',...surface,position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible,color:material?.color?.getHexString?'#'+material.color.getHexString():null,roughness:Number.isFinite(material?.roughness)?material.roughness:null,metalness:Number.isFinite(material?.metalness)?material.metalness:null});
   });
   records.sort((a,b)=>a.id.localeCompare(b.id));return records;
  }
