@@ -2,8 +2,7 @@
 // Licensed under the Apache License, Version 2.0.
 // Deterministic DTO extraction of AI_GetTimeNeededForDistance_ms from the
 // pinned League-Soccer src/onthepitch/AIsupport/AIfunctions.cpp.
-// idleDribbleSwitch is an explicit input because it is a native game constant;
-// callers must provide the value from the pinned runtime configuration.
+// idleDribbleSwitch is sourced from pinned upstream src/onthepitch/velocitystate.hpp.
 
 const f = Math.fround;
 const clamp = (v, lo, hi) => f(Math.max(lo, Math.min(hi, v)));
@@ -19,6 +18,8 @@ const normalize = (v, fallback = [0, 0, 0]) => {
 const roundPositive = value => Math.floor(value + 0.5);
 const uint32 = value => value >>> 0;
 
+export const LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH = 1.8;
+
 function vector(value, name) {
   if (!Array.isArray(value) || value.length !== 3 || value.some(x => !Number.isFinite(x))) {
     throw new TypeError(name + " must be a finite 3D vector");
@@ -29,15 +30,13 @@ export function evaluateLeagueSoccerTimeNeededForDistance(input) {
   if (!input || typeof input !== "object") throw new TypeError("input is required");
   const {
     playerPosition, playerMovement, targetPosition, maxVelocity,
-    precise = false, maxTimeMs = -1, idleDribbleSwitch
+    precise = false, maxTimeMs = -1
   } = input;
   vector(playerPosition, "playerPosition");
   vector(playerMovement, "playerMovement");
   vector(targetPosition, "targetPosition");
   if (!Number.isFinite(maxVelocity) || maxVelocity <= 0) throw new RangeError("maxVelocity must be positive");
-  if (!Number.isFinite(idleDribbleSwitch) || idleDribbleSwitch < 0) {
-    throw new TypeError("idleDribbleSwitch must be supplied from the pinned native configuration");
-  }
+  const idleDribbleSwitch = LEAGUE_SOCCER_IDLE_DRIBBLE_SWITCH;
   if (!Number.isInteger(maxTimeMs) || maxTimeMs < -1) throw new RangeError("maxTimeMs must be -1 or a non-negative integer");
 
   const optimizeDist = precise ? 48 : 16;
