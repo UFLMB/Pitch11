@@ -154,3 +154,18 @@ This is a tested command-generation bridge, not yet a live `ElizaController` run
 `eliza-controller-movement-snapshot.mjs` now extracts the to-ball magnet branch from the pinned `PlayerController::_MovementCommand()`. It reproduces the upstream eligibility gates (ball-retainer override, designated possession player, designated team possession player, last-touch bias, possession amount, opposing-team possession, and force-magnet), the 1.1 possession haste threshold, and the post-interception auto-bias blend including same-direction factor, last-touch decay, last-switch bias, human control, and own-half direction attenuation.
 
 The high-level `evaluateElizaToBallCommand()` now takes a same-tick `controllerSnapshot`: it resolves branch/haste first, runs the extracted interception selector with that haste, then resolves the final auto-bias from the selected interception direction and emits the PlayerCommand DTO. Ball-retainer, ball-control and non-magnet branches return without fabricating a to-ball command. This is still a deterministic snapshot adapter—not yet a native `Match`/ `PlayerController` runtime or a full 22-player headless simulation. Remaining snapshot producers include mental-image prediction, possession/time-needed state, human-input quantization and match/team identity.
+
+
+## Pointer-free upstream MentalImage snapshot boundary
+
+`league-soccer-mental-image-snapshot.mjs` defines the first concrete, pointer-free capture boundary for the upstream `MentalImage` used by the player controllers. It mirrors the pinned `MentalImage::TakeSnapshot()`, `GetPlayerImage()`, and `GetBallPrediction()` data behavior:
+
+- carries the 10 ms match tick, source snapshot tick, and controller reaction-time offset;
+- copies the active players' team/player identity, side, position, facing/body directions, velocity and movement without native `Player*` pointers;
+- applies the upstream 2.5 m maximum position/ball-prediction deviation and 5.0 m/s `walkVelocity` movement-deviation limit against live values;
+- reconstructs the 300 ball-prediction samples at 10 ms intervals, applying the reaction-time index offset and clamping against current `Ball::Predict(t)`;
+- rejects mismatched ticks, identities, missing samples and malformed/non-finite state.
+
+The source ordering matters: `Match::Process()` advances the ball, creates the MentalImage, then processes the teams; each `PlayerController::Process()` selects a reaction-time-filtered MentalImage before its controller requests a command. This adapter therefore accepts the source image and live values captured for the same controller decision; it does not create a new simulation tick or claim to be a live C++ Match binding.
+
+The boundary is now tested in CI. The remaining work is to expose these values from a headless upstream match-core update (including per-player controller situation, possession and input state), then feed the snapshot directly into the already-extracted Eliza movement/command pipeline. The legacy Pitch11 simulation remains untouched.
