@@ -13,3 +13,20 @@ diff --git a/src/onthepitch/player/controller/playercontroller.cpp b/src/onthepi
 +  league_soccer_web_snapshot::capture(*match, *CastPlayer(), *_mentalImage,
 +                                      reactionTime_ms);
  }
+@@ -321,6 +321,12 @@ void PlayerController::_MovementCommand(PlayerCommandQueue& commandQueue, bool forceMagnet,
+     Vector3 resultLookDirection = autoLookDirection;
+     command.desiredLookAt = player->GetPosition() + resultLookDirection * 10.0f;
+   }
+ 
++  league_soccer_web_snapshot::capture_movement(
++      *CastPlayer(), command, inputDirection, inputVelocityFloat, quantizedInputDirection,
++      autoDirection, autoVelocityFloat, autoLookDirection, autoBias, lastSwitchTime_ms,
++      lastSwitchTimeDuration_ms, match->GetActualTime_ms(),
++      CastPlayer()->GetExternalController()
++          ? ReadConfiguredHumanSpeed(*GetConfiguration(), HumanSpeedType::Sprint)
++          : sprintVelocity,
++      forceMagnet, extraHaste, possessionAmount, timeNeededToGetToBall,
++      oppTimeNeededToGetToBall, hasPossession, hasBestPossession, teamHasPossession,
++      oppTeamHasPossession);
+   commandQueue.push_back(command);
+ }
