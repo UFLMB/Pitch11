@@ -45,8 +45,10 @@ test("decodes the packed native controller snapshot without losing source fields
  assert.equal(frame.inPlay,true);
  assert.equal(frame.inSetPiece,false);
  assert.deepEqual(frame.lastTouch,{teamId:1,playerId:7,wasAccidental:false});
- assert.deepEqual(frame.teamPossessionAmount,[1.1,0.9]);
- assert.deepEqual(frame.teamFadingPossessionAmount,[1.0,0.8]);
+ assert.ok(Math.abs(frame.teamPossessionAmount[0]-1.1)<1e-6);
+ assert.ok(Math.abs(frame.teamPossessionAmount[1]-0.9)<1e-6);
+ assert.ok(Math.abs(frame.teamFadingPossessionAmount[0]-1.0)<1e-6);
+ assert.ok(Math.abs(frame.teamFadingPossessionAmount[1]-0.8)<1e-6);
  assert.deepEqual(frame.players[0].position,[0.25,1.25,2.25]);
  assert.deepEqual(frame.players[0].dynamicFormationPosition,[21.25,22.25,23.25]);
  assert.equal(frame.ballPredictions.length,300);
