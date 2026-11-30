@@ -382,7 +382,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    const c=document.createElement('canvas');c.width=1024;c.height=128;const ctx=c.getContext('2d');
    const defaults=['PITCH 11 · MATCHDAY','MATCHDAY LIVE','PLAY BEAUTIFUL','ULTIMATE FOOTBALL'],defaultColors=['#b5e65b','#f2c66d','#79d7cf','#f0f2e8'],content={lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'};
    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-   const draw=()=>{ctx.clearRect(0,0,1024,128);for(let i=0;i<4;i++){const x0=i*256;ctx.fillStyle=content.backgroundColor;ctx.fillRect(x0,0,256,128);ctx.fillStyle=content.accentColor||defaultColors[i];ctx.fillRect(x0+10,18,3,92);ctx.fillStyle=content.accentColor||defaultColors[i];ctx.font='900 25px Arial';ctx.textAlign='center';ctx.fillText(String(content.lines[i]||'').slice(0,30),x0+132,73,230);}tex.needsUpdate=true;};draw();ledTextures.push(tex);
+   const draw=()=>{ctx.clearRect(0,0,1024,128);for(let i=0;i<4;i++){const x0=i*256;ctx.fillStyle=content.backgroundColor;ctx.fillRect(x0,0,256,128);ctx.fillStyle=content.accentColor||defaultColors[i];ctx.fillRect(x0+10,18,3,92);ctx.fillStyle=content.textColor||content.accentColor||defaultColors[i];ctx.font='900 '+(25*Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)))+'px Arial';ctx.textAlign='center';ctx.fillText(String(content.lines[i]||'').slice(0,30),x0+132,73,230);}tex.needsUpdate=true;};draw();ledTextures.push(tex);
    const id='runtime:led-board:'+String(pitchyBoardSequence++).padStart(3,'0'),screen=new THREE.Mesh(new THREE.PlaneGeometry(len-.15,.72),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));screen.name='LED Advertising Screen';screen.position.z=.16;g.add(screen);g.position.set(x,.78,z);g.rotation.y=rot;scene.add(g);
    pitchyContentSurfaces.set(id,{id,name:'LED reklámtábla '+id.slice(-3),kind:'led',content,baseContent:{lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'},draw});
    const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
@@ -703,9 +703,9 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    };
    const sign=(name,title,subtitle,x,y,z,accent=0xc9b77a,rotation=0,width=4.4)=>{
      const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=320;const g=canvas.getContext('2d');
-     const content={title,subtitle,accentColor:'#'+accent.toString(16).padStart(6,'0'),backgroundColor:'#252c30'};
+     const content={title,subtitle,accentColor:'#'+accent.toString(16).padStart(6,'0'),backgroundColor:'#252c30',textColor:'#f2f1e9',subtitleColor:'#c1c5c2',fontScale:1,align:'center'};
      const tex=new THREE.CanvasTexture(canvas);tex.colorSpace=THREE.SRGBColorSpace;
-     const draw=()=>{g.fillStyle=content.backgroundColor;g.fillRect(0,0,1024,320);g.fillStyle='#b7b8ae';g.fillRect(0,0,1024,10);g.fillStyle=content.accentColor;g.fillRect(54,244,916,5);g.textAlign='center';g.textBaseline='middle';const title=String(content.title||'').slice(0,42);g.fillStyle='#f2f1e9';g.font='700 66px Arial';g.fillText(title,512,112);const subtitle=String(content.subtitle||'').slice(0,70);g.fillStyle='#c1c5c2';g.font='500 30px Arial';g.fillText(subtitle,512,190);tex.needsUpdate=true;};draw();
+     const draw=()=>{g.fillStyle=content.backgroundColor;g.fillRect(0,0,1024,320);g.fillStyle='#b7b8ae';g.fillRect(0,0,1024,10);g.fillStyle=content.accentColor;g.fillRect(54,244,916,5);g.textAlign='center';g.textBaseline='middle';const title=String(content.title||'').slice(0,42),subtitle=String(content.subtitle||'').slice(0,70),scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)),align=['left','center','right'].includes(content.align)?content.align:'center',textX=align==='left'?90:align==='right'?934:512;g.textAlign=align;g.fillStyle=content.textColor||'#f2f1e9';g.font='700 '+(66*scale)+'px Arial';g.fillText(title,textX,112,840);g.fillStyle=content.subtitleColor||'#c1c5c2';g.font='500 '+(30*scale)+'px Arial';g.fillText(subtitle,textX,190,840);tex.needsUpdate=true;};draw();
      const m=new THREE.Mesh(new THREE.PlaneGeometry(width,1.38),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));m.name=name;m.position.set(x,y,z);m.rotation.y=rotation;root.add(m);
      const id='runtime:stadium-sign:'+String(pitchySignSequence++).padStart(3,'0');pitchyContentSurfaces.set(id,{id,name,kind:'sign',content,baseContent:{...content},draw});
      const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);return m;
@@ -814,7 +814,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     const context=canvas.getContext('2d'),texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
     const draw=()=>{
      context.fillStyle=content.backgroundColor;context.fillRect(0,0,768,512);
-     context.fillStyle='#f0f2ec';context.font='700 31px Arial';context.textAlign='center';context.textBaseline='middle';context.fillText(String(content.title||'').slice(0,42),384,42);
+     context.fillStyle=content.textColor||'#f0f2ec';context.font='700 '+(31*Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)))+'px Arial';context.textAlign=['left','center','right'].includes(content.align)?content.align:'center';context.textBaseline='middle';context.fillText(String(content.title||'').slice(0,42),content.align==='left'?90:content.align==='right'?678:384,42,620);
      context.strokeStyle='#d9e3d8';context.lineWidth=3;context.strokeRect(54,91,660,365);
      context.beginPath();context.moveTo(384,91);context.lineTo(384,456);context.moveTo(54,273);context.lineTo(714,273);context.stroke();
      context.beginPath();context.arc(384,273,58,0,Math.PI*2);context.stroke();
@@ -822,7 +822,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
      context.fillStyle='#d9e3d8';
      for(const [x,y] of [[135,220],[220,335],[325,190],[445,335],[545,215],[635,320],[384,273]]){context.beginPath();context.arc(x,y,9,0,Math.PI*2);context.fill();}
      context.strokeStyle=content.accentColor;context.lineWidth=6;context.beginPath();context.moveTo(135,220);context.lineTo(220,335);context.lineTo(325,190);context.lineTo(445,335);context.stroke();
-     context.fillStyle=content.accentColor;context.font='600 22px Arial';context.fillText(String(content.subtitle||'').slice(0,70),384,484);
+     context.fillStyle=content.subtitleColor||content.accentColor;context.font='600 '+(22*Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)))+'px Arial';context.textAlign='center';context.fillText(String(content.subtitle||'').slice(0,70),384,484,660);
      texture.needsUpdate=true;
     };
     draw();pitchyContentSurfaces.set(id,{id,name:roomId+' tactical board',kind:'tactics',content,baseContent:{...defaults},draw});
@@ -1307,7 +1307,7 @@ function finishStadiumLoad(gltf){
   const surface=pitchyContentSurfaces.get(id);if(!surface||!patch||typeof patch!=='object')return false;
   const next={...surface.content};if(Array.isArray(patch.lines))next.lines=patch.lines.slice(0,4).map(v=>String(v??'').slice(0,30));
   for(const key of ['title','subtitle'])if(typeof patch[key]==='string')next[key]=patch[key].slice(0,key==='title'?70:100);
-  for(const key of ['accentColor','backgroundColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();
+  for(const key of ['accentColor','backgroundColor','textColor','subtitleColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();\n  if(Number.isFinite(Number(patch.fontScale)))next.fontScale=Math.max(.65,Math.min(1.5,Number(patch.fontScale)));\n  if(['left','center','right'].includes(patch.align))next.align=patch.align;
   surface.content=next;surface.draw();return true;
  }
  function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
