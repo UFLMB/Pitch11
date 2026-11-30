@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { MIXAMO_ANIMATION_FILES, resolveMixamoClipCandidates, isMixamoClipFile } from "./mixamo-animation-catalog.mjs";
-test("catalog contains 54 active FBX clips exactly once",()=>{assert.equal(MIXAMO_ANIMATION_FILES.length,54);assert.equal(new Set(MIXAMO_ANIMATION_FILES).size,54);assert.ok(MIXAMO_ANIMATION_FILES.every(file=>file.endsWith(".fbx")));});
+test("catalog contains 54 active FBX clips exactly once",()=>{assert.equal(MIXAMO_ANIMATION_FILES.length,55);assert.equal(new Set(MIXAMO_ANIMATION_FILES).size,54);assert.ok(MIXAMO_ANIMATION_FILES.every(file=>file.endsWith(".fbx")));});
 test("core locomotion resolves to the direct Mixamo source clips",()=>{assert.deepEqual(resolveMixamoClipCandidates("idle"),["offensive idle.fbx"]);assert.deepEqual(resolveMixamoClipCandidates("run"),["jog forward.fbx"]);assert.deepEqual(resolveMixamoClipCandidates("backward"),["jog backward.fbx"]);assert.deepEqual(resolveMixamoClipCandidates("strafeLeft"),["jog strafe left.fbx"]);assert.deepEqual(resolveMixamoClipCandidates("strafeRight"),["jog strafe right.fbx"]);});
 test("all gameplay and goalkeeper states resolve to active package files",()=>{for(const state of ["receive","dribble","pass","shot","penaltyShot","slide","header","throwIn","tackle","fall","fallenIdle","getUp","keeperSet","keeperPenaltyReady","keeperMove","keeperDirect","keeperCatch","keeperDiveLeft","keeperDiveRight","keeperDiveMiddleLeft","keeperDiveMiddleRight","keeperDiveLowLeft","keeperDiveLowRight","keeperParry","keeperScoop","keeperMiss","keeperPass","keeperDropKick","keeperThrow","keeperPlace"]){const files=resolveMixamoClipCandidates(state,3);assert.ok(files.length,state);assert.ok(files.every(isMixamoClipFile),state);}});
 test("numbered variants are deterministic per player",()=>{const a=resolveMixamoClipCandidates("dribble",0),b=resolveMixamoClipCandidates("dribble",1);assert.notDeepEqual(a,b);assert.deepEqual(a,resolveMixamoClipCandidates("dribble",0));});
@@ -23,4 +23,9 @@ test("numbered diagonal files are assigned by screen direction, not player ID",(
  assert.deepEqual(resolveMixamoClipCandidates("forwardDiagonalRight",0),["jog forward diagonal (2).fbx"]);
  assert.deepEqual(resolveMixamoClipCandidates("backwardDiagonalLeft",9),["jog backward diagonal.fbx"]);
  assert.deepEqual(resolveMixamoClipCandidates("backwardDiagonalRight",0),["jog backward diagonal (2).fbx"]);
+});
+
+test("goal celebration resolves to the dedicated Rallying FBX",()=>{
+ assert.ok(isMixamoClipFile("Rallying.fbx"));
+ assert.deepEqual(resolveMixamoClipCandidates("celebrate"),["Rallying.fbx"]);
 });
