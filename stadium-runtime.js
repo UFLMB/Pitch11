@@ -307,7 +307,7 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
  }
  const topCamera=new THREE.OrthographicCamera(-60,60,40,-40,.1,1000);
  const v3=new THREE.Vector3(),v4=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
- let ready=false,lastRender=0,ledTextures=[],flagMeshes=[],goalNetMesh=null,crowdFans=[],securityGuards=[],staffActors=[];
+ let ready=false,lastRender=0,ledTextures=[],flagMeshes=[],goalModels=[],crowdFans=[],securityGuards=[],staffActors=[];
  let stadiumLoadState='loading',stadiumLoadProgress=0,stadiumLoadError='',stadiumLoadAttempts=0,previewFailure='loading',stadiumTransferCompletedAt=0;
  const optionalAssets={dugout:'pending',cornerFlag:'pending',testGoal:'pending'};
  boot.state='loading-stadium';boot.progress=0;boot.optionalAssets=optionalAssets;
@@ -449,14 +449,10 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
  }
  function board(len,x,z,rot){const g=new THREE.Group();g.add(new THREE.Mesh(new THREE.BoxGeometry(len,.95,.3),new THREE.MeshStandardMaterial({color:0x071018,metalness:.55,roughness:.45})));const c=document.createElement('canvas');c.width=1024;c.height=128;const x2=c.getContext('2d'),labels=['PITCH 11 · MATCHDAY','MATCHDAY LIVE','PLAY BEAUTIFUL','ULTIMATE FOOTBALL'],cols=['#b5e65b','#f2c66d','#79d7cf','#f0f2e8'];for(let i=0;i<4;i++){const x0=i*256;x2.fillStyle='#101d25';x2.fillRect(x0,0,256,128);x2.fillStyle=cols[i];x2.fillRect(x0+10,18,3,92);x2.font='900 25px Arial';x2.textAlign='center';x2.fillText(labels[i],x0+132,73);}const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;ledTextures.push(tex);const screen=new THREE.Mesh(new THREE.PlaneGeometry(len-.15,.72),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));screen.position.z=.16;g.add(screen);g.position.set(x,.78,z);g.rotation.y=rot;scene.add(g);}
  function setGoalDimensions({halfWidth=DEFAULT_GOAL_LAYOUT.halfWidth,height=DEFAULT_GOAL_LAYOUT.height,depth=DEFAULT_GOAL_LAYOUT.depth}={}) {
-  if(goalNetMesh){scene.remove(goalNetMesh);goalNetMesh.geometry.dispose();goalNetMesh.material.dispose();}
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(createGoalNetPositions({pitchHalfLength:DEFAULT_GOAL_LAYOUT.pitchHalfLength,halfWidth,height,depth}),3));
-  const material=new THREE.LineBasicMaterial({color:0xf2f6f8,transparent:true,opacity:.78,depthWrite:false});
-  goalNetMesh=new THREE.LineSegments(geometry,material);
-  goalNetMesh.frustumCulled=false;
-  goalNetMesh.renderOrder=2;
-  scene.add(goalNetMesh);
+  const ratios={x:halfWidth/DEFAULT_GOAL_LAYOUT.halfWidth,y:height/DEFAULT_GOAL_LAYOUT.height,z:depth/DEFAULT_GOAL_LAYOUT.depth};
+  for(const entry of goalModels){
+   entry.model.scale.set(entry.baseScale.x*ratios.x,entry.baseScale.y*ratios.y,entry.baseScale.z*ratios.z);
+  }
  }
  function addFlags(){const mat=new THREE.MeshStandardMaterial({color:0xa3e635,side:THREE.DoubleSide,roughness:.8});for(const [x,z] of [[-52.5,-34],[-52.5,34],[52.5,-34],[52.5,34]]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,1.55,6),new THREE.MeshStandardMaterial({color:0xb8c2c4,metalness:.5}));pole.position.set(x,.78,z);scene.add(pole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(.48,.3,3,2),mat.clone());flag.position.set(x+.24,1.38,z);flag.userData.phase=flagMeshes.length*.8;flagMeshes.push(flag);scene.add(flag);}}
 
@@ -763,32 +759,37 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
    try{for(const x of[-52.5,52.5])for(const z of[-34,34]){const f=asset.scene.clone(true);f.position.set(x,0,z);scene.add(f);}optionalAssets.cornerFlag='ready';}
    catch(e){optionalAssets.cornerFlag='error';console.warn('PITCH 11 corner-flag setup failed',e);}
   },undefined,e=>{optionalAssets.cornerFlag='error';console.warn('PITCH 11 corner-flag asset unavailable',e);});
-  // Imported goal is a visual comparison object only. Keep the existing
-  // procedural match goal untouched and place this model behind the +X goal.
+  // Replace the procedural match goal with the inspected imported goal model
+  // at both ends. The model includes its frame and net; no duplicate net is drawn.
   optionalAssets.testGoal='loading';
   const goalTestLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   goalTestLoader.load('./assets/football-goal-test.glb',asset=>{
    try{
-    const testGoal=new THREE.Group();
-    testGoal.name='PITCH 11 imported football goal test';
-    const model=asset.scene;
-    model.scale.set(7.32/7.56,2.44/2.57968,2.2/2.205);
-    model.rotation.y=-Math.PI/2;
-    testGoal.add(model);
-    testGoal.position.set(55.5,.019,0);
-    testGoal.userData={testOnly:true,visualComparison:true,doesNotReplaceProceduralGoal:true};
-    model.traverse(object=>{
-     if(object.isMesh){object.castShadow=false;object.receiveShadow=false;}
-    });
-    scene.add(testGoal);
+    const baseScale={x:7.32/7.56,y:2.44/2.57968,z:2.2/2.205};
+    for(const end of [-1,1]){
+     const goal=new THREE.Group();
+     goal.name=end>0?'PITCH 11 imported goal +X':'PITCH 11 imported goal -X';
+     const model=asset.scene.clone(true);
+     model.scale.set(baseScale.x,baseScale.y,baseScale.z);
+     model.rotation.y=end>0?-Math.PI/2:Math.PI/2;
+     goal.add(model);
+     goal.position.set(end*55.5,.019,0);
+     goal.userData={productionGoal:true,goalEnd:end};
+     model.traverse(object=>{
+      if(object.isMesh){object.castShadow=false;object.receiveShadow=false;}
+     });
+     scene.add(goal);
+     goalModels.push({model,baseScale:{...baseScale}});
+    }
+    setGoalDimensions();
     optionalAssets.testGoal='ready';
    }catch(e){
     optionalAssets.testGoal='error';
-    console.warn('PITCH 11 imported goal test setup failed',e);
+    console.warn('PITCH 11 imported goal setup failed',e);
    }
   },undefined,e=>{
    optionalAssets.testGoal='error';
-   console.warn('PITCH 11 imported goal test asset unavailable',e);
+   console.warn('PITCH 11 imported goal asset unavailable',e);
   });
   boot.sceneObjects={state:'ready',count:scene.children.length};ready=true;stadiumLoadProgress=1;setStadiumLoadState('ready');previewFailure='';
   recordBootTiming('stadiumReadyMs');
