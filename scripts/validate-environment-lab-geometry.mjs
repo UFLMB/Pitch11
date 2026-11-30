@@ -6,7 +6,8 @@ const source = fs.readFileSync('stadium-environment-runtime.js', 'utf8');
 assert.match(source, /const clearanceBottom=pitchSurfaceY-1\.0,clearanceTop=pitchSurfaceY\+4\.8/);
 assert.match(source, /minX:-4\.35,maxX:4\.35,minY:clearanceBottom,maxY:clearanceTop,minZ:34\.1,maxZ:45\.05/,
   'The narrow portal cut must clear only the entrance fascia and end-stand obstruction');
-assert.match(source, /g\.textAlign='center'.*g\.fillText\(title,512,112\)/);
+assert.match(source, /g\.textAlign=align/, 'Stadium signage must support selectable text alignment');
+assert.match(source, /g\.fillText\(title,textX,112,840\)/, 'Stadium signage must render the title using the selected alignment');
 assert.match(source, /new THREE\.PointLight\(0xffe8c2,4\.8,11\.5,1\.35\)/);
 assert.match(source, /mat\.emissiveIntensity=mat===floor\|\|mat===rubber\|\|mat===black\?\.42:\.34/);
 assert.match(source, /renderer\.toneMappingExposure=1\.05/);
