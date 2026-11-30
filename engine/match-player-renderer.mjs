@@ -495,9 +495,32 @@ export class MatchPlayerRenderer {
       const stableAnimation = stabilizeLocomotionAnimationState(
         requestedAnimationState, entry.state, entry.pendingAnimationState, entry.pendingAnimationFrames
       );
-      const animationState = stableAnimation.state;
+      let animationState = stableAnimation.state;
       entry.pendingAnimationState = stableAnimation.pendingState;
       entry.pendingAnimationFrames = stableAnimation.pendingFrames;
+
+      // Four running footfalls, followed by the dedicated Rallying FBX.
+      // Half gait cycles are counted using the run clip duration and time scale.
+      if (requestedAnimationState !== "celebrate") {
+        entry.goalCelebrationPhase = "";
+        entry.goalCelebrationStepProgress = 0;
+      } else {
+        if (!entry.goalCelebrationPhase) {
+          entry.goalCelebrationPhase = "run";
+          entry.goalCelebrationStepProgress = 0;
+          this.ensureMixamoState("celebrate", state.id);
+        }
+        if (entry.goalCelebrationPhase === "run" && updateAnimations) {
+          const runningAction = entry.activeAction;
+          const runningClip = runningAction?.getClip?.();
+          if (runningClip && /jog forward/i.test(runningClip.name) && runningClip.duration > 0) {
+            const stepRate = 2 * Math.max(0, Number(runningAction.timeScale) || 1) / runningClip.duration;
+            entry.goalCelebrationStepProgress += animationDelta * stepRate;
+            if (entry.goalCelebrationStepProgress >= 4) entry.goalCelebrationPhase = "rally";
+          }
+        }
+        animationState = entry.goalCelebrationPhase === "rally" ? "celebrate" : "run";
+      }
       let clip = null;
       if (this.modelSource === "mixamo-fbx") {
         if (state.manualClipFile) {
