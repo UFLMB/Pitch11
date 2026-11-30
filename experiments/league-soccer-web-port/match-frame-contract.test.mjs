@@ -30,6 +30,8 @@ test("creates a versioned immutable snapshot in upstream Z-up coordinates", () =
   assert.deepEqual(snapshot.players[0].velocity, [2, 0, 0]);
   assert.equal(Object.isFrozen(snapshot), true);
   assert.equal(Object.isFrozen(snapshot.players[0]), true);
+  assert.equal(Object.isFrozen(snapshot.ball.position), true);
+  assert.equal(Object.isFrozen(snapshot.players[0].velocity), true);
 });
 
 test("copies caller-owned arrays so later mutations cannot alter the snapshot", () => {
