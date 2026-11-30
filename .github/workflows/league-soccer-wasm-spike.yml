@@ -46,6 +46,7 @@ jobs:
             -DGAMEPLAYFOOTBALL_BUILD_GAME=OFF \
             -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
             -DGF_BOOST_HEADER_DIR=/usr/include \
+            -DBUILD_TESTING=OFF \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Compile upstream math and ball-physics library for WebAssembly
