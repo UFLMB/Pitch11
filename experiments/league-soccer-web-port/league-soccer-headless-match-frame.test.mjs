@@ -36,6 +36,9 @@ test("reaction time mirrors IController and PlayerController difficulty adjustme
  assert.equal(ai.effectiveReactionMs,110);
  const human=resolveLeagueSoccerControllerReactionTime({physicalReaction:0.5,matchDifficulty:0.5,humanGamerCount:1,lastTouchIsSelf:false,lastTouchWasAccidental:false,mentalImageHistoryCount:30});
  assert.equal(human.requestedReactionMs,60);
+ const trunc=resolveLeagueSoccerControllerReactionTime({physicalReaction:0.5,matchDifficulty:0.333,humanGamerCount:0,lastTouchIsSelf:false,lastTouchWasAccidental:false,mentalImageHistoryCount:30});
+ assert.equal(trunc.difficultyAdjustmentMs,66);
+ assert.equal(trunc.requestedReactionMs,126);
 });
 
 test("non-accidental last toucher gets zero reaction delay",()=>{
@@ -46,7 +49,7 @@ test("non-accidental last toucher gets zero reaction delay",()=>{
  assert.equal(accidental.requestedReactionMs,180);
 });
 
-test("history lookup clamps to the retained MentalImage ring buffer",()=>{
+test("history lookup uses C++ round-to-nearest 10 ms image index",()=>{\n const result=resolveLeagueSoccerControllerReactionTime({physicalReaction:0.375,matchDifficulty:1,humanGamerCount:1,lastTouchIsSelf:false,lastTouchWasAccidental:false,mentalImageHistoryCount:30});\n assert.equal(result.requestedReactionMs,65);\n assert.equal(result.effectiveHistoryIndex,7);\n assert.equal(result.effectiveReactionMs,70);\n});\n\ntest("history lookup clamps to the retained MentalImage ring buffer",()=>{
  const result=resolveLeagueSoccerControllerReactionTime({physicalReaction:0,matchDifficulty:0,humanGamerCount:0,lastTouchIsSelf:false,lastTouchWasAccidental:false,mentalImageHistoryCount:8});
  assert.equal(result.requestedReactionMs,180);
  assert.equal(result.effectiveHistoryIndex,7);
