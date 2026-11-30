@@ -41,6 +41,17 @@ function enforceMaximumDeviation(predicted, reference, maxDistance) {
   return Object.freeze(reference.map((v, i) => f(v + f(delta[i] * scale))));
 }
 
+function normalizeFormationEntry(entry, label) {
+  if (!entry || typeof entry !== "object") throw new TypeError(label + " is required");
+  const role = integer(entry.role, label + ".role");
+  if (role > 9) throw new RangeError(label + ".role must be a League-Soccer e_PlayerRole value (0..9)");
+  return Object.freeze({
+    role,
+    databasePosition: vector(entry.databasePosition, label + ".databasePosition"),
+    position: vector(entry.position, label + ".position")
+  });
+}
+
 function normalizePlayerImage(image, index) {
   if (!image || typeof image !== "object") throw new TypeError("mentalImage.players[" + index + "] must be an object");
   if (image.teamId !== 0 && image.teamId !== 1) throw new RangeError("player teamId must be 0 or 1");
@@ -54,7 +65,9 @@ function normalizePlayerImage(image, index) {
     directionVec: vector(image.directionVec, "player.directionVec"),
     bodyDirectionVec: vector(image.bodyDirectionVec, "player.bodyDirectionVec"),
     velocity: finite(image.velocity, "player.velocity"),
-    movement: vector(image.movement, "player.movement")
+    movement: vector(image.movement, "player.movement"),
+    formationEntry: normalizeFormationEntry(image.formationEntry, "player.formationEntry"),
+    dynamicFormationEntry: normalizeFormationEntry(image.dynamicFormationEntry, "player.dynamicFormationEntry")
   });
 }
 
@@ -132,7 +145,9 @@ export function createLeagueSoccerMentalImageSnapshot(input) {
     players.push(Object.freeze({
       teamId: mental.teamId, playerId: mental.playerId, side: mental.side,
       position, directionVec: mental.directionVec, bodyDirectionVec: mental.bodyDirectionVec,
-      velocity: mental.velocity, movement
+      velocity: mental.velocity, movement,
+      formationEntry: mental.formationEntry,
+      dynamicFormationEntry: mental.dynamicFormationEntry
     }));
   }
 
