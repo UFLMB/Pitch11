@@ -525,13 +525,20 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
  }
  function board(len,x,z,rot){
    const g=new THREE.Group();g.name='LED Advertising Board';const housing=new THREE.Mesh(new THREE.BoxGeometry(len,.95,.3),new THREE.MeshStandardMaterial({color:0x071018,metalness:.55,roughness:.45}));housing.name='LED Board Housing';g.add(housing);
-   const c=document.createElement('canvas');c.width=1024;c.height=128;const ctx=c.getContext('2d');
-   const defaults=['PITCH 11 · MATCHDAY','MATCHDAY LIVE','PLAY BEAUTIFUL','ULTIMATE FOOTBALL'],defaultColors=['#b5e65b','#f2c66d','#79d7cf','#f0f2e8'],content={lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'};
-   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-   const draw=()=>{ctx.clearRect(0,0,1024,128);for(let i=0;i<4;i++){const x0=i*256;ctx.fillStyle=content.backgroundColor;ctx.fillRect(x0,0,256,128);ctx.fillStyle=content.accentColor||defaultColors[i];ctx.fillRect(x0+10,18,3,92);ctx.fillStyle=content.textColor||content.accentColor||defaultColors[i];ctx.font='900 '+(25*Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)))+'px Arial';ctx.textAlign='center';ctx.fillText(String(content.lines[i]||'').slice(0,30),x0+132,73,230);}tex.needsUpdate=true;};draw();ledTextures.push(tex);
-   const id='runtime:led-board:'+String(pitchyBoardSequence++).padStart(3,'0'),screen=new THREE.Mesh(new THREE.PlaneGeometry(len-.15,.72),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide}));screen.name='LED Advertising Screen';screen.position.z=.16;g.add(screen);g.position.set(x,.78,z);g.rotation.y=rot;scene.add(g);
-   pitchyContentSurfaces.set(id,{id,name:'LED reklámtábla '+id.slice(-3),kind:'led',content,baseContent:{lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'},draw});
-   const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
+   const defaults=['PITCH 11 · MATCHDAY','MATCHDAY LIVE','PLAY BEAUTIFUL','ULTIMATE FOOTBALL'],defaultColors=['#b5e65b','#f2c66d','#79d7cf','#f0f2e8'];
+   const boardIndex=String(pitchyBoardSequence++).padStart(3,'0'),baseId='runtime:led-board:'+boardIndex;
+   const createFace=(side)=>{
+    const c=document.createElement('canvas');c.width=1024;c.height=128;const ctx=c.getContext('2d');
+    const content={lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'};
+    const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
+    const draw=()=>{ctx.clearRect(0,0,1024,128);for(let i=0;i<4;i++){const x0=i*256;ctx.fillStyle=content.backgroundColor;ctx.fillRect(x0,0,256,128);ctx.fillStyle=content.accentColor||defaultColors[i];ctx.fillRect(x0+10,18,3,92);ctx.fillStyle=content.textColor||content.accentColor||defaultColors[i];ctx.font='900 '+(25*Math.max(.65,Math.min(1.5,Number(content.fontScale)||1)))+'px Arial';ctx.textAlign='center';ctx.fillText(String(content.lines[i]||'').slice(0,30),x0+132,73,230);}tex.needsUpdate=true;};
+    draw();ledTextures.push(tex);
+    const id=baseId+':'+side,material=new THREE.MeshBasicMaterial({map:tex,side:THREE.FrontSide,transparent:false,opacity:1,depthWrite:true,toneMapped:false});
+    const screen=new THREE.Mesh(new THREE.PlaneGeometry(len-.15,.72),material);screen.name='LED Advertising Screen · '+(side==='front'?'A oldal':'B oldal');screen.position.z=side==='front'?.16:-.16;if(side==='back')screen.rotation.y=Math.PI;g.add(screen);
+    pitchyContentSurfaces.set(id,{id,name:'LED reklámtábla '+boardIndex+' · '+(side==='front'?'A oldal':'B oldal'),kind:'led',content,baseContent:{lines:defaults.slice(),accentColor:null,backgroundColor:'#101d25'},draw});
+    const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
+   };
+   createFace('front');createFace('back');g.position.set(x,.78,z);g.rotation.y=rot;scene.add(g);
   }
   function sidelineBoardWithOpenings(z,openings){
    const min=-56,max=56,sorted=openings.map(g=>[Math.max(min,g[0]),Math.min(max,g[1])]).sort((a,b)=>a[0]-b[0]),merged=[];
