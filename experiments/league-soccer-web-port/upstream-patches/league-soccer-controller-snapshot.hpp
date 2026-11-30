@@ -140,6 +140,75 @@ inline void capture(Match& match, Player& selected, const MentalImage& mental_im
   snapshots[slot] = frame;
 }
 
+
+inline void capture_movement(Player& selected, const PlayerCommand& command,
+                             const blunted::Vector3& raw_input_direction,
+                             float raw_input_velocity,
+                             const blunted::Vector3& quantized_input_direction,
+                             const blunted::Vector3& auto_direction,
+                             float auto_velocity,
+                             const blunted::Vector3& auto_look_direction,
+                             float auto_bias, unsigned long last_switch_time_ms,
+                             unsigned int last_switch_duration_ms, unsigned long actual_time_ms,
+                             float maximum_input_velocity, bool force_magnet, bool extra_haste,
+                             float possession_amount, int player_time_needed_ms,
+                             int opponent_time_needed_ms, bool has_possession,
+                             bool has_best_possession, bool team_has_possession,
+                             bool opponent_team_has_possession) {
+  const int team_id = selected.GetTeamID();
+  const int player_id = selected.GetID();
+  for (uint32_t i = 0; i < snapshot_count; ++i) {
+    LSControllerSnapshot& frame = snapshots[i];
+    if (!frame.valid || frame.team_id != team_id || frame.player_id != player_id) continue;
+
+    LSControllerMovementCommand movement{};
+    movement.valid = 1;
+    movement.desired_function_type = static_cast<int32_t>(command.desiredFunctionType);
+    movement.strict_movement = static_cast<int32_t>(command.strictMovement);
+    movement.command_modifier = command.modifier;
+    movement.flags =
+        (command.useDesiredMovement ? 1u << 0 : 0u) |
+        (command.useDesiredLookAt ? 1u << 1 : 0u) |
+        (command.useTouchInfo ? 1u << 2 : 0u) |
+        (command.onlyDeflectAnimsThatPickupBall ? 1u << 3 : 0u) |
+        (command.useTripType ? 1u << 4 : 0u) |
+        (command.useDesiredTripDirection ? 1u << 5 : 0u) |
+        (command.useSpecialVar1 ? 1u << 6 : 0u) |
+        (command.useSpecialVar2 ? 1u << 7 : 0u) |
+        (force_magnet ? 1u << 8 : 0u) |
+        (extra_haste ? 1u << 9 : 0u) |
+        (has_possession ? 1u << 10 : 0u) |
+        (has_best_possession ? 1u << 11 : 0u) |
+        (team_has_possession ? 1u << 12 : 0u) |
+        (opponent_team_has_possession ? 1u << 13 : 0u);
+    movement.raw_input_direction = copy_vector(raw_input_direction);
+    movement.quantized_input_direction = copy_vector(quantized_input_direction);
+    movement.auto_direction = copy_vector(auto_direction);
+    movement.auto_look_direction = copy_vector(auto_look_direction);
+    movement.command_direction = copy_vector(command.desiredDirection);
+    movement.command_look_at = copy_vector(command.desiredLookAt);
+    movement.raw_input_velocity = raw_input_velocity;
+    movement.manual_velocity = raw_input_velocity;
+    movement.auto_velocity = auto_velocity;
+    movement.auto_bias = auto_bias;
+    movement.last_switch_bias =
+        last_switch_duration_ms > 0
+            ? 1.0f - std::max(0.0f, std::min(
+                  (actual_time_ms - last_switch_time_ms) /
+                      static_cast<float>(last_switch_duration_ms),
+                  1.0f))
+            : 0.0f;
+    movement.maximum_input_velocity = maximum_input_velocity;
+    movement.effective_player_max_velocity = selected.GetMaxVelocity();
+    movement.player_current_velocity = selected.GetFloatVelocity();
+    movement.possession_amount = possession_amount;
+    movement.player_time_needed_ms = player_time_needed_ms;
+    movement.opponent_time_needed_ms = opponent_time_needed_ms;
+    frame.movement_command = movement;
+    return;
+  }
+}
+
 inline const LSControllerSnapshot* data() { return snapshots.data(); }
 inline uint32_t count() { return snapshot_count; }
 inline uint32_t size_bytes() { return static_cast<uint32_t>(sizeof(LSControllerSnapshot) * snapshot_count); }
