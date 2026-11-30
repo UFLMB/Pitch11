@@ -1329,7 +1329,7 @@ function finishStadiumLoad(gltf){
     material.needsUpdate=true;
    }
   }
-  object.updateMatrixWorld(true);return true;
+  object.updateMatrixWorld(true);if(pitchySelectionId===id)pitchySetSelectionOutline(id);return true;
  }
  function pitchyResetObjectPatch(id){
   const object=pitchyFindObject(id),original=object&&pitchyBaselines.get(object);if(!object||!original)return false;
@@ -1342,7 +1342,7 @@ function finishStadiumLoad(gltf){
  }
  function pitchyResetAllObjectPatches(){
   for(const [id] of pitchyPathMap)pitchyResetObjectPatch(id);
-  pitchyStadiumRoot?.traverse(object=>{if(object.isMesh){const baseline=pitchyBaselines.get(object);if(baseline){object.position.copy(baseline.position);object.rotation.copy(baseline.rotation);object.scale.copy(baseline.scale);object.visible=baseline.visible;if(object.material!==baseline.material){object.material.dispose?.();object.material=baseline.material;}if(baseline.materialColor&&baseline.material?.color)baseline.material.color.copy(baseline.materialColor);if(baseline.roughness!==undefined&&baseline.roughness!==null)baseline.material.roughness=baseline.roughness;if(baseline.metalness!==undefined&&baseline.metalness!==null)baseline.material.metalness=baseline.metalness;}}});
+  pitchyStadiumRoot?.traverse(object=>{const baseline=pitchyBaselines.get(object);if(baseline){object.position.copy(baseline.position);object.rotation.copy(baseline.rotation);object.scale.copy(baseline.scale);object.visible=baseline.visible;if(object.material!==baseline.material){object.material?.dispose?.();object.material=baseline.material;}if(baseline.materialColor&&baseline.material?.color)baseline.material.color.copy(baseline.materialColor);if(baseline.roughness!==undefined&&baseline.roughness!==null&&baseline.material)baseline.material.roughness=baseline.roughness;if(baseline.metalness!==undefined&&baseline.metalness!==null&&baseline.material)baseline.material.metalness=baseline.metalness;}});
  }
  let pitchySelectionOutline=null,pitchySelectionBox=null,pitchySelectionId=null;
  function pitchyClearSelectionOutline(){
