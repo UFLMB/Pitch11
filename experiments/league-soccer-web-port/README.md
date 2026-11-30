@@ -140,3 +140,10 @@ The module returns a target prediction time, desired direction, velocity, and lo
 - It preserves the 16 m / 48 m precision thresholds, front-of-foot offset, 700 ms acceleration window, 10 ms integration step, usual/optimistic reach radii, max-time cutoff, and fallback estimate.
 - `idleDribbleSwitch` is sourced from the pinned upstream `src/onthepitch/velocitystate.hpp` constant (`1.8f`), not guessed.
 - `eliza-time-needed-for-distance.test.mjs` covers fast-path, near-target integration, max-time cutoff, and the pinned constant. The estimator is now called by `eliza-to-ball-movement.mjs`; native golden-fixture equivalence is still pending.
+
+
+## Eliza interception → PlayerCommand bridge
+
+`eliza-to-ball-command.mjs` now applies the pinned upstream `PlayerController::_MovementCommand` blend to an `AI_GetToBallMovement()` result and emits the existing versioned `PlayerCommand` DTO. It preserves the upstream auto/manual movement blend, absolute look-at construction, velocity clamp, dynamic strict-movement default, and the 1.8 m/s idle/dribble direction switch. The caller must provide the already-computed upstream `autoBias`, quantized manual input, and effective velocity limit; those depend on match possession, human-control, switch history, and configuration state.
+
+This is a tested command-generation bridge, not yet a live `ElizaController` runtime integration: the C++ controller still owns the match-specific eligibility and bias decisions, and the browser port does not yet produce the complete player/mental-image snapshot from a headless match core. CI tests the bridge against the pointer-free command contract. Next, extract the controller's minimal movement-decision snapshot (player state, predicted ball samples, manual input, possession/switch context) and feed this bridge from the same deterministic update tick.
