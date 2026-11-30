@@ -1698,10 +1698,10 @@ function render2D(a){
   let cx=cam.px+(cam.x-cam.px)*a,cy=cam.py+(cam.y-cam.py)*a;
   cx=vw>=WW?WW/2:clamp(cx,vw/2,WW-vw/2);cy=vh>=WH?WH/2:clamp(cy,vh/2,WH-vh/2);
   const stadiumTop=!!(window.P11Stadium&&window.P11Stadium.ready);
-  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs});ctx.clearRect(0,0,cw,ch);}
+  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs,paused:S.mode==='subs'});ctx.clearRect(0,0,cw,ch);}
   else{ctx.fillStyle='#24602f';ctx.fillRect(0,0,cw,ch);}
   ctx.setTransform(sc,0,0,sc,cw/2-cx*sc,ch/2-cy*sc);
-  if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+  if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
   if(!stadiumTop)drawPitch();
   if(!stadiumTop)drawBallShadow(a);
   for(let i=1;i<22;i++){const v=ORD[i];let j=i-1;while(j>=0&&ORD[j].y>v.y){ORD[j+1]=ORD[j];j--;}ORD[j+1]=v;}   // depth sort (insertion, nearly sorted)
@@ -2405,7 +2405,7 @@ function drawBall3(a){
 function drawPlayer3(p,a,markersOnly=false){                                 // standing figure, 1 unit = 10 cm, mirrored to face left or right
   const x=p.px+(p.x-p.px)*a,y=p.py+(p.y-p.py)*a;pj(x,y,0);
   const s=V.s,sx=V.sx,sy=V.sy;if(sx<-90||sx>W+90||sy<-20||sy-40*s>H)return;
-  if(p.rf===undefined)p.rf=p.face;p.rf+=angd(p.face,p.rf)*0.35;
+  if(p.rf===undefined)p.rf=p.face;if(S.mode!=='subs')p.rf+=angd(p.face,p.rf)*0.35;
   const u=pz(p),ak=u?p.ak:0,k=KIT[p.team],fc=faceSide(p.rf);
   const sp=Math.hypot(p.vx,p.vy),pace=clamp(sp/70,0,1.15),gait=clamp(sp/50,0,1);
   const sk=SKIN[p.skin],lie=p.dive>0||p.down,gk=p.gk;
@@ -2482,10 +2482,11 @@ function drawPlayer3(p,a,markersOnly=false){                                 // 
   ctx.restore();
 }
 function render3D(a){
+  window.P11MatchPaused=S.mode==='subs';
   ctx.setTransform(dpr,0,0,dpr,0,0);camSet(a);
   if(window.P11Stadium&&window.P11Stadium.ready){
-    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball});ctx.clearRect(0,0,W,H);ctx.save();
-    if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs'});ctx.clearRect(0,0,W,H);ctx.save();
+    if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
     sortOrd();
     // Player markers remain in the 2D interaction layer; the match ball is rendered in Three.js.
     for(const p of ORD){if(p.out)continue;drawPlayer3(p,a,true);}
@@ -2494,7 +2495,7 @@ function render3D(a){
   }
   const sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#0b1422');sky.addColorStop(.55,'#1b2b3b');sky.addColorStop(1,'#263b42');
   ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
-  if(FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
+  if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
   if(V.yw)drawEnds();
   const SY=PY0-16;                                         // layered far-side stand, crowd and roof
   path3([PX0-100,SY,0,PX1+100,SY,0,PX1+100,SY-118,108,PX0-100,SY-118,108],3);ctx.closePath();ctx.fillStyle='#172536';ctx.fill();
@@ -6729,27 +6730,24 @@ requestAnimationFrame(tick);})();
 <script>
 /* PITCH 11 — cinematic live-match pause hub */
 (function(){
-  const p11PauseModes=Array.from({length:9},(_,i)=>i).filter(i=>i===8||CAMS[i]);
-  let p11PauseManualCam=null;
-  const p11PauseStarted=()=>M.pauseCineStarted||(M.pauseCineStarted=performance.now());
+  // Freeze the complete match timeline as soon as the pause flow opens.
+  // The render loop remains alive so the pause UI can still be drawn and used.
+  window.P11MatchPaused=false;
   const p11PauseOpenBase=openSubs;
   openSubs=function(reason,manualPause=false){
-    p11PauseManualCam=null;
-    M.pauseCineStarted=performance.now();
     p11PauseOpenBase(reason,manualPause);
+    window.P11MatchPaused=S.mode==='subs';
   };
-  const p11PauseCamBase=camSet;
-  camSet=function(a){
-    if(S.mode==='subs'&&M.pp==='hub'&&!M.instr&&p11PauseModes.length){
-      const elapsed=Math.max(0,performance.now()-p11PauseStarted());
-      const automatic=p11PauseModes[Math.floor(elapsed/6800)%p11PauseModes.length];
-      const selected=p11PauseManualCam==null?automatic:p11PauseManualCam;
-      const saved=G.cam;
-      try{G.cam=selected;p11PauseCamBase(a);}
-      finally{G.cam=saved;}
-      return;
-    }
-    p11PauseCamBase(a);
+  const p11PauseResumeBase=resumeSubs;
+  resumeSubs=function(){
+    const result=p11PauseResumeBase();
+    window.P11MatchPaused=S.mode==='subs';
+    return result;
+  };
+  const p11PauseUpdateBase=update;
+  update=function(){
+    if(S.mode==='subs')return;
+    p11PauseUpdateBase();
   };
   const p11PauseAction=(x,y,w,h,label,sub,active,fn,index)=>{
     UI.r.push({x,y,w,h,fn});
@@ -6772,7 +6770,7 @@ requestAnimationFrame(tick);})();
   };
   drawSubs=function(){
     if(M.instr){_dS();return;}
-    const back=()=>{if(S.ret==='half'||S.ret==='full')resumeSubs();else{if(M.pp==='set')p11PauseManualCam=G.cam;M.pp='hub';M.st=0;}};
+    const back=()=>{if(S.ret==='half'||S.ret==='full')resumeSubs();else{M.pp='hub';M.st=0;}};
     if(M.pp==='tact'){resumeSubs();return;}
     if(M.pp==='stats'){
       if(M.st){statsScr();return;}
@@ -6834,7 +6832,7 @@ requestAnimationFrame(tick);})();
     });
     const actionGap=H*(mobile?.007:.009),actionW=(rowW-actionGap*2)/3;
     const actions=[
-      ['◉ CAMERA',()=>{cycleCam();p11PauseManualCam=G.cam;}],
+      ['◉ CAMERA',()=>{cycleCam();}],
       [M.cf2?'↻ CONFIRM':'↻ RESTART',()=>{if(M.cf2){M.cf2=0;rematch();}else{M.cf2=1;M.conf=0;}}],
       [M.conf?'⏻ CONFIRM':'⏻ QUIT',()=>{if(M.conf)quitMatch();else{M.conf=1;M.cf2=0;}}]
     ];

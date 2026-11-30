@@ -3,24 +3,26 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(new URL("../index.html", import.meta.url), "utf8");
+const runtime = readFileSync(new URL("../stadium-runtime.js", import.meta.url), "utf8");
 const start = source.indexOf("/* PITCH 11 — cinematic live-match pause hub */");
 const end = source.indexOf("</script>", start);
 assert.ok(start >= 0 && end > start, "cinematic pause hub script must exist");
 const pause = source.slice(start, end);
 
-test("pause camera rotates through all existing views, including goal-to-goal", () => {
-  assert.match(pause, /Array\.from\(\{length:9\},\(_,i\)=>i\)\.filter\(i=>i===8\|\|CAMS\[i\]\)/);
-  assert.match(pause, /Math\.floor\(elapsed\/6800\)%p11PauseModes\.length/);
+test("pause freezes the simulation update loop and exposes a stable pause state", () => {
+  assert.match(pause, /const p11PauseUpdateBase=update;\s*update=function\(\)\{\s*if\(S\.mode==='subs'\)return;\s*p11PauseUpdateBase\(\);\s*\};/);
+  assert.match(pause, /window\.P11MatchPaused=S\.mode==='subs'/);
+  assert.doesNotMatch(pause, /p11PauseModes|p11PauseCamBase|6800/);
 });
 
-test("manual camera selection takes priority over auto director and restores the saved match camera", () => {
-  assert.match(pause, /const selected=p11PauseManualCam==null\?automatic:p11PauseManualCam/);
-  assert.match(pause, /finally\{G\.cam=saved;\}/);
-  assert.match(pause, /\['◉ CAMERA',\(\)=>\{cycleCam\(\);p11PauseManualCam=G\.cam;\}\]/);
+test("pause camera remains fixed unless the user explicitly selects another camera", () => {
+  assert.doesNotMatch(pause, /p11PauseModes|p11PauseCamBase|performance\.now\(\).*6800/);
+  assert.match(pause, /\['◉ CAMERA',\(\)=>\{cycleCam\(\);\}\]/);
 });
 
-test("opening a new pause session resets the manual camera override and cinematic timer", () => {
-  assert.match(pause, /openSubs=function\(reason,manualPause=false\)\{\s*p11PauseManualCam=null;\s*M\.pauseCineStarted=performance\.now\(\);/);
+test("opening and resuming pause correctly toggles the frozen match state", () => {
+  assert.match(pause, /openSubs=function\(reason,manualPause=false\)\{\s*p11PauseOpenBase\(reason,manualPause\);\s*window\.P11MatchPaused=S\.mode==='subs';/);
+  assert.match(pause, /resumeSubs=function\(\)\{\s*const result=p11PauseResumeBase\(\);\s*window\.P11MatchPaused=S\.mode==='subs';/);
 });
 
 test("touch landscape devices use a dedicated compact pause layout", () => {
@@ -42,8 +44,9 @@ test("existing pause destinations and half/full-time return handling remain wire
   }
 });
 
-test("camera chosen in match settings remains selected when returning to the pause hub", () => {
-  assert.match(pause, /if\(M\.pp==='set'\)p11PauseManualCam=G\.cam;M\.pp='hub'/);
+test("pause rendering does not automatically replace the selected camera", () => {
+  assert.doesNotMatch(pause, /p11PauseManualCam|p11PauseModes/);
+  assert.match(pause, /cycleCam\(\)/);
 });
 
 test("pause navigation uses genuinely translucent surfaces and a narrower live-view rail", () => {
@@ -76,4 +79,16 @@ test("pause options remain vertically stacked in compact boxes with high-contras
   assert.match(pause, /rows\.forEach\(\(r,i\)=>\{\s*const y=rowY\+i\*\(rowH\+gap\)/);
   assert.match(pause, /selected\?'#f4ffe8':'#f7faf5'/);
   assert.match(pause, /ctx\.shadowColor='rgba\(0,0,0,\.72\)'/);
+});
+
+test("the live stadium freezes crowd, staff, flags, player animation and match ball while pause UI keeps rendering", () => {
+  assert.match(source, /ball,paused:S\.mode==='subs'/);
+  assert.match(source, /restart:S\.rs,paused:S\.mode==='subs'/);
+  assert.match(source, /window\.P11MatchPaused=S\.mode==='subs';/);
+  assert.match(runtime, /if\(!options\.paused\)\{flagMeshes\.forEach/);
+  assert.match(runtime, /if\(!options\.paused\)\{playerRenderer\.update/);
+  assert.match(runtime, /renderer\.render\(scene,camera\)/);
+  assert.match(runtime, /renderer\.render\(scene,topCamera\)/);
+  assert.match(runtime, /if\(!window\.P11MatchPaused\)weatherGroup\.rotation\.y/);
+  assert.match(runtime, /if\(!window\.P11MatchPaused\)\{updateSecurity\(now\);updateStaff\(now\);updateCrowd\(now\);\}/);
 });
