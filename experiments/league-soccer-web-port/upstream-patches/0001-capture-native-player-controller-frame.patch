@@ -1,20 +1,15 @@
 diff --git a/src/onthepitch/player/controller/playercontroller.cpp b/src/onthepitch/player/controller/playercontroller.cpp
-index 0000000..0000000 100644
 --- a/src/onthepitch/player/controller/playercontroller.cpp
 +++ b/src/onthepitch/player/controller/playercontroller.cpp
-@@ -16,6 +16,7 @@
+@@ -19,4 +19,5 @@
  #include "../../match.hpp"
  #include "../../team.hpp"
  #include "../humanoid/humanoid_utils.hpp"
 +#include "league-soccer-controller-snapshot.hpp"
  #include "../player.hpp"
- 
- PlayerController::PlayerController(Match* match) : IController(match) {
-@@ -33,6 +34,9 @@ void PlayerController::Process() {
+@@ -36,3 +37,6 @@
  
    _mentalImage = match->GetMentalImage(reactionTime_ms);
 +  league_soccer_web_snapshot::capture(*match, *CastPlayer(), *_mentalImage,
 +                                      reactionTime_ms);
  }
- 
- void PlayerController::SetPlayer(PlayerBase* player) {
