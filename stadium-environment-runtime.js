@@ -866,7 +866,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
      createFace('front');createFace('back');
      signGroup.position.set(x,y,z);signGroup.rotation.y=rotation;root.add(signGroup);return signGroup;
     };
-    let tunnelLightIndex=0;    let tunnelLightIndex=0;
+    let tunnelLightIndex=0;
    const light=(x,y,z,rotation=0)=>{
     add('Recessed tunnel light housing',.72,.12,.42,x,y,z,darkSteel);
     const lens=add('Warm white tunnel light lens',.56,.035,.29,x,y-.075,z,led);
@@ -992,7 +992,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     };
     createFace('front');createFace('back');return boardGroup;
    };
-   // Dressing-room shells have a single controlled doorway   // Dressing-room shells have a single controlled doorway facing their corridor.
+   // Dressing-room shells have a single controlled doorway facing their corridor.
    const makeRoom=(id,cx,cz,w,d,accent,accentMat,orientation='front')=>{
     const h=3.55,door=id==='Officials'?4.2:2.35,side=.22,backZ=cz+d/2,frontZ=cz-d/2;
     add(id+' floor',w,.18,d,cx,.08,cz,floor,root,true);
@@ -1059,7 +1059,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
      add(id+' changing bench frame',.12,.48,benchW-.25,bx,.28,bz,steel);
      for(let i=0;i<4;i++)add(id+' boot shelf '+i,.48,.12,.55,bx-(orientation==='side-reverse'?-1:1)*.55,.16,bz-benchW/2+.45+i*(benchW-.9)/3,black);
     }
-    // Shared magnetic tactics board: one texture and one geometry for all rooms.
+    // Each tactics board has independent, opaque front and back content surfaces.
     const board=createTacticsBoardFaces(id);
     board.name=id+' tactical board';
     if(orientation==='front'){board.position.set(cx,2.55,backZ-.15);board.rotation.y=Math.PI;}
