@@ -1457,7 +1457,9 @@ function finishStadiumLoad(gltf){
   for(const key of ['accentColor','backgroundColor','textColor','subtitleColor'])if(/^#[0-9a-f]{6}$/i.test(patch[key]||''))next[key]=patch[key].toLowerCase();
   if(Number.isFinite(Number(patch.fontScale)))next.fontScale=Math.max(.65,Math.min(1.5,Number(patch.fontScale)));
   if(['left','center','right'].includes(patch.align))next.align=patch.align;
-  surface.content=next;surface.draw();return true;
+  // The draw() closure captures the original content object. Mutate it in place
+  // so live CanvasTexture redraws use the newly edited values.
+  Object.assign(surface.content,next);surface.draw();return true;
  }
  function pitchyListEditableContent(){return [...pitchyContentSurfaces.values()].map(v=>({id:v.id,name:v.name,kind:v.kind,category:v.kind==='tactics'?'EQUIPMENT':v.kind==='sign'?'STADIUM':v.kind==='imported-screen'?'SCREENS':'ADVERTISING',editableType:'content',content:{...v.content,lines:Array.isArray(v.content.lines)?v.content.lines.slice():undefined}}));}
  function pitchyResetContentPatch(id){const v=pitchyContentSurfaces.get(id);if(!v)return false;v.content={...v.baseContent,lines:Array.isArray(v.baseContent.lines)?v.baseContent.lines.slice():undefined};v.draw();return true;}
