@@ -1341,6 +1341,34 @@ function finishStadiumLoad(gltf){
   for(const [id] of pitchyPathMap)pitchyResetObjectPatch(id);
   pitchyStadiumRoot?.traverse(object=>{if(object.isMesh){const baseline=pitchyBaselines.get(object);if(baseline){object.position.copy(baseline.position);object.rotation.copy(baseline.rotation);object.scale.copy(baseline.scale);object.visible=baseline.visible;if(object.material!==baseline.material){object.material.dispose?.();object.material=baseline.material;}if(baseline.materialColor&&baseline.material?.color)baseline.material.color.copy(baseline.materialColor);if(baseline.roughness!==undefined&&baseline.roughness!==null)baseline.material.roughness=baseline.roughness;if(baseline.metalness!==undefined&&baseline.metalness!==null)baseline.material.metalness=baseline.metalness;}}});
  }
+ let pitchySelectionOutline=null,pitchySelectionId=null;
+ function pitchyClearSelectionOutline(){
+  if(!pitchySelectionOutline)return;
+  const outline=pitchySelectionOutline;
+  outline.parent?.remove(outline);
+  outline.material?.dispose?.();
+  pitchySelectionOutline=null;pitchySelectionId=null;
+ }
+ function pitchySetSelectionOutline(id){
+  if(id===pitchySelectionId&&pitchySelectionOutline)return true;
+  pitchyClearSelectionOutline();
+  if(!id)return true;
+  if(!pitchyPathMap.has(id))pitchyListObjects();
+  const object=pitchyPathMap.get(id);
+  if(!object?.isMesh||!object.geometry)return false;
+  const material=new THREE.MeshBasicMaterial({color:0xff3038,side:THREE.BackSide,depthTest:true,depthWrite:false,toneMapped:false});
+  const outline=new THREE.Mesh(object.geometry,material);
+  outline.name='P11_PITCHY_SELECTION_RED_OUTLINE';
+  if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+  const center=object.geometry.boundingBox?.getCenter(new THREE.Vector3())||new THREE.Vector3();
+  outline.scale.setScalar(1.025);
+  outline.position.copy(center).multiplyScalar(-.025);
+  outline.renderOrder=1000;
+  outline.frustumCulled=false;
+  object.add(outline);
+  pitchySelectionOutline=outline;pitchySelectionId=id;
+  return true;
+ }
  function pitchyPickObjectAt(clientX,clientY,rect){
   if(!rect||!rect.width||!rect.height)return null;
   const pointer=new THREE.Vector2((clientX-rect.left)/rect.width*2-1,-((clientY-rect.top)/rect.height)*2+1),raycaster=new THREE.Raycaster();
@@ -1358,7 +1386,7 @@ function finishStadiumLoad(gltf){
     pitchSettings={pitch:Math.max(0,Math.min(4,pitch|0)),mowing:Math.max(0,Math.min(3,mowing|0))};
     activePitchKey='';updatePreviewPitch(pitchSettings.pitch,pitchSettings.mowing);
    },
-   listEditableObjects:pitchyListObjects,applyObjectPatch:pitchyApplyObjectPatch,resetObjectPatch:pitchyResetObjectPatch,resetAllObjectPatches:pitchyResetAllObjectPatches,pickObjectAt:pitchyPickObjectAt,
+   listEditableObjects:pitchyListObjects,applyObjectPatch:pitchyApplyObjectPatch,resetObjectPatch:pitchyResetObjectPatch,resetAllObjectPatches:pitchyResetAllObjectPatches,pickObjectAt:pitchyPickObjectAt,setSelectedObject:pitchySetSelectionOutline,clearSelectedObject:pitchyClearSelectionOutline,
    render,renderTopDown,renderPreview,renderEnvironment,movePlayerWalk,project,setGoalDimensions,
    registerWalkNavigationRoot,rebuildWalkNavigation:()=>rebuildWalkColliders()
   };
