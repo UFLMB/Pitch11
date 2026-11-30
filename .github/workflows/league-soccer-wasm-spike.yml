@@ -71,6 +71,9 @@ jobs:
             -sEXPORTED_RUNTIME_METHODS=cwrap \
             -o build-wasm/league-soccer-physics.js
 
+      - name: Test browser-side WASM bridge contract
+        run: node --test pitch11/experiments/league-soccer-web-port/wasm/league-soccer-physics-bridge.test.mjs
+
       - name: Smoke-test generated WASM through its C ABI
         run: |
           node pitch11/experiments/league-soccer-web-port/wasm/wasm-smoke.cjs \
