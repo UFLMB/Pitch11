@@ -26,7 +26,7 @@ test("outfield panic depends on pass quality, goal proximity and possession amou
     bestPassRating: null, goalkeeper: false
   });
   assert.equal(panic.panic, true);
-  assert.equal(panic.possessionLimit, 1.7);
+  assert.ok(Math.abs(panic.possessionLimit - 1.7) < 1e-12);
   const retain = shouldElizaUsePanicPass({
     roleMindset: 0, distanceToOpponentGoal: 16, possessionAmount: 1.1,
     bestPassRating: 0.9, goalkeeper: false
