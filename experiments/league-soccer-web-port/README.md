@@ -18,7 +18,7 @@ This branch is experimental. Do not merge to `main`, change the live game, or de
 
 - [x] Isolated migration branch exists.
 - [x] Ported and tested a small engine-independent match-clock module (8 tests).
-- [ ] Audit upstream architecture and identify simulation/render/input/audio/platform boundaries.
+- [x] Audit upstream architecture and identify simulation/render/input/audio/platform boundaries.
 - [ ] Build a browser-only proof of concept using the upstream match/gameplay logic as the authority.
 - [ ] Validate one player + ball + pitch, then full 22-player match.
 - [ ] Replace/adapt upstream rendering with Pitch11's player, pitch, stadium and presentation assets where feasible.
@@ -41,3 +41,10 @@ node --test match-clock.test.mjs
 ```
 
 The clock is currently standalone and is not wired into the browser match. Integrate it with the upstream-based web port, not the legacy Pitch11 simulation.
+
+
+## WASM ball-physics bridge
+
+A browser-side adapter now exists at `wasm/league-soccer-physics-bridge.mjs`. It accepts an initialized Emscripten module, allocates reusable WASM buffers, marshals the six-float ball state and twelve-float upstream config, and returns the two ground-interaction outputs. The bridge deliberately preserves upstream coordinates (X/Y ground plane, Z vertical, metres); any Three.js Y-up conversion must happen once at the renderer boundary.
+
+Contract tests use a deterministic fake Emscripten module and are run in CI before the real C ABI smoke test. This validates the JavaScript/WASM boundary shape and memory lifecycle, but **does not yet load the module in a browser or connect it to a gameplay simulation**. The handwritten JavaScript physics adaptation and legacy Pitch11 game remain untouched and are not authoritative for the League-Soccer port.
