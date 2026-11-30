@@ -54,3 +54,14 @@ test("same-direction bias uses the shortest wrapped angle across the ±pi bounda
  });
  assert.ok(r.autoBias>0.6);
 });
+
+
+test("same-direction comparison uses quantized manual direction while own-half bias uses raw input",()=>{
+ const r=evaluateElizaToBallDecisionSnapshot({
+  ...base,designatedPossessionPlayerIsSelf:false,designatedTeamPossessionPlayerIsSelf:true,
+  lastTouchBias:0.5,timeNeededToGetToBallMs:1000,oppTeamHasPossession:true,
+  inputDirection:[0.1,0.995,0],quantizedInputDirection:[1,0,0],
+  autoDirection:[1,0,0]
+ });
+ assert.ok(r.autoBias>0.7);
+});
