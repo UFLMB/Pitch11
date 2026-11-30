@@ -19,6 +19,7 @@ This branch is experimental. Do not merge to `main`, change the live game, or de
 - [x] Isolated migration branch exists.
 - [x] Ported and tested a small engine-independent match-clock module (8 tests).
 - [x] Audit upstream architecture and identify simulation/render/input/audio/platform boundaries.
+- [x] Define and test a versioned renderer-facing match-frame contract (snapshot schema only; no simulated player state is fabricated).
 - [ ] Build a browser-only proof of concept using the upstream match/gameplay logic as the authority.
 - [ ] Validate one player + ball + pitch, then full 22-player match.
 - [ ] Replace/adapt upstream rendering with Pitch11's player, pitch, stadium and presentation assets where feasible.
@@ -42,6 +43,12 @@ node --test match-clock.test.mjs
 
 The clock is currently standalone and is not wired into the browser match. Integrate it with the upstream-based web port, not the legacy Pitch11 simulation.
 
+
+## Headless match-frame boundary
+
+`match-frame-contract.mjs` defines a versioned, immutable snapshot shape for the future browser renderer. It carries the upstream match phase, clock, score, ball state, and up to 22 player states using League-Soccer world coordinates (X/Y ground plane, Z vertical; metres; heading in radians). The validator rejects malformed vectors, non-finite values, duplicate team/player identities, invalid phases, and more than 22 players.
+
+This is deliberately a data contract, **not** a new simulation and not yet emitted by upstream `Match`. It allows the future headless core and Pitch11 renderer to be developed against one explicit boundary without moving authority into the old Pitch11 gameplay. CI tests this contract alongside the upstream-derived match clock. Next, the upstream player update path must be decomposed into deterministic state/command logic and presentation-only humanoid animation/rendering.
 
 ## WASM ball-physics bridge
 
