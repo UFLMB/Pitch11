@@ -65,6 +65,8 @@ typedef struct LSControllerSnapshot {
   float match_difficulty;
   LSControllerPlayerImage players[LS_CONTROLLER_SNAPSHOT_MAX_PLAYERS];
   LSControllerVec3 ball_predictions[LS_CONTROLLER_SNAPSHOT_BALL_SAMPLES];
+  float team_possession_amount[2];
+  float team_fading_possession_amount[2];
 } LSControllerSnapshot;
 #pragma pack(pop)
 
@@ -73,7 +75,7 @@ typedef struct LSControllerSnapshot {
 static_assert(sizeof(LSControllerVec3) == 12, "Vector3 ABI must be 12 bytes");
 static_assert(sizeof(LSControllerPlayerImage) == 120, "Player image ABI layout changed");
 static_assert(offsetof(LSControllerSnapshot, players) == 112, "Snapshot metadata ABI layout changed");
-static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12,
+static_assert(sizeof(LSControllerSnapshot) == 112 + 22 * 120 + 300 * 12 + 4 * sizeof(float),
               "Snapshot ABI size changed");
 #endif
 
