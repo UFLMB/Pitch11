@@ -1285,7 +1285,7 @@ function finishStadiumLoad(gltf){
   return 'OTHER';
  }
  function pitchyFindObject(id){
-  let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object.isMesh&&pitchyObjectPath(object)===id)found=object;});return found;
+  let found=null;pitchyStadiumRoot?.traverse(object=>{if(!found&&object!==pitchyStadiumRoot&&(object.isMesh||object.isGroup)&&pitchyObjectPath(object)===id)found=object;});return found;
  }
  function pitchySnapshot(object){
   if(!pitchyBaselines.has(object))pitchyBaselines.set(object,{
@@ -1298,12 +1298,15 @@ function finishStadiumLoad(gltf){
  function pitchyListObjects(){
   const records=[];pitchyPathMap.clear();
   pitchyStadiumRoot?.traverse(object=>{
-   if(!object.isMesh||!object.geometry)return;
-   const name=object.name||object.type||'Unnamed mesh';
+   if(object===pitchyStadiumRoot)return;
+   const isMesh=!!(object.isMesh&&object.geometry);
+   const isNamedGroup=!!(object.isGroup&&object.name&&object.children?.length);
+   if(!isMesh&&!isNamedGroup)return;
+   const name=object.name||object.type||'Unnamed object';
    let ancestor=object,animatedActor=false;while(ancestor&&ancestor!==scene){if(/crowd|fan actor|security actor|staff actor|match player|player model/i.test(ancestor.name||'')){animatedActor=true;break;}ancestor=ancestor.parent;}
    if(animatedActor)return;
-   const id=pitchyObjectPath(object);pitchyPathMap.set(id,object);
-   records.push({id,name,kind:object.type,category:pitchyCategory(name),position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible});
+   const id=pitchyObjectPath(object);if(!id)return;pitchyPathMap.set(id,object);
+   records.push({id,name,kind:object.type,category:pitchyCategory(name),editableType:isMesh?'mesh':'group',position:{x:+object.position.x.toFixed(3),y:+object.position.y.toFixed(3),z:+object.position.z.toFixed(3)},rotation:{x:object.rotation.x,y:object.rotation.y,z:object.rotation.z},scale:{x:object.scale.x,y:object.scale.y,z:object.scale.z},visible:object.visible});
   });
   records.sort((a,b)=>a.id.localeCompare(b.id));return records;
  }
@@ -1341,33 +1344,29 @@ function finishStadiumLoad(gltf){
   for(const [id] of pitchyPathMap)pitchyResetObjectPatch(id);
   pitchyStadiumRoot?.traverse(object=>{if(object.isMesh){const baseline=pitchyBaselines.get(object);if(baseline){object.position.copy(baseline.position);object.rotation.copy(baseline.rotation);object.scale.copy(baseline.scale);object.visible=baseline.visible;if(object.material!==baseline.material){object.material.dispose?.();object.material=baseline.material;}if(baseline.materialColor&&baseline.material?.color)baseline.material.color.copy(baseline.materialColor);if(baseline.roughness!==undefined&&baseline.roughness!==null)baseline.material.roughness=baseline.roughness;if(baseline.metalness!==undefined&&baseline.metalness!==null)baseline.material.metalness=baseline.metalness;}}});
  }
- let pitchySelectionOutline=null,pitchySelectionId=null;
+ let pitchySelectionOutline=null,pitchySelectionBox=null,pitchySelectionId=null;
  function pitchyClearSelectionOutline(){
-  if(!pitchySelectionOutline)return;
-  const outline=pitchySelectionOutline;
-  outline.parent?.remove(outline);
-  outline.material?.dispose?.();
-  pitchySelectionOutline=null;pitchySelectionId=null;
+  if(pitchySelectionOutline){pitchySelectionOutline.parent?.remove(pitchySelectionOutline);pitchySelectionOutline.material?.dispose?.();}
+  if(pitchySelectionBox){pitchySelectionBox.parent?.remove(pitchySelectionBox);pitchySelectionBox.geometry?.dispose?.();pitchySelectionBox.material?.dispose?.();}
+  pitchySelectionOutline=null;pitchySelectionBox=null;pitchySelectionId=null;
  }
  function pitchySetSelectionOutline(id){
-  if(id===pitchySelectionId&&pitchySelectionOutline)return true;
-  pitchyClearSelectionOutline();
-  if(!id)return true;
+  if(id===pitchySelectionId&&(pitchySelectionOutline||pitchySelectionBox))return true;
+  pitchyClearSelectionOutline();if(!id)return true;
   if(!pitchyPathMap.has(id))pitchyListObjects();
-  const object=pitchyPathMap.get(id);
-  if(!object?.isMesh||!object.geometry)return false;
-  const material=new THREE.MeshBasicMaterial({color:0xff3038,side:THREE.BackSide,depthTest:true,depthWrite:false,toneMapped:false});
-  const outline=new THREE.Mesh(object.geometry,material);
-  outline.name='P11_PITCHY_SELECTION_RED_OUTLINE';
-  if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
-  const center=object.geometry.boundingBox?.getCenter(new THREE.Vector3())||new THREE.Vector3();
-  outline.scale.setScalar(1.025);
-  outline.position.copy(center).multiplyScalar(-.025);
-  outline.renderOrder=1000;
-  outline.frustumCulled=false;
-  object.add(outline);
-  pitchySelectionOutline=outline;pitchySelectionId=id;
-  return true;
+  const object=pitchyPathMap.get(id);if(!object)return false;
+  if(object.isMesh&&object.geometry){
+   const material=new THREE.MeshBasicMaterial({color:0xff3038,side:THREE.BackSide,depthTest:true,depthWrite:false,toneMapped:false});
+   const outline=new THREE.Mesh(object.geometry,material);outline.name='P11_PITCHY_SELECTION_RED_OUTLINE';
+   if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+   const center=object.geometry.boundingBox?.getCenter(new THREE.Vector3())||new THREE.Vector3();
+   outline.scale.setScalar(1.025);outline.position.copy(center).multiplyScalar(-.025);
+   outline.renderOrder=1000;outline.frustumCulled=false;object.add(outline);pitchySelectionOutline=outline;
+  }else{
+   const bounds=new THREE.Box3().setFromObject(object);if(bounds.isEmpty())return false;
+   pitchySelectionBox=new THREE.Box3Helper(bounds,0xff3038);pitchySelectionBox.name='P11_PITCHY_GROUP_SELECTION';pitchySelectionBox.renderOrder=1001;scene.add(pitchySelectionBox);
+  }
+  pitchySelectionId=id;return true;
  }
  function pitchyPickObjectAt(clientX,clientY,rect){
   if(!rect||!rect.width||!rect.height)return null;
