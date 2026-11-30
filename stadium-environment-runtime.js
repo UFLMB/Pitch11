@@ -259,6 +259,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
     const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?112:align==='right'?912:512,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
     ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(58*scale)+'px Arial';ctx.fillText(String(content.title||'').slice(0,70),x,222,800);
     ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(30*scale)+'px Arial';ctx.fillText(String(content.subtitle||'').slice(0,100),x,310,800);
+    texture.needsUpdate=true;
    };
    draw();
    const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,toneMapped:false});
