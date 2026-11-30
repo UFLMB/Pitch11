@@ -13,7 +13,7 @@ diff --git a/src/onthepitch/player/controller/playercontroller.cpp b/src/onthepi
 +  league_soccer_web_snapshot::capture(*match, *CastPlayer(), *_mentalImage,
 +                                      reactionTime_ms);
  }
-@@ -709,6 +709,15 @@ void PlayerController::_MovementCommand(PlayerCommandQueue& commandQueue, bool forceMagnet,
+@@ -709,6 +709,16 @@ void PlayerController::_MovementCommand(PlayerCommandQueue& commandQueue, bool forceMagnet,
      Vector3 resultLookDirection = autoLookDirection;
      command.desiredLookAt = player->GetPosition() + resultLookDirection * 10.0f;
    }
