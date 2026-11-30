@@ -1,7 +1,7 @@
 import * as THREE from './vendor/three/build/three.module.js';
 import { GLTFLoader } from './vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from './vendor/three/examples/jsm/libs/meshopt_decoder.module.js';
-import { createGoalNetPositions, DEFAULT_GOAL_LAYOUT } from './engine/goal-geometry.mjs';
+import { DEFAULT_GOAL_LAYOUT } from './engine/goal-geometry.mjs';
 import { createProductionSecurityPositions } from './engine/stadium-atmosphere.mjs';
 import { MatchPlayerRenderer } from './engine/match-player-renderer.mjs';
 import { mapLegacyBallState } from './engine/match-ball-state.mjs';
@@ -229,7 +229,7 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
  }
  const topCamera=new THREE.OrthographicCamera(-60,60,40,-40,.1,1000);
  const v3=new THREE.Vector3(),v4=new THREE.Vector3(),forward=new THREE.Vector3(),up=new THREE.Vector3();
- let ready=false,lastRender=0,ledTextures=[],flagMeshes=[],goalNetMesh=null,crowdFans=[],securityGuards=[],staffActors=[];
+ let ready=false,lastRender=0,ledTextures=[],flagMeshes=[],goalModels=[],crowdFans=[],securityGuards=[],staffActors=[];
  const pitchyContentSurfaces=new Map();let pitchyBoardSequence=0,pitchySignSequence=0;
  const importedScreenNamePattern=/(scoreboard|jumbotron|billboard|advert|sponsor|signage|monitor|television|videowall|video[_ -]?wall|display|led[_ -]?(?:panel|screen)|(?:video|stadium|pitch)[_ -]?screen)/i;
  function registerImportedStadiumScreens(root){
@@ -541,14 +541,10 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
    if(max-cursor>.8)board(max-cursor,(cursor+max)/2,z,Math.PI);
   }
  function setGoalDimensions({halfWidth=DEFAULT_GOAL_LAYOUT.halfWidth,height=DEFAULT_GOAL_LAYOUT.height,depth=DEFAULT_GOAL_LAYOUT.depth}={}) {
-  if(goalNetMesh){scene.remove(goalNetMesh);goalNetMesh.geometry.dispose();goalNetMesh.material.dispose();}
-  const geometry=new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(createGoalNetPositions({pitchHalfLength:DEFAULT_GOAL_LAYOUT.pitchHalfLength,halfWidth,height,depth}),3));
-  const material=new THREE.LineBasicMaterial({color:0xf2f6f8,transparent:true,opacity:.78,depthWrite:false});
-  goalNetMesh=new THREE.LineSegments(geometry,material);goalNetMesh.name='Goal Net Structure';
-  goalNetMesh.frustumCulled=false;
-  goalNetMesh.renderOrder=2;
-  scene.add(goalNetMesh);
+  const ratios={x:halfWidth/DEFAULT_GOAL_LAYOUT.halfWidth,y:height/DEFAULT_GOAL_LAYOUT.height,z:depth/DEFAULT_GOAL_LAYOUT.depth};
+  for(const entry of goalModels){
+   entry.model.scale.set(entry.baseScale.x*ratios.x,entry.baseScale.y*ratios.y,entry.baseScale.z*ratios.z);
+  }
  }
  function addFlags(){const mat=new THREE.MeshStandardMaterial({color:0xa3e635,side:THREE.DoubleSide,roughness:.8});for(const [x,z] of [[-52.5,-34],[-52.5,34],[52.5,-34],[52.5,34]]){const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.03,1.55,6),new THREE.MeshStandardMaterial({color:0xb8c2c4,metalness:.5}));pole.name='Corner Flag Pole';pole.position.set(x,.78,z);scene.add(pole);const flag=new THREE.Mesh(new THREE.PlaneGeometry(.48,.3,3,2),mat.clone());flag.name='Corner Flag Cloth';flag.position.set(x+.24,1.38,z);flag.userData.phase=flagMeshes.length*.8;flagMeshes.push(flag);scene.add(flag);}}
 
@@ -1306,19 +1302,30 @@ function finishStadiumLoad(gltf){
    try{for(const x of[-52.5,52.5])for(const z of[-34,34]){const f=asset.scene.clone(true);f.position.set(x,0,z);scene.add(f);}optionalAssets.cornerFlag='ready';}
    catch(e){optionalAssets.cornerFlag='error';console.warn('PITCH 11 corner-flag setup failed',e);}
   },undefined,e=>{optionalAssets.cornerFlag='error';console.warn('PITCH 11 corner-flag asset unavailable',e);});
-  // Separate imported comparison goal in the Environment Lab; the procedural goal remains untouched.
+  // Use the exact production goal asset and placement used by the live match runtime.
+  // The imported model contains its frame and net, so no procedural duplicate net is added.
   optionalAssets.testGoal='loading';
   const goalTestLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   goalTestLoader.load('./assets/football-goal-test.glb',asset=>{
    try{
-    const testGoal=new THREE.Group();testGoal.name='PITCH 11 imported football goal test';
-    const model=asset.scene;model.scale.set(7.32/7.56,2.44/2.57968,2.2/2.205);model.rotation.y=-Math.PI/2;
-    testGoal.add(model);testGoal.position.set(55.5,pitchSurfaceY+.019,0);
-    testGoal.userData={testOnly:true,visualComparison:true,doesNotReplaceProceduralGoal:true};
-    model.traverse(object=>{if(object.isMesh){object.castShadow=false;object.receiveShadow=false;}});
-    scene.add(testGoal);optionalAssets.testGoal='ready';
-   }catch(e){optionalAssets.testGoal='error';console.warn('PITCH 11 imported goal test setup failed',e);}
-  },undefined,e=>{optionalAssets.testGoal='error';console.warn('PITCH 11 imported goal test asset unavailable',e);});
+    const baseScale={x:7.32/7.56,y:2.44/2.57968,z:2.2/2.205};
+    for(const end of [-1,1]){
+     const goal=new THREE.Group();
+     goal.name=end>0?'PITCH 11 imported goal +X':'PITCH 11 imported goal -X';
+     const model=asset.scene.clone(true);
+     model.scale.set(baseScale.x,baseScale.y,baseScale.z);
+     model.rotation.y=end>0?-Math.PI/2:Math.PI/2;
+     goal.add(model);
+     goal.position.set(end*55.5,pitchSurfaceY+.019,0);
+     goal.userData={productionGoal:true,goalEnd:end};
+     model.traverse(object=>{if(object.isMesh){object.castShadow=false;object.receiveShadow=false;}});
+     scene.add(goal);
+     goalModels.push({model,baseScale:{...baseScale}});
+    }
+    setGoalDimensions();
+    optionalAssets.testGoal='ready';
+   }catch(e){optionalAssets.testGoal='error';console.warn('PITCH 11 production goal setup failed',e);}
+  },undefined,e=>{optionalAssets.testGoal='error';console.warn('PITCH 11 production goal asset unavailable',e);});
   ready=true;stadiumLoadProgress=1;setStadiumLoadState('ready');previewFailure='';
   window.dispatchEvent(new CustomEvent('p11stadiumready'));
  }
