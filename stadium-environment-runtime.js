@@ -279,6 +279,61 @@ import { fetchPublishedStadiumOverrides, applyStadiumOverridePatches, getStadium
   return registered;
  }
 
+
+ const importedGraphicNamePattern=/(banner|poster|wayfinding|graphic|decal|branding|mural|wall[_ -]?art|pictogram|logo)/i;
+ function registerImportedStadiumGraphics(root){
+  let registered=0;
+  root?.traverse(object=>{
+   if(!object.isMesh||object.isSkinnedMesh||!object.geometry?.attributes?.uv||object.userData?.p11PitchyContentOverlay||object.userData?.p11PitchyContentId)return;
+   const materialList=Array.isArray(object.material)?object.material:[object.material];
+   const ownNames=[object.name||'',...materialList.map(material=>material?.name||'')].join(' ');
+   let ancestor=object.parent,parentNames='';while(ancestor&&ancestor!==root){parentNames+=' '+(ancestor.name||'');ancestor=ancestor.parent;}
+   const ownNameMatch=importedGraphicNamePattern.test(ownNames);
+   if(!ownNameMatch){
+    if(!importedGraphicNamePattern.test(parentNames))return;
+    const bounds=new THREE.Box3().setFromObject(object),size=bounds.getSize(new THREE.Vector3()),dimensions=[size.x,size.y,size.z].sort((a,b)=>b-a);
+    if(!dimensions[0]||dimensions[2]/dimensions[0]>.10||dimensions[1]/dimensions[0]<.12)return;
+   }
+   const path=getStadiumObjectPath(object,root);if(!path)return;
+   const id='imported-content:graphic:'+path;
+   if(pitchyContentSurfaces.has(id))return;
+   const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;
+   const ctx=canvas.getContext('2d');
+   const content={title:'',subtitle:'',accentColor:'#b5e65b',backgroundColor:'#07131d',textColor:'#f2f5ee',subtitleColor:'#c6d0d5',fontScale:1,align:'center'};
+   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+   const draw=()=>{
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const title=String(content.title||'').slice(0,70),subtitle=String(content.subtitle||'').slice(0,100);
+    if(!title&&!subtitle){texture.needsUpdate=true;return;}
+    ctx.fillStyle=content.backgroundColor||'#07131d';ctx.globalAlpha=.76;ctx.fillRect(0,354,1024,158);ctx.globalAlpha=1;
+    ctx.fillStyle=content.accentColor||'#b5e65b';ctx.fillRect(58,378,7,106);
+    const align=['left','center','right'].includes(content.align)?content.align:'center',x=align==='left'?100:align==='right'?948:524,scale=Math.max(.65,Math.min(1.5,Number(content.fontScale)||1));
+    ctx.textAlign=align;ctx.textBaseline='middle';
+    if(title){ctx.fillStyle=content.textColor||'#f2f5ee';ctx.font='800 '+(48*scale)+'px Arial';ctx.fillText(title,x,420,820);}
+    if(subtitle){ctx.fillStyle=content.subtitleColor||content.accentColor||'#c6d0d5';ctx.font='600 '+(25*scale)+'px Arial';ctx.fillText(subtitle,x,472,820);}
+    texture.needsUpdate=true;
+   };
+   draw();
+   const overlayMaterial=new THREE.MeshBasicMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide,toneMapped:false});
+   let overlayMaterials=overlayMaterial;
+   if(Array.isArray(object.material)&&object.geometry.groups?.length){
+    const namedGraphicMaterials=materialList.map(material=>importedGraphicNamePattern.test(material?.name||''));
+    if(namedGraphicMaterials.some(Boolean)){
+     const hiddenMaterial=new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false,side:THREE.DoubleSide});
+     overlayMaterials=materialList.map((material,index)=>namedGraphicMaterials[index]?overlayMaterial:hiddenMaterial);
+    }
+   }
+   const overlay=new THREE.Mesh(object.geometry,overlayMaterials);overlay.name='P11_PITCHY_IMPORTED_GRAPHIC_OVERLAY';overlay.userData.p11PitchyContentOverlay=true;overlay.renderOrder=12;overlay.frustumCulled=false;object.add(overlay);
+   object.userData.p11PitchyContentId=id;
+   const surface={id,name:'Importált grafika · '+(object.name||'Stadiondekoráció'),kind:'imported-graphic',content,baseContent:{...content},draw,object,texture};
+   pitchyContentSurfaces.set(id,surface);
+   const published=publishedStadiumPatches.find(item=>item?.id===id)?.patch?.content;if(published)pitchyApplyContentPatch(id,published);
+   registered++;
+  });
+  console.info('PITCH 11 imported stadium graphics registered for Pitchy:',registered);
+  return registered;
+ }
+
  let stadiumLoadState='loading',stadiumLoadProgress=0,stadiumLoadError='',stadiumLoadAttempts=0,previewFailure='loading';
  const optionalAssets={dugout:'pending',cornerFlag:'pending',playerEntrance:'pending',testGoal:'pending'};
  let playerEntranceTunnel=null,walkColliderMeshes=[],walkSurfaceMeshes=[],walkNavigationStadiumRoot=null,walkNavigationExtraRoots=[];
@@ -1170,7 +1225,7 @@ function finishStadiumLoad(gltf){
    if(environmentMode){try{tunnelClearanceDiagnostics=carveStadiumForPlayerEntrance(stadium);}catch(e){console.warn('PITCH 11 tunnel clearance carving skipped',e);}}
   // Place player feet on the actual GLB pitch surface, not at world Y=0.
   if(playerRenderer)playerRenderer.setGroundHeight(pitchSurfaceY + 0.025);
-  pitchyStadiumRoot=stadium;scene.add(stadium);registerImportedStadiumScreens(stadium);
+  pitchyStadiumRoot=stadium;scene.add(stadium);registerImportedStadiumScreens(stadium);registerImportedStadiumGraphics(stadium);
   fetchPublishedStadiumOverrides().then(published=>{publishedStadiumVersion=published.version;publishedStadiumPatches=published.patches;publishedStadiumReady=true;publishedStadiumAvailable=true;for(const entry of published.patches){if(entry?.patch?.content)pitchyApplyContentPatch(entry.id,entry.patch.content);}const applied=applyStadiumOverridePatches(stadium,published.patches);console.info('PITCH 11 shared stadium overrides loaded',{version:published.version,...applied});window.dispatchEvent(new CustomEvent('p11stadiumoverridesready'));}).catch(error=>{publishedStadiumReady=true;publishedStadiumAvailable=false;console.warn('PITCH 11 shared stadium overrides unavailable; using base stadium',error);window.dispatchEvent(new CustomEvent('p11stadiumoverrideserror',{detail:error?.message||'Unavailable'}));});
   addFloodlightTowers();pitchMarkingsGroup=addPitchMarkings();pitchMarkingsGroup.name='PITCH MARKINGS';pitchDiagnostics.tunnelClearance=tunnelClearanceDiagnostics;pitchDiagnostics.markings={children:pitchMarkingsGroup.children.length,meshes:pitchMarkingsGroup.children.filter(o=>o.isMesh).length,lines:pitchMarkingsGroup.children.filter(o=>o.isLine).length,visible:pitchMarkingsGroup.visible,positionY:pitchMarkingsGroup.position.y,lineY:pitchSurfaceY+.018,lineCount:pitchMarkingsGroup.children.filter(o=>o.isMesh||o.isLine).length,sampleChildren:pitchMarkingsGroup.children.slice(0,6).map(o=>({type:o.type,visible:o.visible,positionY:+o.position.y.toFixed(4),renderOrder:o.renderOrder,material:o.material?{type:o.material.type,depthTest:o.material.depthTest,depthWrite:o.material.depthWrite,transparent:o.material.transparent,opacity:o.material.opacity,side:o.material.side}:null}))};
   if(!environmentMode){previewBall=new THREE.Mesh(new THREE.SphereGeometry(.22,24,16),new THREE.MeshStandardMaterial({color:0xf5f4ec,roughness:.38,metalness:.02}));previewBall.position.set(0,.23,0);previewBall.visible=false;scene.add(previewBall);}
