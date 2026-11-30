@@ -50,7 +50,7 @@ assert.doesNotMatch(envRuntime.match(/const importedScreenNamePattern=([^;]+);/)
 assert.match(envRuntime, /p11PitchyContentId/);
 assert.match(envRuntime, /p11PitchyContentOverlay/);
 assert.match(shared, /imported-content:/);
-assert.match(envRuntime, /createTacticsBoardMaterial/);
+assert.match(envRuntime, /const createTacticsBoardFaces=roomId=>/);
 assert.match(envRuntime, /kind:'tactics'/);
 assert.match(envRuntime, /content\.textColor\|\|/);
 assert.match(envRuntime, /content\.subtitleColor\|\|/);

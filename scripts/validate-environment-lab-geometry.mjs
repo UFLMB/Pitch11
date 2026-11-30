@@ -7,7 +7,7 @@ assert.match(source, /const clearanceBottom=pitchSurfaceY-1\.0,clearanceTop=pitc
 assert.match(source, /minX:-4\.35,maxX:4\.35,minY:clearanceBottom,maxY:clearanceTop,minZ:34\.1,maxZ:45\.05/,
   'The narrow portal cut must clear only the entrance fascia and end-stand obstruction');
 assert.match(source, /g\.textAlign=align/, 'Stadium signage must support selectable text alignment');
-assert.match(source, /g\.fillText\(title,textX,112,840\)/, 'Stadium signage must render the title using the selected alignment');
+assert.match(source, /g\.textAlign=align;g\.fillStyle=content\.textColor[^\n]*g\.fillText\(titleText,textX,112,840\)/, 'Stadium signage must render the title using the selected alignment');
 assert.match(source, /new THREE\.PointLight\(0xffe8c2,4\.8,11\.5,1\.35\)/);
 assert.match(source, /mat\.emissiveIntensity=mat===floor\|\|mat===rubber\|\|mat===black\?\.42:\.34/);
 assert.match(source, /renderer\.toneMappingExposure=1\.05/);
@@ -21,10 +21,10 @@ assert.match(source, /dimensions\[2\]\/dimensions\[0\]>.12/, 'Parent-named scree
 assert.match(source, /title:'PITCH 11',subtitle:'MATCHDAY LIVE'/, 'Imported screens must use neutral matchday default copy');
 assert.match(source, /P11_PITCHY_IMPORTED_SCREEN_OVERLAY/, 'Imported screens must receive a live editable content overlay');
 assert.match(source, /registerImportedStadiumScreens\(stadium\)/, 'Imported screens must be registered as soon as the stadium GLB loads');
-assert.match(source, /const createTacticsBoardMaterial=roomId=>/, 'Each changing room must create its own editable tactics-board material');
+assert.match(source, /const createTacticsBoardFaces=roomId=>/, 'Each changing room must create its own editable two-sided tactics board');
 assert.match(source, /runtime:tactics-board:/, 'Each tactics board must have a stable Pitchy content ID');
-assert.match(source, /pitchyContentSurfaces\.set\(id,\{id,name:roomId\+' tactical board',kind:'tactics'/, 'Tactics boards must be registered with the Pitchy content editor');
-assert.match(source, /new THREE\.Mesh\(boardGeometry,createTacticsBoardMaterial\(id\)\)/, 'Each changing room must use its own independently editable tactics-board material');
+assert.match(source, /pitchyContentSurfaces\.set\(surfaceId,\{id:surfaceId,name:roomId\+' tactical board · '\+\(side==='front'\?'A oldal':'B oldal'\),kind:'tactics'/, 'Both tactics-board faces must be registered independently with Pitchy');
+assert.match(source, /new THREE\.Mesh\(boardGeometry,new THREE\.MeshBasicMaterial\(\{map:texture,side:THREE\.FrontSide,transparent:false,opacity:1,depthWrite:true,toneMapped:false\}\)\)/, 'Each tactics-board face must use its own opaque front-side material');
 assert.doesNotMatch(source, /applySurfaceGrain\(/, 'Per-material grain textures must not be reintroduced');
 
 assert.match(source, /function rebuildWalkColliders\(stadiumRoot\)/);
