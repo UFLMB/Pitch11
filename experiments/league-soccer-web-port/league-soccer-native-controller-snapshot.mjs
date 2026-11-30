@@ -8,7 +8,7 @@ export const LEAGUE_SOCCER_NATIVE_SNAPSHOT_HEADER_BYTES = 112;
 export const LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES =
   LEAGUE_SOCCER_NATIVE_SNAPSHOT_HEADER_BYTES +
   LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_LIMIT * LEAGUE_SOCCER_NATIVE_SNAPSHOT_PLAYER_BYTES +
-  LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES * 12;
+  LEAGUE_SOCCER_NATIVE_SNAPSHOT_BALL_SAMPLES * 12 + 4 * 4;
 
 const integer=(v,n,min=0)=>{if(!Number.isSafeInteger(v)||v<min)throw new RangeError(n+" must be an integer >= "+min);return v;};
 const vec=(view,offset)=>{
@@ -86,6 +86,10 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
     const retainerTeam=i32(64),retainerPlayer=i32(68);
     const designatedTeam=i32(72),designatedPlayer=i32(76);
     const lastTouchTeam=i32(80),lastTouchPlayer=i32(84);
+    const possessionOffset=base+LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES-16;
+    const teamPossessionAmount=[view.getFloat32(possessionOffset,true),view.getFloat32(possessionOffset+4,true)];
+    const teamFadingPossessionAmount=[view.getFloat32(possessionOffset+8,true),view.getFloat32(possessionOffset+12,true)];
+    if(!teamPossessionAmount.concat(teamFadingPossessionAmount).every(Number.isFinite))throw new RangeError("native team possession values are non-finite");
     const frame=Object.freeze({
       schemaVersion,generation:u32(8),tick,actualTimeMs,matchTimeMs,
       teamId,playerId,requestedReactionTimeMs,reactionTimeMs,
@@ -98,6 +102,8 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
       lastTouch:lastTouchPlayer<0?null:Object.freeze({teamId:lastTouchTeam,playerId:lastTouchPlayer,wasAccidental:i32(88)===1}),
       teamHumanGamerCount:Object.freeze([i32(92),i32(96)]),
       teamSide:Object.freeze(teamSides),
+      teamPossessionAmount:Object.freeze(teamPossessionAmount),
+      teamFadingPossessionAmount:Object.freeze(teamFadingPossessionAmount),
       matchDifficulty:difficulty,
       players:Object.freeze(players),
       ballPredictions:Object.freeze(ballPredictions),
