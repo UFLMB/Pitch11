@@ -35,10 +35,13 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.cpp b/src/onthepitch/
 +}
  
  #include "humanoid.hpp"
-@@ -25,1 +30,2 @@
+@@ -25,4 +30,5 @@
 -AnimCollection::AnimCollection(std::shared_ptr<Scene3D> scene3D) : scene3D(scene3D) {
 +AnimCollection::AnimCollection(std::shared_ptr<Scene3D> scene3D)
 +    : scene3D(scene3D), revision(nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed)) {
+   defString[0] = "";
+   defString[1] = "outgoing_special_state";
+   defString[2] = "incoming_special_state";
 @@ -122,2 +127,3 @@
    animations.clear();
 +  revision = nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed);
