@@ -76,6 +76,9 @@ jobs:
           python3 -m py_compile pitch11/experiments/league-soccer-web-port/upstream-patches/apply-mental-image-snapshot-capture.py
           grep -F "league_soccer_get_mental_image_snapshot" upstream/src/onthepitch/AIsupport/mentalimage.cpp
 
+      - name: Audit pinned upstream headless producer dependencies and tick order
+        run: python3 pitch11/experiments/league-soccer-web-port/upstream-patches/audit-headless-producer-dependencies.py upstream
+
       - name: Compile and run native controller snapshot ABI contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
