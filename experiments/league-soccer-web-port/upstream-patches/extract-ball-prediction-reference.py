@@ -46,11 +46,10 @@ def remove_block(text: str, marker: str) -> str:
                 break
     if close is None:
         raise SystemExit(f"unterminated upstream block: {marker}")
-    return text[:pos] + text[close + 1:]
+    return text[:pos] + "      if (woodwork) result.events.woodwork = true;" + text[close + 1:]
 
 # Replace only the presentation side effects; preserve the upstream collision decision.
 body = remove_block(body, "      if (woodwork) {")
-body = body.replace("      if (woodwork) {", "      if (woodwork) result.events.woodwork = true;")
 # The removed block was the sound, excitement and controller-rumble adapter.
 body = body.replace(
     "BallPhysicsConfig physicsConfig;\n"
