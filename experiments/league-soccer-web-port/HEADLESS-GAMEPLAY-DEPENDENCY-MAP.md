@@ -129,7 +129,7 @@ The capture boundary now has a pointer-free ABI:
 - `native/league-soccer-mental-image-player-capture-contract.cpp` checks a 22-player two-team fixture, all formation fields, prediction endpoints, empty active-player sets, and invalid/duplicate input rejection.
 - The native capture contract is added to the WASM spike workflow.
 
-Important boundary: the contract fixture proves the ABI and copy/validation behavior, not that upstream `MentalImage::TakeSnapshot()` is already wired to this capture function. The next integration step must patch the actual upstream producer to copy its real `PlayerImage` values and `Ball::GetPredictionArray()` into this DTO, then compare the emitted buffer with the existing JS MentalImage decoder. No fake live match data is introduced.
+Historical boundary note: when the pointer-free capture contract was first added, it was not yet wired to the upstream producer. That gap is addressed by the later `live upstream MentalImage producer hook` section below: the workflow now patches the pinned `MentalImage::TakeSnapshot()` and compiles the patched native gameplay library. The browser decoder is also implemented; the remaining gap is linking that producer into a headless Emscripten target and reading a real tick in the browser.
 
 
 ## Extraction progress update — live upstream MentalImage producer hook
