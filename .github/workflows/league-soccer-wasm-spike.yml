@@ -108,7 +108,8 @@ jobs:
             -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
             -DGF_BOOST_HEADER_DIR=/usr/include \
             -DBUILD_TESTING=OFF \
-            -DCMAKE_BUILD_TYPE=Release \\\n            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Compile patched native League-Soccer controller and game library
         working-directory: upstream
