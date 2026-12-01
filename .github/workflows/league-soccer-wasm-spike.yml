@@ -126,6 +126,14 @@ jobs:
             "$RUNNER_TEMP/league-soccer-animation-selection-buffer-contract" \
             upstream/src/onthepitch/player/humanoid
 
+      - name: Compile and run deterministic animation selection observer capture contract
+        run: |
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/compile-animation-snapshot-buffer-contract.py \
+            upstream/build-native/compile_commands.json \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-capture-contract.cpp \
+            "$RUNNER_TEMP/league-soccer-animation-selection-capture-contract" \
+            upstream/src/onthepitch/player/humanoid
+
       - name: Install Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
         with:
