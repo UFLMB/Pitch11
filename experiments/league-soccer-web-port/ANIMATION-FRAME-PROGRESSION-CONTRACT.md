@@ -64,9 +64,14 @@ The native contract covers:
 - successful switch reset and old-current-to-previous handoff;
 - successful requeue reset;
 - failed/rejected selection preserving both increments;
-- invalid inputs and integer overflow.
+- invalid inputs and integer overflow;
+- ordering with `ls_calculate_spatial_motion()`: sample the original animation cache at the pre-increment frame, then increment the frame counter and apply the end-switch/reset transition.
 
-The next parity stage must connect this counter contract to the generated
-position samples and root-motion/SpatialState contracts, then exercise the
-combined sequence against deterministic upstream fixtures. No Pitch11
+The combined fixture uses a non-linear four-sample cache so sampling the
+pre-increment frame is distinguishable from sampling the next frame. It checks
+the upstream order: spatial movement sample first, frame increment second,
+then successful animation-switch handoff. This is still a helper-level
+contract test, not a live match playback test. The next parity stage must
+exercise the combined sequence against deterministic upstream runtime
+fixtures and compare the captured selected animation/root samples. No Pitch11
 animation replacement or browser playback is introduced here.
