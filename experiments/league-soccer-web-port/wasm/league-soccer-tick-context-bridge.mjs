@@ -5,6 +5,16 @@
 export const LS_TICK_CONTEXT_SCHEMA_VERSION = 1;
 export const LS_TICK_CONTEXT_FIXED_DELTA_MS = 10;
 export const LS_TICK_CONTEXT_MAX_INPUTS = 22;
+
+/** Button bit positions mirror upstream e_ButtonFunction in src/hid/ihidevice.hpp. */
+export const LS_INPUT_BUTTON = Object.freeze({
+  UP: 1 << 0, RIGHT: 1 << 1, DOWN: 1 << 2, LEFT: 1 << 3,
+  LONG_PASS: 1 << 4, HIGH_PASS: 1 << 5, SHORT_PASS: 1 << 6, SHOT: 1 << 7,
+  KEEPER_RUSH: 1 << 8, SLIDING: 1 << 9, PRESSURE: 1 << 10, TEAM_PRESSURE: 1 << 11,
+  SWITCH: 1 << 12, SPECIAL: 1 << 13, SPRINT: 1 << 14, DRIBBLE: 1 << 15,
+  SELECT: 1 << 16, START: 1 << 17
+});
+export const LS_INPUT_BUTTON_MASK = (1 << 18) - 1;
 export const LS_TICK_CONTEXT_HEADER_BYTES = 36;
 export const LS_TICK_PLAYER_INPUT_BYTES = 24;
 export const LS_TICK_CONTEXT_BYTES =
@@ -55,7 +65,7 @@ function normalizeContext(context) {
     if (!input || typeof input !== "object") throw new TypeError("inputs[" + index + "] is required");
     const teamId = integer(input.teamId, "inputs[" + index + "].teamId", 0, 0x7fffffff);
     const playerId = integer(input.playerId, "inputs[" + index + "].playerId", 0, 0x7fffffff);
-    const buttons = integer(input.buttons ?? 0, "inputs[" + index + "].buttons", 0, U32_MAX);
+    const buttons = integer(input.buttons ?? 0, "inputs[" + index + "].buttons", 0, LS_INPUT_BUTTON_MASK);
     const key = teamId + ":" + playerId;
     if (seen.has(key)) throw new RangeError("duplicate player input " + key);
     seen.add(key);
