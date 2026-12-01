@@ -104,6 +104,7 @@ replace_once(
   std::vector<Vector3> positions_tmp;""",
     """  int selectedAnimID = -1;
   int rejectedAnimID = -1;
+  bool needTouchRejected = false;
   std::vector<Vector3> positions_tmp;""",
     "rejected animation sentinel",
 )
@@ -146,6 +147,9 @@ bool Humanoid::NeedTouch(int animID, const PlayerCommand& command) {""",
   if (rejectedAnimID != -1) {
     league_soccer_animation_snapshot::capture_requeue_rejected(
         league_soccer_animation_snapshot::active_context, query, dataSet, rejectedAnimID);
+  } else if (needTouchRejected) {
+    league_soccer_animation_snapshot::capture_need_touch_rejection(
+        league_soccer_animation_snapshot::active_context, query, dataSet);
   } else {
     league_soccer_animation_snapshot::capture_selection_failed(
         league_soccer_animation_snapshot::active_context, query, dataSet);
