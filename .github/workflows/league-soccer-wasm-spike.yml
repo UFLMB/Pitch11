@@ -60,6 +60,14 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-headless-core-contract"
           "$RUNNER_TEMP/league-soccer-headless-core-contract"
 
+      - name: Compile and run animation selection snapshot ABI contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot-contract.cpp \
+            -o "$RUNNER_TEMP/league-soccer-animation-selection-snapshot-contract"
+          "$RUNNER_TEMP/league-soccer-animation-selection-snapshot-contract"
+
       - name: Compile and run extracted upstream humanoid root-motion contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
