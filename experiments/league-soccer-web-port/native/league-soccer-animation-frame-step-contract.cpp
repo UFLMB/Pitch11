@@ -1,6 +1,8 @@
 #include "league-soccer-animation-frame-step.h"
+#include "league-soccer-root-motion.h"
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
@@ -44,6 +46,27 @@ int main() {
   assert(output.current_frame == 5);
   assert(output.previous_frame == 18);
   assert(output.switch_requested == 0);
+
+  /* SpatialState samples the current frame before Humanoid::Process increments it. */
+  const LSRootMotionVec2 cache[] = {
+      {0.0f, 0.0f}, {0.1f, 0.0f}, {0.3f, 0.0f}, {0.6f, 0.0f}};
+  LSSpatialMotionInput motion{};
+  motion.root_motion.start_position = {0.0f, 0.0f};
+  motion.root_motion.previous_position = {0.0f, 0.0f};
+  motion.root_motion.animation_root_position = {0.6f, 0.0f};
+  motion.original_animation_positions = cache;
+  motion.original_animation_position_count = 4;
+  motion.frame_num = 2;  /* sample frame 2, not the incremented frame 3 */
+  motion.smooth_frames = 1;
+  LSSpatialMotionOutput motion_output{};
+  assert(ls_calculate_spatial_motion(&motion, &motion_output) == 0);
+  assert(std::fabs(motion_output.animation_movement_mps.x - 20.0f) < 0.0001f);
+
+  input = {2, 0, 4, 0, 1};
+  assert(ls_calculate_animation_frame_step(&input, &output) == 0);
+  assert(output.switch_requested == 1);
+  assert(output.previous_frame == 3);
+  assert(output.current_frame == 0);
 
   assert(ls_calculate_animation_frame_step(nullptr, &output) == -1);
   assert(ls_calculate_animation_frame_step(&input, nullptr) == -1);
