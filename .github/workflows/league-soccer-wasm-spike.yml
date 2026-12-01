@@ -36,7 +36,9 @@ jobs:
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0002-add-animation-collection-revision.patch"
           git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0003-capture-humanoid-animation-selection.patch"
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0003-capture-humanoid-animation-selection.patch"
-          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-humanoid-animation-snapshot.py upstream/src/onthepitch/player/humanoid/humanoid.cpp
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-humanoid-animation-snapshot.py \\
+            upstream/src/onthepitch/player/humanoid/humanoid.cpp \\
+            upstream/src/onthepitch/match.cpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot.h upstream/src/onthepitch/player/humanoid/
