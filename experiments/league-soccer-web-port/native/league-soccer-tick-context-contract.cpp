@@ -1,4 +1,5 @@
 #include "league-soccer-tick-context.h"
+#include "league-soccer-native-tick-runner.h"
 
 #include <cmath>
 #include <cstddef>
@@ -27,6 +28,28 @@ extern "C" int32_t ls_tick_context_is_valid(const LSTickContext* context) {
     }
   }
   return 1;
+}
+
+extern "C" int32_t ls_native_tick_dispatch(const LSTickContext* context,
+                                               LSNativeSimulationTick tick,
+                                               void* user_data) {
+  if (!ls_tick_context_is_valid(context) || !tick) return -1;
+  if (context->paused) return 0;
+  return tick(context, user_data);
+}
+
+struct TickProbe {
+  uint32_t calls;
+  uint64_t observed_tick;
+  uint32_t observed_inputs;
+};
+
+static int32_t observe_tick(const LSTickContext* context, void* user_data) {
+  auto* probe = static_cast<TickProbe*>(user_data);
+  ++probe->calls;
+  probe->observed_tick = context->tick_index;
+  probe->observed_inputs = context->input_count;
+  return 42;
 }
 
 int main() {
@@ -59,7 +82,7 @@ int main() {
   if (ls_tick_context_is_valid(&context)) return 6;
   context.input_count = 0;
   context.paused = 1;
-  if (!ls_tick_context_is_valid(&context)) return 7;
+  if (!ls_tick_context_is_valid(&context)) return 7;\n  if (ls_native_tick_dispatch(&context, observe_tick, &probe) != 0 || probe.calls != 1) return 12;
   context.paused = 2;
   if (ls_tick_context_is_valid(&context)) return 8;
   return 0;
