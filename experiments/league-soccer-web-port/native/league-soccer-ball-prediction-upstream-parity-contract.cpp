@@ -9,16 +9,16 @@ bool near(float a, float b, float epsilon = 3e-5f) {
 }
 
 bool sameVector(const blunted::Vector3& a, const blunted::Vector3& b) {
-  return near(a.elements[0], b.elements[0]) &&
-         near(a.elements[1], b.elements[1]) &&
-         near(a.elements[2], b.elements[2]);
+  return near(a.coords[0], b.coords[0]) &&
+         near(a.coords[1], b.coords[1]) &&
+         near(a.coords[2], b.coords[2]);
 }
 
 bool sameQuaternion(const blunted::Quaternion& a, const blunted::Quaternion& b) {
-  return near(a.elements[0], b.elements[0]) &&
-         near(a.elements[1], b.elements[1]) &&
-         near(a.elements[2], b.elements[2]) &&
-         near(a.elements[3], b.elements[3]);
+  return near(a.coords[0], b.coords[0]) &&
+         near(a.coords[1], b.coords[1]) &&
+         near(a.coords[2], b.coords[2]) &&
+         near(a.coords[3], b.coords[3]);
 }
 
 BallSimulationState makeState(float x, float y, float z,
