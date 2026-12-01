@@ -33,3 +33,47 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +          capture_context, found, *anims, currentAnim);
        if (found)
          break;
+
+diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
+--- a/src/menu/ingame/gameover.cpp
++++ b/src/menu/ingame/gameover.cpp
+@@
+ #include "gameover.hpp"
+ 
+ #include <algorithm>
+ #include <cmath>
++#include <cstdio>
+ #include <cstdlib>
+ #include <ctime>
+ #include <map>
+@@
+ #include "../../league/leaguecode.hpp"
+ #include "../../onthepitch/match.hpp"
++#include "../../onthepitch/player/humanoid/league-soccer-animation-selection-snapshot.hpp"
+ #include "../career/career_database.hpp"
+@@
+   if (!autoQuitTriggered && MenuSmokeFullMatchEnabled() &&
+       EnvironmentManager::GetInstance().GetTime_ms() >= pageCreatedTime_ms + quitDelay_ms) {
+     autoQuitTriggered = true;
++    const auto animationTotals =
++        league_soccer_animation_snapshot::get_runtime_totals();
++    const auto decisions = animationTotals.total_decisions;
++    const auto selected =
++        animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTED] +
++        animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_MOVEMENT_IDLE_FALLBACK];
++    printf("[animation-runtime-smoke] %s decisions=%llu selected=%llu prequery=%llu "
++           "no_candidate=%llu suitability=%llu failed=%llu requeue=%llu\\n",
++           decisions > 0u && selected > 0u ? "PASS" : "FAIL",
++           static_cast<unsigned long long>(decisions),
++           static_cast<unsigned long long>(selected),
++           static_cast<unsigned long long>(
++               animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED]),
++           static_cast<unsigned long long>(
++               animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE]),
++           static_cast<unsigned long long>(
++               animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED]),
++           static_cast<unsigned long long>(
++               animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED]),
++           static_cast<unsigned long long>(
++               animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED]));
+     // A career fixture: record it as Continue would, then report what the
