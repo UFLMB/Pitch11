@@ -110,6 +110,34 @@ replace_once(
 )
 
 replace_once(
+    """  } else if (command.desiredFunctionType == e_FunctionType_BallControl) {
+    if (NeedTouch(*dataSet.begin(), command)) {
+      float hasteFactor = GetHasteFactor(false);
+      selectedAnimID = GetBestCheatableAnimID(
+          dataSet, command.useDesiredMovement, command.desiredDirection,
+          command.desiredVelocityFloat, command.useDesiredLookAt, desiredBodyDirectionRel,
+          positions_tmp, touchFrame_tmp, radiusOffset_tmp, touchPos_tmp, fullActionSmuggle_tmp,
+          actionSmuggle_tmp, rotationSmuggle_tmp, hasteFactor, localInterruptAnim,
+          preferPassAndShot);
+    }
+  } else if (command.desiredFunctionType == e_FunctionType_Trap ||""",
+    """  } else if (command.desiredFunctionType == e_FunctionType_BallControl) {
+    if (NeedTouch(*dataSet.begin(), command)) {
+      float hasteFactor = GetHasteFactor(false);
+      selectedAnimID = GetBestCheatableAnimID(
+          dataSet, command.useDesiredMovement, command.desiredDirection,
+          command.desiredVelocityFloat, command.useDesiredLookAt, desiredBodyDirectionRel,
+          positions_tmp, touchFrame_tmp, radiusOffset_tmp, touchPos_tmp, fullActionSmuggle_tmp,
+          actionSmuggle_tmp, rotationSmuggle_tmp, hasteFactor, localInterruptAnim,
+          preferPassAndShot);
+    } else {
+      needTouchRejected = true;
+    }
+  } else if (command.desiredFunctionType == e_FunctionType_Trap ||""",
+    "NeedTouch selection gate rejection",
+)
+
+replace_once(
     """      printf("no movement animations left (humanoid)\\n");""",
     """      printf("no movement animations left (humanoid)\\n");
       if (league_soccer_animation_snapshot::active_context)
