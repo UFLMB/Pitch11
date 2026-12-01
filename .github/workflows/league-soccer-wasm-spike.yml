@@ -46,6 +46,9 @@ jobs:
           python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-kickoff-command-diagnostics.py \
             upstream/src/onthepitch/player/controller/humancontroller.cpp \
             upstream/src/onthepitch/player/humanoid/humanoid.cpp
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-match-process-explicit-time.py \
+            upstream/src/onthepitch/match.cpp \
+            upstream/src/onthepitch/match.hpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot.h upstream/src/onthepitch/player/humanoid/
@@ -57,6 +60,8 @@ jobs:
           grep -F "capture_need_touch_rejection(" upstream/src/onthepitch/player/humanoid/humanoid.cpp
           grep -F "GetAnimPositionCache(currentAnim->anim)" upstream/src/onthepitch/player/humanoid/humanoid.cpp
           grep -F "[match-runtime-smoke]" upstream/src/onthepitch/match.cpp
+          grep -F "void Match::ProcessAtSimulationTime(unsigned long simulationTime_ms)" upstream/src/onthepitch/match.cpp
+          grep -F "void ProcessAtSimulationTime(unsigned long simulationTime_ms);" upstream/src/onthepitch/match.hpp
 
       - name: Compile and run native controller snapshot ABI contract
         run: |
