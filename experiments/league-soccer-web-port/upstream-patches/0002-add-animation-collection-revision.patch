@@ -14,7 +14,7 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/
    void Load(std::filesystem::path directory);
  
    const std::vector<Animation*>& GetAnimations() const;
-+  uint64_t GetRevision() const { return revision; }
++  std::uint64_t GetRevision() const { return revision; }
  
    void CrudeSelection(DataSet& dataSet, const CrudeSelectionQuery& query);
  
@@ -22,7 +22,7 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/
    std::shared_ptr<Scene3D> scene3D;
  
    std::vector<Animation*> animations;
-+  uint64_t revision;
++  std::uint64_t revision;
    std::vector<Quadrant> quadrants;
  
    std::string defString[e_DefString_Size];
@@ -40,7 +40,7 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.cpp b/src/onthepitch/
  #include "utils/objectloader.hpp"
  
 +namespace {
-+std::atomic<uint64_t> nextAnimCollectionRevision{1};
++std::atomic<std::uint64_t> nextAnimCollectionRevision{1};
 +}
 +
  void FillNodeMap(boost::intrusive_ptr<Node> targetNode,
