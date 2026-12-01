@@ -242,3 +242,42 @@ GitHub Actions run [46596487137](https://github.com/UFLMB/Pitch11/actions/runs/4
 - isolated browser physics demo packaging.
 
 This establishes that the instrumented native library and the existing physics/browser contracts build and pass in CI. It does **not** establish full animation-decision parity or browser animation playback. Remaining work includes exercising each outcome against deterministic runtime fixtures, verifying observer buffer access under the actual simulation/render threading model, measuring capture overhead, and checking that captured candidate/query/selected fields match the native decision path. The observer currently uses a shared fixed-size record buffer and counters; concurrent publication/read access must not be assumed safe without an explicit threading guarantee or synchronization.
+
+
+## Animation-selection observer schema v4 checkpoint — 2026-12-01
+
+Schema v4 corrects the position-sample semantics. The observer reads
+`currentAnim->positions`, which is assigned from the selected action's
+`positions_tmp` after upstream `CalculatePhysicsVector()` / action-specific
+generation. These are the generated per-animation position samples used by
+the active animation state, not the raw source animation database cache.
+Accordingly, the ABI field is `generated_position_sample_count`. This avoids
+misrepresenting generated root samples as raw cached source data.
+
+The successful-selection record now copies the actual
+`currentAnim->functionType` and `currentAnim->frameNum` rather than assuming
+the requested command type and frame zero. This preserves the value at the
+actual selected-state boundary.
+
+The fixed per-tick observer buffer is now protected by a mutex for publication
+and reads. The unsafe raw-pointer getter has been replaced by
+`league_soccer_copy_animation_selection_snapshots(destination, capacity)`,
+which copies a consistent bounded prefix while holding the same lock.
+Publication remains bounded and non-allocating; mutex contention/latency still
+needs measurement under realistic match load.
+
+GitHub Actions run [46597109248](https://github.com/UFLMB/Pitch11/actions/runs/46597109248)
+completed successfully on commit
+`d392964e577ce2b82885d840e078fd0c9224a69f`. It passed the schema v4 ABI
+contract, exact-source Humanoid observer patching, native patched
+League-Soccer library compilation, WASM build/smoke test, native-vs-JavaScript
+controller/travel-time parity checks, and browser bridge/fixed-step/frame
+contracts.
+
+This remains an observer/build milestone, not completion of the full
+animation milestone. The remaining work is deterministic runtime fixture
+coverage for every recorded outcome, end-to-end verification that the
+captured query/candidate/selected data match the live native decision,
+measurement of mutex/capture overhead, and frame-progression/root-motion
+parity tests. Browser animation playback and Pitch11 animation migration
+remain deferred.
