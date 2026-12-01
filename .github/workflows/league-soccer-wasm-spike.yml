@@ -290,7 +290,8 @@ jobs:
             -sEXPORT_NAME=createLeagueSoccerMatchClock \
             -sENVIRONMENT=node,web \
             -sALLOW_MEMORY_GROWTH=1 \
-            -sEXPORTED_FUNCTIONS=_league_soccer_match_clock_create,_league_soccer_match_clock_destroy,_league_soccer_match_clock_set_rules,_league_soccer_match_clock_phase,_league_soccer_match_clock_period_ms,_league_soccer_match_clock_total_ms,_league_soccer_match_clock_goal,_league_soccer_match_clock_penalty_goal,_league_soccer_match_clock_goals,_league_soccer_match_clock_penalty_goals,_league_soccer_match_clock_set_stoppage,_league_soccer_match_clock_start,_league_soccer_match_clock_start_second_half,_league_soccer_match_clock_start_extra_time,_league_soccer_match_clock_start_second_extra_time,_league_soccer_match_clock_start_penalties,_league_soccer_match_clock_conclude_penalties,_league_soccer_match_clock_tick,_league_soccer_match_clock_stoppage_minutes \
+            -sEXPORTED_FUNCTIONS=_league_soccer_match_clock_create,_league_soccer_match_clock_destroy,_league_soccer_match_clock_set_rules,_league_soccer_match_clock_phase,_league_soccer_match_clock_period_ms,_league_soccer_match_clock_total_ms,_league_soccer_match_clock_goal,_league_soccer_match_clock_penalty_goal,_league_soccer_match_clock_goals,_league_soccer_match_clock_penalty_goals,_league_soccer_match_clock_set_stoppage,_league_soccer_match_clock_start,_league_soccer_match_clock_start_second_half,_league_soccer_match_clock_start_extra_time,_league_soccer_match_clock_start_second_extra_time,_league_soccer_match_clock_start_penalties,_league_soccer_match_clock_conclude_penalties,_league_soccer_match_clock_tick,_league_soccer_match_clock_stoppage_minutes \ \
+            -sEXPORTED_RUNTIME_METHODS=cwrap
             -o build-wasm/league-soccer-matchclock.js
 
       - name: Smoke-test upstream MatchClock through WebAssembly C ABI
