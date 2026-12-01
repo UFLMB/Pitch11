@@ -18,7 +18,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
  #include "humanoid_utils.hpp"
 +#include "league-soccer-animation-selection-snapshot.hpp"
  #include "managers/resourcemanagerpool.hpp"
-@@ -273,7 +274,13 @@
+@@ -276,3 +277,9 @@
 -      found = SelectAnim(command, interruptAnim, preferPassAndShot);
 +      league_soccer_animation_snapshot::CaptureContext capture_context;
 +      league_soccer_animation_snapshot::begin_context(
@@ -33,7 +33,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +          capture_context, found, *anims, currentAnim);
        if (found)
          break;
-@@ -1675,12 +1682,15 @@
+@@ -1675,12 +1682,18 @@
        dataSet.push_back(
            GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                       // weird bumps when there's for example a need for a sprint
@@ -47,7 +47,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +            league_soccer_animation_snapshot::active_context, query);
 +        return false;
 +      }
-@@ -1902,8 +1912,10 @@
+@@ -1902,8 +1915,10 @@
          if (!allowAnim) {
            if (player->GetDebug())
              printf(
@@ -58,11 +58,11 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +              league_soccer_animation_snapshot::active_context, query, dataSet);
            return false;
          }
-@@ -2033,6 +2045,7 @@
+@@ -2033,6 +2048,7 @@
    int selectedAnimID = -1;
 +  int rejectedAnimID = -1;
    std::vector<Vector3> positions_tmp;
-@@ -2042,10 +2055,12 @@
+@@ -2042,10 +2058,12 @@
    if (dataSet.size() == 0 && command.desiredFunctionType == e_FunctionType_Movement) {
      if (Verbose())
        printf("no movement animations left (humanoid)\n");
@@ -71,12 +71,12 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
      dataSet.push_back(
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
-@@ -2147,6 +2162,7 @@
+@@ -2147,6 +2165,7 @@
                       < 0.06f * pi))) {
 +      rejectedAnimID = selectedAnimID;
        selectedAnimID = -1;
        if (player->GetDebug() && !IsReleaseVersion())
-@@ -2242,10 +2258,17 @@
+@@ -2242,10 +2261,17 @@
      */
  
 +    league_soccer_animation_snapshot::capture_selected(
