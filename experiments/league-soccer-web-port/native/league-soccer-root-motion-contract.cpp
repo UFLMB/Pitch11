@@ -17,11 +17,16 @@ int main() {
   assert(near(out.position.y, 20.0f));
   assert(near(out.actual_movement_mps.x, 10.0f));
   assert(near(out.actual_movement_mps.y, 0.0f));
+  assert(near(out.physics_movement_mps.x, 10.0f));
+  assert(near(out.physics_movement_mps.y, 0.0f));
 
   in.start_angle_radians = 1.57079632679f;
   in.rotate_root_by_start_angle = 1;
   in.previous_position = {10.0f, 20.0f};
   in.action_smuggle_offset = {0.01f, 0.02f};
+  in.action_smuggle_movement = {1.0f, 2.0f};
+  in.movement_smuggle_movement = {0.5f, 0.5f};
+  in.position_offset_movement = {2.0f, 4.0f};
   in.action_smuggle_sustain_offset = {0.01f, 0.0f};
   in.movement_smuggle_offset = {0.0f, 0.01f};
   assert(ls_calculate_root_motion(&in, &out) == 0);
@@ -29,6 +34,8 @@ int main() {
   assert(near(out.position.y, 20.13f));
   assert(near(out.actual_movement_mps.x, 2.0f));
   assert(near(out.actual_movement_mps.y, 13.0f));
+  assert(near(out.physics_movement_mps.x, -0.5f));
+  assert(near(out.physics_movement_mps.y, 8.5f));
 
   in.rotate_root_by_start_angle = 2;
   assert(ls_calculate_root_motion(&in, &out) == -1);
