@@ -94,6 +94,8 @@ int main() {
 
   /* The capture can explicitly mark candidate truncation without reordering. */
   invalid = s; invalid.candidates_truncated = 1;
+  invalid.candidate_count = LS_ANIMATION_SELECTION_MAX_CANDIDATES;
+  invalid.selected_animation_id = 999; /* valid selected ID may be beyond the captured prefix */
   assert(ls_animation_selection_snapshot_validate(&invalid) == 0);
 
   /* Failed selection has no selected command/animation sentinel. */
