@@ -176,7 +176,7 @@ static inline int32_t ls_animation_selection_snapshot_validate(
     uint32_t found = 0u;
     for (uint32_t i = 0; i < s->candidate_count; ++i)
       if (s->candidate_ids[i] == s->selected_animation_id) found = 1u;
-    if (!found && s->candidate_count != 0u) return -1;
+    if (!found && s->candidate_count != 0u && !s->candidates_truncated) return -1;
   } else if (s->selected_animation_id != LS_ANIMATION_SELECTION_NONE) {
     return -1;
   }
