@@ -1,0 +1,10 @@
+diff --git a/src/utils/animation.hpp b/src/utils/animation.hpp
+--- a/src/utils/animation.hpp
++++ b/src/utils/animation.hpp
+@@ -107,5 +107,6 @@
+   void Load(const std::string& filename);
+   void Save(const std::string& filename);
+   void Mirror();
+   std::string GetName() const;
++  const std::string& GetNameRef() const { return name; }
+   void SetName(const std::string& name) { this->name = name; }
