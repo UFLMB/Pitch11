@@ -107,3 +107,16 @@ test("decodes consecutive per-controller records from a non-zero WASM heap offse
  assert.equal(frames[0].movementCommand.commandDirection[1],1);
  assert.equal(frames[1].movementCommand.commandDirection[1],1);
 });
+
+test("rejects controller batches that mix ticks or duplicate a controller",()=>{
+ const record=fixture();
+ const bytes=new Uint8Array(2*record.byteLength);
+ bytes.set(record,0);
+ bytes.set(record,record.byteLength);
+ const second=record.byteLength;
+ const mixedTick=bytes.slice();
+ new DataView(mixedTick.buffer).setUint32(second+12,18,true);
+ new DataView(mixedTick.buffer).setUint32(second+8,18,true);
+ assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes:mixedTick,count:2}),/mixes simulation ticks/);
+ assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes,count:2}),/duplicate controller/);
+});
