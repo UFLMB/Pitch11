@@ -193,7 +193,7 @@ static_assert(sizeof(LSAnimationSelectionProperty) == 136, "Animation property A
 static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
               "Animation snapshot command offset changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, query) ==
-                  48 + sizeof(LSAnimationSelectionCommand) * (LS_ANIMATION_SELECTION_MAX_COMMANDS + 1u),
+                  48 + 5u * sizeof(uint32_t) + sizeof(LSAnimationSelectionCommand) * (LS_ANIMATION_SELECTION_MAX_COMMANDS + 1u),
               "Animation snapshot query offset changed");
 #endif
 
