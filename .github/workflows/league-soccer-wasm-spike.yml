@@ -175,6 +175,17 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-ball-simulation-state-contract"
           "$RUNNER_TEMP/league-soccer-ball-simulation-state-contract"
 
+      - name: Compile and run extracted Ball::Process state transition contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iupstream/src \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-ball-process-step-contract.cpp \
+            upstream/build-native/libgf_ballphysicslib.a \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-ball-process-step-contract"
+          "$RUNNER_TEMP/league-soccer-ball-process-step-contract"
+
       - name: Compile and run extracted full ball prediction kernel contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
