@@ -77,7 +77,7 @@ int main() {
   if (!CalculateBallPrediction(state, invalidStep).frame.positions.empty()) return 11;
 
   BallPredictionOptions invalidHorizon;
-  invalidHorizon.predictionHorizonMs = 3050;
+  invalidHorizon.predictionHorizonMs = 3055;
   if (!CalculateBallPrediction(state, invalidHorizon).frame.positions.empty()) return 12;
 
   std::cout << "full ball prediction kernel geometry contract: PASS\n";
