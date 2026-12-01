@@ -14,10 +14,4 @@ inline const LSMentalImageSnapshot* Data() { return &Snapshot(); }
 
 }  // namespace league_soccer_mental_image_upstream
 
-extern "C" {
-inline const LSMentalImageSnapshot* league_soccer_get_mental_image_snapshot() {
-  return league_soccer_mental_image_upstream::Data();
-}
-}
-
 #endif
