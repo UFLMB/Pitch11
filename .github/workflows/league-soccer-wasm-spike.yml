@@ -39,11 +39,14 @@ jobs:
           python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-humanoid-animation-snapshot.py upstream/src/onthepitch/player/humanoid/humanoid.cpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
+          cp pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot.h upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-controller-snapshot.h upstream/src/onthepitch/player/controller/
           grep -F "league_soccer_web_snapshot::capture" upstream/src/onthepitch/player/controller/playercontroller.cpp
           grep -F "uint64_t GetRevision() const" upstream/src/onthepitch/player/humanoid/animcollection.hpp
           grep -F "GetNameRef() const" upstream/src/utils/animation.hpp
           grep -F "capture_selected(" upstream/src/onthepitch/player/humanoid/humanoid.cpp
+          grep -F "capture_need_touch_rejection(" upstream/src/onthepitch/player/humanoid/humanoid.cpp
+          grep -F "GetAnimPositionCache(currentAnim->anim)" upstream/src/onthepitch/player/humanoid/humanoid.cpp
 
       - name: Compile and run native controller snapshot ABI contract
         run: |
@@ -111,9 +114,9 @@ jobs:
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
-      - name: Compile patched native League-Soccer controller and game library
+      - name: Compile patched native League-Soccer gameplay and league libraries
         working-directory: upstream
-        run: cmake --build build-native --target leaguelib --parallel 2
+        run: cmake --build build-native --target gamelib leaguelib --parallel 2
 
       - name: Compile and run animation snapshot buffer concurrency contract
         run: |
