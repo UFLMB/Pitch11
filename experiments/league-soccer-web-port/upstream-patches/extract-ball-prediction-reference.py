@@ -139,6 +139,7 @@ inline BallPredictionResult CalculateUpstreamBallPredictionReference(
     const BallPredictionOptions& options = BallPredictionOptions()) {
   using namespace blunted;
   const auto& g = options.geometry;
+  const float grassHeight = state.physics.grassHeight;
   BallPredictionResult result;
   result.frame.positions.resize(options.predictionHorizonMs / 10);
   Vector3 positionBuffer = state.position;
