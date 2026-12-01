@@ -202,7 +202,7 @@ static inline int32_t ls_animation_selection_snapshot_validate(
     const LSAnimationSelectionSnapshot* s) {
   if (!s || s->schema_version != LS_ANIMATION_SELECTION_SCHEMA_VERSION ||
       s->valid != 1u || s->outcome < LS_ANIM_SELECTION_OUTCOME_SELECTED ||
-      s->outcome > LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED)
+      s->outcome > LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED)
     return -1;
 
   if (s->command_count > LS_ANIMATION_SELECTION_MAX_COMMANDS ||
