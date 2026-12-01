@@ -266,7 +266,7 @@ specific outcome instrumentation.
 - The initial v1 ABI and validator were a transport skeleton. The schema has since advanced to v3 with complete bounded `PlayerCommand`/touch/query/property records, stable target-player IDs, collection revision, ordered candidate IDs, selected/rejected identifiers, and bounded animation samples.
 - The active-player dispatch audit confirmed that match players use `Humanoid::Process()` and its derived `Humanoid::SelectAnim()`, not the `HumanoidBase` selector path.
 - The runtime observer now captures the exact queue index and selected/no-candidate/suitability/generic-failure outcomes. It is installed only in the experiment build and does not replace or reorder the upstream selector.
-- Remaining parity gaps: pre-query ball-distance/ball-motion/requeue guards and same-quadrant requeue rejection are not yet separately classified. Browser animation playback/migration is not implemented.
+- Remaining parity gaps: pre-query ball-distance/ball-motion/requeue guards are recorded as `PRE_QUERY_REJECTED/UNCLASSIFIED` rather than with their exact reason, and same-quadrant requeue rejection remains a generic selection failure. Browser animation playback/migration is not implemented.
 
 
 ## Animation-selection snapshot schema v2 (2026-12-01)
@@ -302,7 +302,7 @@ Verified in pinned `humanoid.hpp` and `humanoid.cpp`:
 - That loop calls the protected virtual override `Humanoid::SelectAnim()` directly.
 - `Humanoid::SelectAnim()` contains additional ball-distance/ball-motion guards, requeue guards, query construction, player-specific filtering/ranking, function-specific candidate selection, physics-vector generation, and final animation assignment. It does not delegate to `HumanoidBase::SelectAnim()`.
 
-Consequently, the runtime animation-decision snapshot is attached to the queue at `Humanoid::Process()` and the real decision path in `Humanoid::SelectAnim()`. A hook only in the base selector would miss actual player decisions. The observer now exists, but early pre-query rejection is still reported as generic failure rather than a precise ball-distance/ball-motion/requeue stage. It must not be confused with an empty candidate set.
+Consequently, the runtime animation-decision snapshot is attached to the queue at `Humanoid::Process()` and the real decision path in `Humanoid::SelectAnim()`. A hook only in the base selector would miss actual player decisions. The observer now exists. Early pre-query rejection is recorded as `PRE_QUERY_REJECTED/UNCLASSIFIED`, not as an empty candidate set; exact ball-distance/ball-motion/requeue stages still need instrumentation.
 
 
 ## Animation-selection observer native build checkpoint (2026-12-01)
