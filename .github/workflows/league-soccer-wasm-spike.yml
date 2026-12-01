@@ -28,7 +28,7 @@ jobs:
           ref: 087414cde936c3e26ed0b8c244d9d85425ec5657
           path: upstream
 
-      - name: Apply native PlayerController snapshot hook to pinned upstream
+      - name: Apply native controller and Humanoid animation snapshot hooks to pinned upstream
         run: |
           git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
@@ -36,9 +36,7 @@ jobs:
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0002-add-animation-collection-revision.patch"
           git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0003-capture-humanoid-animation-selection.patch"
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0003-capture-humanoid-animation-selection.patch"
-          nl -ba upstream/src/onthepitch/player/humanoid/humanoid.cpp | sed -n '1687,1698p'
-          git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0004-capture-humanoid-selectanim-decisions.patch"
-          git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0004-capture-humanoid-selectanim-decisions.patch"
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-humanoid-animation-snapshot.py upstream/src/onthepitch/player/humanoid/humanoid.cpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-controller-snapshot.h upstream/src/onthepitch/player/controller/
