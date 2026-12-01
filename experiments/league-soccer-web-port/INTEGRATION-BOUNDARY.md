@@ -1,10 +1,17 @@
 # Browser-port integration boundary (working plan)
 
-Status: design checkpoint; not an implemented adapter.
+Status: integration boundary plus a tested native `IHIDevice` web-frame adapter. The adapter is not yet attached to a constructed `Match` or browser runtime.
 
 ## Authority rule
 
 League-Soccer / GameplayFootball owns match state and gameplay behavior. Pitch11 provides the browser host, compatible content, rendering/presentation and controls. Pitch11's existing live simulation must not be used as the authority for this port.
+
+## Current input adapter status
+
+- Implemented on the experiment branch: `LSWebFrameHIDevice` implements upstream `IHIDevice`; frame buttons/axes and previous button states are covered by native contract tests.
+- Implemented: tick-context validation/routing helper and callback bridge, currently a low-level contract only.
+- Not implemented: browser host creates/owns the device, passes it through `Match`'s controller vector, calls `Match::Process()` from a browser loop, or delivers the selected team/controller input end-to-end.
+- Important upstream behavior: `Match` receives `std::vector<IHIDevice*>`; `UpdateControllerSetup()` attaches each device to a `HumanGamer`; `HumanGamer`'s `HumanController` is reassigned to the selected player during player switching. Therefore live browser input should normally be routed to the human gamer/controller slot, not hard-bound to a player ID that changes during gameplay.
 
 ## Proposed runtime boundary
 
