@@ -19,7 +19,9 @@ const Module = await createLeagueSoccerPhysics();
 const bridge = createLeagueSoccerPhysicsBridge(Module);
 const cases = [
   { name: "ground", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0 } },
-  { name: "air_drag", ball: { x: 0, y: 0, z: 10, vx: 10, vy: 0, vz: 0 }, config: { gravity: 0, friction: 0, linearFriction: 0 } },
+  // setConfig applies overrides to the existing config; restore upstream drag
+  // explicitly because the preceding ground-roll case disabled it.
+  { name: "air_drag", ball: { x: 0, y: 0, z: 10, vx: 10, vy: 0, vz: 0 }, config: { drag: 0.017, gravity: 0, friction: 0, linearFriction: 0 } },
   { name: "wind", ball: { x: 0, y: 0, z: 10, vx: 0, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0, windX: 2, windY: -1, windZ: 0 } },
   { name: "dry", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0, wetness: 0 } },
   { name: "wet", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0, wetness: 1 } },
@@ -42,7 +44,7 @@ try {
         `${testCase.name}[${index}] native=${expected[index]} wasm=${value}`);
     });
   }
-  process.stdout.write("League-Soccer native-to-WASM ball-physics parity: PASS\n");
+  process.stdout.write("League-Soccer native-to-WASM ball-physics parity: PASS\\n");
 } finally {
   bridge.dispose();
 }
