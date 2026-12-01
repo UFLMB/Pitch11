@@ -73,7 +73,7 @@ Do not reorder these stages. In particular, woodwork modifies the same sample's 
 
 1. Compile the extracted kernel against the pinned upstream math and ball-physics libraries.
 2. Add golden trajectory fixtures covering ground roll, airborne drag, wind, wet/dry turf, bounce, spin, swerve, post, crossbar, and all three net surfaces.
-3. Compare every 10 ms position plus first-sample momentum, rotation, orientation, and net-contact flag against a reference implementation built from the pinned upstream source.
+3. Compare every 10 ms position plus first-sample momentum, rotation, orientation, and net-contact flag against a reference generated directly from the pinned upstream `Ball::CalculatePrediction()` source.
 4. Require native parity before compiling the same kernel to WASM.
 5. Keep the existing browser physics demo isolated; do not connect it to the live Pitch11 game until parity is established.
 
@@ -83,3 +83,10 @@ Do not reorder these stages. In particular, woodwork modifies the same sample's 
 - Added `native/league-soccer-ball-prediction-kernel-contract.cpp` covering the 300-position default horizon, finite rolling trajectory, first-sample net event behavior, and fixed 10 ms step validation.
 - Added the native kernel contract to the experiment CI workflow.
 - This is an extraction implementation and smoke contract, **not yet a proof of bit-for-bit or trajectory parity** with the upstream `Ball::CalculatePrediction()`. Native CI compilation is pending. Golden per-sample parity fixtures and the WASM adapter remain outstanding.
+
+
+## Full upstream reference parity harness (2026-12-01)
+
+- Added `upstream-patches/extract-ball-prediction-reference.py`. CI extracts the body of `Ball::CalculatePrediction()` from the pinned upstream checkout, strips only Match/presentation side effects, and binds the remaining algorithm to explicit state and goal/geometry inputs.
+- Added `native/league-soccer-ball-prediction-upstream-parity-contract.cpp`. It compares all 300 position samples, first-sample momentum/rotation/orientation, and woodwork/net event flags for 11 scenarios: ground roll, airborne drag, wind, wet turf, bounce, spin/swerve, post, crossbar, and side/rear/top net contact.
+- The workflow compiles and runs this generated reference contract immediately after the extracted-kernel contract. This is the first direct full-trajectory comparison against the pinned upstream function; it is not considered proven until the new CI step passes.
