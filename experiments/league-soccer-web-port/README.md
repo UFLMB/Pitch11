@@ -222,3 +222,8 @@ The packed ABI now appends a 136-byte movement-command record. The JS decoder ex
 ## WASM physics substep inside a match frame
 
 `wasm/league-soccer-wasm-frame-step.mjs` now connects the versioned renderer-facing `match-frame-contract.mjs` snapshot to the upstream WASM ball-physics bridge. It validates the frame schema before passing ball state to WASM, then applies the upstream momentum-to-position integration and returns a newly validated immutable frame. Match tick, match clock, phase, score, and player snapshots are preserved exactly: this operation is a physics substep, not a fabricated `Match::Process()` tick or a full match simulation. The integration contract is tested in CI alongside the real WASM C ABI smoke test. The native headless match-core and live PlayerController snapshot producer remain separate, not yet integrated.
+
+
+## Fixed-step WASM physics driver
+
+`wasm/fixed-step-physics-driver.mjs` runs the upstream ball-physics substep at a fixed 10 ms interval independent of renderer cadence. It clamps a single render stall to 250 ms (at most 25 catch-up substeps), reports discarded wall time, and freezes without accumulating time while paused. CI compares the same 1-second motion at 30, 60, and 120 Hz and checks pause/stall behavior. This driver still does not advance `Match::Process`, player AI, score, or match clock; those must come from the authoritative native match-frame producer.
