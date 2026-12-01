@@ -31,5 +31,19 @@ int main() {
   assert(std::fabs(hid.GetDirection().coords[0] + 0.5f) < 0.0001f);
   input.valid = 0;
   assert(!hid.SetPlayerInput(input));
+
+  LSTickContext context{};
+  context.schema_version = LS_TICK_CONTEXT_SCHEMA_VERSION;
+  context.valid = 1u;
+  context.delta_ms = LS_TICK_CONTEXT_FIXED_DELTA_MS;
+  context.input_count = 1u;
+  context.inputs[0] = {0, 7, 1u << e_ButtonFunction_LongPass, 1u, 0.1f, 0.8f};
+  assert(hid.ApplyPlayerFrame(context, 0, 7));
+  assert(hid.GetButton(e_ButtonFunction_LongPass));
+  assert(!hid.GetButton(e_ButtonFunction_Shot));
+  assert(!hid.ApplyPlayerFrame(context, 1, 7));
+  assert(!hid.GetButton(e_ButtonFunction_LongPass));
+  context.input_count = LS_TICK_CONTEXT_MAX_INPUTS + 1u;
+  assert(!hid.ApplyPlayerFrame(context, 0, 7));
   return 0;
 }
