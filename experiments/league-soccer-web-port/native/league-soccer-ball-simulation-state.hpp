@@ -24,6 +24,20 @@ struct BallSimulationState {
 
   BallPhysicsConfig physics;
   bool touchesNet = false;
+
+  // Match the values assigned by the pinned upstream Ball::Ball(Match*)
+  // constructor, not the different generic BallPhysicsConfig defaults.
+  BallSimulationState() {
+    physics.bounce = 0.62f;
+    physics.linearBounce = 0.06f;
+    physics.drag = 0.015f;
+    physics.friction = 0.04f;
+    physics.linearFriction = 1.38f;
+    physics.gravity = -9.81f;
+    physics.grassHeight = 0.025f;
+    physics.wind.Set(0.0f, 0.0f, 0.0f);
+    physics.wetness = 0.0f;
+  }
 };
 
 struct BallPredictionFrame {
