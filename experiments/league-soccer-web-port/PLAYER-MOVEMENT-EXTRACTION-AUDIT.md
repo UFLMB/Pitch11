@@ -286,3 +286,16 @@ Runtime capture is still not implemented. The current upstream patch only captur
 The isolated upstream patch `0002-add-animation-collection-revision.patch` adds a monotonic 64-bit `AnimCollection` revision. It advances at construction, after `Clear()`, and after `Load()`; `GetRevision()` is read-only. This gives future animation-selection snapshots a generation identity without exporting pointers or relying on collection indices alone.
 
 The patch applied and the patched native League-Soccer library compiled successfully in GitHub Actions run [46590080548](https://github.com/UFLMB/Pitch11/actions/runs/46590080548), which also passed the full configured workflow. This is metadata groundwork only; the runtime `SelectAnim()` observer is still pending.
+
+
+## Active Humanoid dispatch correction (pinned upstream audit)
+
+The earlier movement/animation notes described `HumanoidBase::Process()` and `HumanoidBase::SelectAnim()`, but actual match players instantiate `Humanoid`, which overrides both methods.
+
+Verified in pinned `humanoid.hpp` and `humanoid.cpp`:
+
+- `Humanoid::Process()` is the active player update and contains its own `PlayerCommandQueue` loop; it does not call `HumanoidBase::Process()`.
+- That loop calls the protected virtual override `Humanoid::SelectAnim()` directly.
+- `Humanoid::SelectAnim()` contains additional ball-distance/ball-motion guards, requeue guards, query construction, player-specific filtering/ranking, function-specific candidate selection, physics-vector generation, and final animation assignment. It does not delegate to `HumanoidBase::SelectAnim()`.
+
+Consequently, a runtime animation-decision snapshot must observe the queue at `Humanoid::Process()` and the real decision path in `Humanoid::SelectAnim()`. A hook only in the base selector would not capture actual player animation decisions. The derived selector can reject a command before it constructs a query, so pre-query rejection must be distinguished from an empty candidate set. No runtime animation-selection observer has been installed yet.
