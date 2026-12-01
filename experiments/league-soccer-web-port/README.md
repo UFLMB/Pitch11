@@ -57,6 +57,15 @@ A browser-side adapter now exists at `wasm/league-soccer-physics-bridge.mjs`. It
 Contract tests use a deterministic fake Emscripten module and are run in CI before the real C ABI smoke test. This validates the JavaScript/WASM boundary shape and memory lifecycle, but **does not yet load the module in a browser or connect it to a gameplay simulation**. The handwritten JavaScript physics adaptation and legacy Pitch11 game remain untouched and are not authoritative for the League-Soccer port.
 
 
+
+## Native controller snapshot → Three.js scene binding
+
+`league-soccer-native-render-frame.mjs` projects one decoded upstream controller snapshot into a renderer DTO. It retains the selected controller identity and its effective reaction delay so the caller cannot silently present a merged view assembled from different controllers' MentalImages.
+
+`league-soccer-native-three-scene-binding.mjs` applies that one view to existing Three.js player and ball objects keyed by `teamId:playerId`. It performs the coordinate conversion once at the renderer boundary (League-Soccer X/Y ground plane + Z-up → Three.js X/Z ground plane + Y-up), rejects stale ticks and malformed frames before mutating scene objects, and reports unbound players rather than fabricating meshes.
+
+This is a renderer binding contract with fake-object tests, **not yet a live browser match**. The current workflow builds and exports the upstream ball-physics WASM module only; it does not yet export the controller snapshot ABI or a headless 22-player Match core. The binding therefore awaits a real browser-callable upstream controller snapshot source and existing Pitch11 player/ball scene objects. No legacy Pitch11 simulation is made authoritative.
+
 ## Isolated browser ball demo
 
 `wasm/demo.html` is a minimal 2D browser presentation of a ball whose state is stepped through the upstream WASM physics bridge. To run it locally, build the module with the branch workflow, download the `league-soccer-upstream-physics-wasm-module` artifact, and place `league-soccer-physics.js` and `league-soccer-physics.wasm` beside `demo.html`. Serve this directory over HTTP (ES modules and WASM should not be opened from `file://`) and open `demo.html`.
