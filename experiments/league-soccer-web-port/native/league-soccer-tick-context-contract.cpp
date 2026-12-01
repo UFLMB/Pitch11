@@ -82,7 +82,8 @@ int main() {
   if (ls_tick_context_is_valid(&context)) return 6;
   context.input_count = 0;
   context.paused = 1;
-  if (!ls_tick_context_is_valid(&context)) return 7;\n  if (ls_native_tick_dispatch(&context, observe_tick, &probe) != 0 || probe.calls != 1) return 12;
+  if (!ls_tick_context_is_valid(&context)) return 7;
+  if (ls_native_tick_dispatch(&context, observe_tick, &probe) != 0 || probe.calls != 1) return 12;
   context.paused = 2;
   if (ls_tick_context_is_valid(&context)) return 8;
   return 0;
