@@ -171,7 +171,7 @@ The experiment now instruments the active derived path rather than the unused ba
 
 The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It also distinguishes initial no-candidate, movement-suitability rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
 
-Remaining coverage gaps are explicit: early ball-distance/ball-motion/requeue guards that return before query construction are not yet given precise rejection stages, and same-quadrant requeue rejection is currently reported through the generic selection-failed outcome. Do not claim full outcome parity until these paths are instrumented and tested.
+Remaining coverage gaps are explicit: early ball-distance/ball-motion/requeue guards are recorded as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage, but their exact reason is not yet distinguished. Same-quadrant requeue rejection is currently reported through the generic selection-failed outcome. Do not claim full outcome parity until these paths are precisely classified and tested.
 
 
 ## Schema v2 implementation update
@@ -225,4 +225,4 @@ The active selection path is therefore:
 
 The runtime observer is now installed at the `Humanoid::Process()` queue call site and inside the derived `Humanoid::SelectAnim()` decision path. It preserves queue order and the exact command index, and observes selected/no-candidate/suitability/generic-failure outcomes without changing selector behavior. The schema is v3.
 
-The derived selector still has early-return paths before query construction. These are currently visible only as generic selection failures through the per-call fallback; they are not yet classified as ball-distance, ball-motion, or requeue-guard rejections. Same-quadrant requeue rejection is also not yet separately captured. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
+The derived selector still has early-return paths before query construction. These are currently captured as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage through the per-call fallback; they are not yet classified as ball-distance, ball-motion, or requeue-guard rejections. Same-quadrant requeue rejection is also not yet separately captured. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
