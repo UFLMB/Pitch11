@@ -1,0 +1,37 @@
+#include "league-soccer-root-motion.h"
+
+#include <cassert>
+#include <cmath>
+
+static bool near(float a, float b) { return std::fabs(a - b) < 0.0001f; }
+
+int main() {
+  LSRootMotionInput in{};
+  LSRootMotionOutput out{};
+
+  in.start_position = {10.0f, 20.0f};
+  in.previous_position = {10.0f, 20.0f};
+  in.animation_root_position = {0.1f, 0.0f};
+  assert(ls_calculate_root_motion(&in, &out) == 0);
+  assert(near(out.position.x, 10.1f));
+  assert(near(out.position.y, 20.0f));
+  assert(near(out.actual_movement_mps.x, 10.0f));
+  assert(near(out.actual_movement_mps.y, 0.0f));
+
+  in.start_angle_radians = 1.57079632679f;
+  in.previous_position = {10.0f, 20.0f};
+  in.action_smuggle_offset = {0.01f, 0.02f};
+  in.action_smuggle_sustain_offset = {0.01f, 0.0f};
+  in.movement_smuggle_offset = {0.0f, 0.01f};
+  assert(ls_calculate_root_motion(&in, &out) == 0);
+  assert(near(out.position.x, 10.02f));
+  assert(near(out.position.y, 20.12f));
+  assert(near(out.actual_movement_mps.x, 2.0f));
+  assert(near(out.actual_movement_mps.y, 12.0f));
+
+  in.animation_root_position.x = NAN;
+  assert(ls_calculate_root_motion(&in, &out) == -1);
+  assert(ls_calculate_root_motion(nullptr, &out) == -1);
+  assert(ls_calculate_root_motion(&in, nullptr) == -1);
+  return 0;
+}
