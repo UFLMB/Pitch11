@@ -28,3 +28,16 @@ test("rejects incomplete or malformed upstream render snapshots",()=>{
  assert.throws(()=>createLeagueSoccerNativeRenderFrame({...snapshot(),ballPredictions:[[0,0,0]]}),/two upstream/);
  assert.throws(()=>createLeagueSoccerNativeRenderFrame({...snapshot(),players:[{...snapshot().players[0],position:[0,NaN,0]}]}),/finite/);
 });
+
+test("preserves selected-controller identity and effective reaction timing",()=>{
+ const frame=createLeagueSoccerNativeRenderFrame(snapshot());
+ assert.deepEqual(frame.selectedController,{teamId:0,playerId:3});
+ assert.equal(frame.effectiveReactionTimeMs,40);
+ assert.equal(frame.matchTimeMs,80);
+});
+test("rejects duplicate players, missing selected controller, and invalid match time",()=>{
+ const base=snapshot();
+ assert.throws(()=>createLeagueSoccerNativeRenderFrame({...base,players:[...base.players,{...base.players[0]}]}),/duplicate player/);
+ assert.throws(()=>createLeagueSoccerNativeRenderFrame({...base,players:[]}),/selected controller is absent/);
+ assert.throws(()=>createLeagueSoccerNativeRenderFrame({...base,matchTimeMs:-1}),/matchTimeMs/);
+});
