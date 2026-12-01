@@ -41,14 +41,14 @@ int main() {
   LSBodyDirectionOutput bodyOut{};
   bodyIn.body_direction_world = {1.0f, 0.0f};
   bodyIn.movement_angle_radians = 0.0f;
-  bodyIn.velocity_class = 2;
+  bodyIn.velocity_class = 3;
   assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
   assert(near(bodyOut.relative_direction_nonquantized.x,
               std::sin(0.12f * 3.14159265358979323846f)));
   assert(near(bodyOut.relative_direction_nonquantized.y,
               -std::cos(0.12f * 3.14159265358979323846f)));
 
-  bodyIn.velocity_class = 1;
+  bodyIn.velocity_class = 2;
   assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
   assert(near(bodyOut.relative_angle_radians,
               0.495f * 3.14159265358979323846f));
@@ -77,7 +77,23 @@ int main() {
   assert(near(bodyOut.world_direction_quantized.x, 1.0f));
   assert(near(bodyOut.world_direction_quantized.y, 0.0f));
 
-  bodyIn.velocity_class = 3;
+  bodyIn.velocity_class = 1;
+  bodyIn.body_direction_world = {1.0f, 0.0f};
+  assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
+  assert(near(bodyOut.relative_angle_radians,
+              0.5f * 3.14159265358979323846f));
+
+  assert(ls_float_to_velocity_class(1.799f) == 0);
+  assert(ls_float_to_velocity_class(1.8f) == 1);
+  assert(ls_float_to_velocity_class(4.399f) == 1);
+  assert(ls_float_to_velocity_class(4.4f) == 2);
+  assert(ls_float_to_velocity_class(6.199f) == 2);
+  assert(ls_float_to_velocity_class(6.2f) == 3);
+  assert(ls_float_to_velocity_class(-1.0f) == 0);
+  assert(ls_float_to_velocity_class(std::numeric_limits<float>::quiet_NaN()) ==
+         UINT32_MAX);
+
+  bodyIn.velocity_class = 4;
   assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == -1);
   assert(ls_calculate_body_direction(nullptr, &bodyOut) == -1);
   assert(ls_calculate_body_direction(&bodyIn, nullptr) == -1);
