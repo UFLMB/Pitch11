@@ -87,3 +87,23 @@ test("rejects malformed, truncated and inconsistent native buffers",()=>{
  const nonFinite=fixture();new DataView(nonFinite.buffer).setFloat32(112+24,Number.NaN,true);
  assert.throws(()=>decodeLeagueSoccerNativeControllerSnapshots({bytes:nonFinite,count:1}),/non-finite/);
 });
+
+test("decodes consecutive per-controller records from a non-zero WASM heap offset",()=>{
+ const record=fixture();
+ const prefix=8;
+ const bytes=new Uint8Array(prefix+2*record.byteLength+4);
+ bytes.set(record,prefix);
+ bytes.set(record,prefix+record.byteLength);
+ const view=new DataView(bytes.buffer);
+ const second=prefix+record.byteLength;
+ view.setInt32(second+24,1,true);
+ view.setInt32(second+28,9,true);
+ // The second controller's own player identity must be present in its captured MentalImage.
+ view.setInt32(second+112,1,true);
+ view.setInt32(second+116,9,true);
+ const frames=decodeLeagueSoccerNativeControllerSnapshots({bytes,count:2,byteOffset:prefix});
+ assert.equal(frames.length,2);
+ assert.deepEqual(frames.map(frame=>[frame.teamId,frame.playerId]),[[0,4],[1,9]]);
+ assert.equal(frames[0].movementCommand.commandDirection[1],1);
+ assert.equal(frames[1].movementCommand.commandDirection[1],1);
+});
