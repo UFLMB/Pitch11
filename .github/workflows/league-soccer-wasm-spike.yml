@@ -167,6 +167,22 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
           "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
 
+      - name: Extract pinned upstream Ball::CalculatePrediction reference
+        run: |
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/extract-ball-prediction-reference.py \
+            upstream/src/onthepitch/ball.cpp \
+            "$RUNNER_TEMP/league-soccer-ball-prediction-upstream-reference.generated.hpp"
+          g++ -std=c++17 -O2 -ffp-contract=off -Wall -Wextra \
+            -Wno-unused-variable -Wno-unused-but-set-variable \
+            -I"$RUNNER_TEMP" \
+            -Iupstream/src \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-ball-prediction-upstream-parity-contract.cpp \
+            upstream/build-native/libgf_ballphysicslib.a \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-ball-prediction-upstream-parity-contract"
+          "$RUNNER_TEMP/league-soccer-ball-prediction-upstream-parity-contract"
+
       - name: Compile native ball-physics parity reference executable
         run: |
           g++ -std=c++17 -O2 -ffp-contract=off \
