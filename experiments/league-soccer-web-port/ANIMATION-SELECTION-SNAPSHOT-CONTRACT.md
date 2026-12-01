@@ -362,3 +362,10 @@ mutex-protected C ABI copy function. This gate is being verified in the
 follow-up Actions run [46599207258](https://github.com/UFLMB/Pitch11/actions/runs/46599207258);
 do not treat the Humanoid translation unit or buffer concurrency test as
 verified until that run completes successfully.
+
+
+## Observer publication-overhead benchmark
+
+A native microbenchmark now compares the cost of constructing the per-player capture context (including copying an eight-command queue) with the same operation plus publishing a pre-query rejection into the mutex-protected fixed buffer. It runs 2,000 simulated ticks with 22 player records per tick and verifies that the final tick stores all 22 records without drops. CI prints baseline, observed, and incremental nanoseconds per attempt.
+
+This is an isolated microbenchmark, not a live-match performance claim. It does not model renderer contention, real selector candidate ranking, successful-selection sample copying, or worst-case simultaneous readers. Use its result as an initial observer-cost baseline only; full performance acceptance still requires profiling an actual match workload.
