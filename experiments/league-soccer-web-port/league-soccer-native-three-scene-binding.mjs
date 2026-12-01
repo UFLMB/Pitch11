@@ -40,7 +40,7 @@ export function createLeagueSoccerThreeSceneBinding({playerObjects,ballObject}={
    }
    if(!Array.isArray(frame.players)||!frame.ball)throw new TypeError("render frame player and ball data are required");
    const seen=new Set();
-   let updatedPlayers=0,unboundPlayers=0;
+   const staged=[];
    for(const player of frame.players){
     if(!player||(player.teamId!==0&&player.teamId!==1)||!Number.isSafeInteger(player.playerId)||player.playerId<0){
      throw new TypeError("render frame contains an invalid player identity");
@@ -48,13 +48,17 @@ export function createLeagueSoccerThreeSceneBinding({playerObjects,ballObject}={
     const key=player.teamId+":"+player.playerId;
     if(seen.has(key))throw new RangeError("render frame contains a duplicate player");
     seen.add(key);
-    const object=playerObjects.get(key);
+    staged.push({key,position:toThreePosition(requireVector(player.position,"player position"))});
+   }
+   const ballPosition=toThreePosition(requireVector(frame.ball.position,"ball position"));
+   let updatedPlayers=0,unboundPlayers=0;
+   for(const item of staged){
+    const object=playerObjects.get(item.key);
     if(!object){unboundPlayers++;continue;}
-    object.position.set(...toThreePosition(requireVector(player.position,"player position")));
+    object.position.set(...item.position);
     updatedPlayers++;
    }
-   const ballPosition=requireVector(frame.ball.position,"ball position");
-   ballObject.position.set(...toThreePosition(ballPosition));
+   ballObject.position.set(...ballPosition);
    lastTick=frame.tick;
    lastController=frame.selectedController.teamId+":"+frame.selectedController.playerId;
    return Object.freeze({
