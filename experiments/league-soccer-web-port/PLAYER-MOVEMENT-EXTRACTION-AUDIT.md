@@ -71,3 +71,17 @@ The upstream implementation is now fully identified for this stage:
 - Both non-quantized and quantized relative/world vectors and angles are retained in the helper output.
 
 This does not require guessing the allowed-direction table. Velocity classification remains an explicit input because the upstream `FloatToEnumVelocity` implementation and its threshold constants have not yet been located in the pinned source files inspected so far. The sprint/walk angle clamps remain based on the verified constants in `CalculateSpatialState`.
+
+
+## Exact velocity classification
+
+Located the pinned upstream definition in `src/onthepitch/velocitystate.hpp`. The extracted classifier now uses the exact inclusive boundaries:
+
+- idle: below 1.8 m/s
+- dribble: 1.8 to below 4.4 m/s
+- walk: 4.4 to below 6.2 m/s
+- sprint: 6.2 m/s and above
+
+This corrects the earlier three-state abstraction: upstream has four velocity classes, and dribble is a moving state. The body-angle adaptation now treats dribble as moving but applies the special angular clamp only to walk and sprint, matching `CalculateSpatialState`.
+
+The contract test covers values immediately below and exactly at each threshold, plus NaN rejection. These changes are still awaiting a confirmed CI run.
