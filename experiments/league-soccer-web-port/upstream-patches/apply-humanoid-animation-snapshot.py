@@ -190,4 +190,4 @@ bool Humanoid::NeedTouch(int animID, const PlayerCommand& command) {""",
 )
 
 source_path.write_text(source, encoding="utf-8")
-print("Humanoid animation-selection capture hooks applied: 6 exact replacements")
+print("Humanoid animation-selection capture hooks applied: 7 exact replacements plus 14 pre-query guards")
