@@ -202,7 +202,7 @@ include_anchor = '#include "match.hpp"'
 if match_source.count(include_anchor) != 1:
     raise SystemExit("match.cpp include anchor did not match exactly once")
 match_source = match_source.replace(
-    include_anchor, include_anchor + "\\n" + match_include, 1
+    include_anchor, include_anchor + "\n" + match_include, 1
 )
 game_over_anchor = """void Match::GameOver() {
   gameOver = true;
