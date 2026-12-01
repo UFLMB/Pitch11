@@ -54,6 +54,11 @@ jobs:
             pitch11/experiments/league-soccer-web-port/native/league-soccer-mental-image-player-abi.h \
             pitch11/experiments/league-soccer-web-port/native/league-soccer-mental-image-player-capture.hpp \
             pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-mental-image-upstream-capture.hpp
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-mental-image-snapshot-capture.py \
+            upstream/src/onthepitch/AIsupport/mentalimage.cpp \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-mental-image-player-abi.h \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-mental-image-player-capture.hpp \
+            pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-mental-image-upstream-capture.hpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot.h upstream/src/onthepitch/player/humanoid/
@@ -68,7 +73,7 @@ jobs:
           grep -F "void Match::ProcessAtSimulationTime(unsigned long simulationTime_ms)" upstream/src/onthepitch/match.cpp
           grep -F "void ProcessAtSimulationTime(unsigned long simulationTime_ms);" upstream/src/onthepitch/match.hpp
           grep -F "league_soccer_mental_image::Capture(" upstream/src/onthepitch/AIsupport/mentalimage.cpp
-          grep -F "league_soccer_get_mental_image_snapshot" upstream/src/onthepitch/AIsupport/league-soccer-mental-image-upstream-capture.hpp
+          grep -F "league_soccer_get_mental_image_snapshot" upstream/src/onthepitch/AIsupport/mentalimage.cpp
 
       - name: Compile and run native controller snapshot ABI contract
         run: |
