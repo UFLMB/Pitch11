@@ -167,5 +167,39 @@ int main() {
   spatialIn.original_animation_position_count = 5;
   assert(ls_calculate_spatial_motion(&spatialIn, &spatialOut) == -1);
 
+
+  /* Full SpatialState: movement defaults to physicsMovement; direction follows
+     movement while moving and animation body facing while idle. */
+  LSSpatialStateInput fullStateIn{};
+  LSSpatialStateOutput fullStateOut{};
+  fullStateIn.motion.root_motion.start_position = {0.0f, 0.0f};
+  fullStateIn.motion.root_motion.previous_position = {0.0f, 0.0f};
+  fullStateIn.motion.root_motion.animation_root_position = {0.1f, 0.0f};
+  fullStateIn.motion.root_motion.rotate_root_by_start_angle = 0;
+  fullStateIn.motion.original_animation_positions = nullptr;
+  fullStateIn.motion.original_animation_position_count = 0;
+  fullStateIn.body_direction_world = {0.0f, -1.0f};
+  fullStateIn.rotation_smuggle_offset_radians = 0.1f;
+  assert(ls_calculate_spatial_state(&fullStateIn, &fullStateOut) == 0);
+  assert(near(fullStateOut.position.x, 0.1f));
+  assert(near(fullStateOut.movement.x, 10.0f));
+  assert(near(fullStateOut.float_velocity_mps, 10.0f));
+  assert(fullStateOut.velocity_class == 3);
+  assert(near(fullStateOut.direction.x, 1.0f));
+  assert(near(fullStateOut.direction.y, 0.0f));
+
+  fullStateIn.motion.root_motion.animation_root_position = {0.0f, 0.0f};
+  assert(ls_calculate_spatial_state(&fullStateIn, &fullStateOut) == 0);
+  assert(fullStateOut.velocity_class == 0);
+  assert(near(fullStateOut.float_velocity_mps, 0.0f));
+  assert(near(fullStateOut.movement.x, 0.0f));
+  assert(near(fullStateOut.direction.x, std::sin(0.1f)));
+  assert(near(fullStateOut.direction.y, -std::cos(0.1f)));
+
+  fullStateIn.rotation_smuggle_offset_radians = NAN;
+  assert(ls_calculate_spatial_state(&fullStateIn, &fullStateOut) == -1);
+  assert(ls_calculate_spatial_state(nullptr, &fullStateOut) == -1);
+  assert(ls_calculate_spatial_state(&fullStateIn, nullptr) == -1);
+
   return 0;
 }
