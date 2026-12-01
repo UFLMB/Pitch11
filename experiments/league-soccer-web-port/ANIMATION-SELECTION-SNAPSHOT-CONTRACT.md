@@ -120,3 +120,53 @@ Passing this gate only validates observation. It does not authorize replacing
 upstream animation selection, physics-vector generation, frame progression,
 or assets. Those remain upstream-owned until a separate, explicitly reviewed
 migration milestone.
+
+
+## Pinned-source field inventory: schema v1 is not runtime-complete
+
+The v1 header and its native contract test are implemented and CI-verified, but v1 is a transport skeleton, not a complete representation of the pinned upstream decision. A field-by-field comparison against commit `087414cde936c3e26ed0b8c244d9d85425ec5657` found these omissions:
+
+### PlayerCommand
+
+The upstream `PlayerCommand` in `src/gamedefines.hpp` contains more than the v1 command record currently exports:
+
+- `useDesiredMovement` (the v1 record currently has no corresponding presence bit);
+- `useDesiredLookAt` (the v1 record currently has no corresponding presence bit);
+- `useTouchInfo` and the complete `TouchInfo`: input direction/power, auto direction/power biases, desired direction/power, and target/forced-target player references;
+- `onlyDeflectAnimsThatPickupBall`;
+- `useTripType` and `useDesiredTripDirection` presence flags;
+- `useSpecialVar1` and `useSpecialVar2` presence flags;
+- all scalar/vector values must remain distinguishable from values that are inactive because their presence flag is false.
+
+The target player references are raw pointers upstream. A snapshot must never export those pointers; if needed, convert them to stable player IDs at capture time, with an explicit absent sentinel. This conversion must be verified against the actual player identity API before implementation.
+
+### CrudeSelectionQuery
+
+The complete upstream query in `src/onthepitch/player/humanoid/animcollection.hpp` includes the following switches and values. The v1 `filter_flags` is currently undocumented and does not encode this complete inventory:
+
+- function type: `byFunctionType`, `functionType`;
+- foot: `byFoot`, `foot`, `heedForcedFoot`, `strongFoot`;
+- side/look-at: `bySide`, `lookAtVecRel`, `allowLastDitchAnims`;
+- incoming velocity: `byIncomingVelocity`, `incomingVelocity`, `incomingVelocity_Strict`, `incomingVelocity_NoDribbleToIdle`, `incomingVelocity_NoDribbleToSprint`, `incomingVelocity_ForceLinearity`;
+- outgoing velocity: `byOutgoingVelocity`, `outgoingVelocity`;
+- pickup: `byPickupBall`, `pickupBall`;
+- incoming body direction: `byIncomingBodyDirection`, `incomingBodyDirection`, `incomingBodyDirection_Strict`, `incomingBodyDirection_ForceLinearity`;
+- incoming/outgoing ball direction: their respective enable flags and vectors;
+- trip type: `byTripType`, `tripType`;
+- `properties`, whose upstream representation is a `std::map<std::string, std::string>`.
+
+The current `SelectAnim()` path sets only a subset of these fields, but the schema should represent the full upstream query type rather than silently making the DTO specific to today's assignments. Property capture must be bounded and preserve exact key/value strings and deterministic map order; an overflow/truncation indicator is required.
+
+### Collection identity and candidate semantics
+
+`AnimCollection::CrudeSelection()` enumerates the current `animations` vector in ascending collection index and pushes matching indices into `DataSet`. In this pinned build `DataSet` is a `std::deque<int>` unless `dataSetSortable` is defined. The later `SelectAnim()` ranking stages reorder that candidate sequence using stable sorts. The snapshot candidate list must be copied only after those ranking stages if it is intended to represent the final ordered candidates.
+
+The collection currently exposes its animation vector but no durable revision identifier. A runtime adapter must supply a monotonic collection generation/revision at load/clear boundaries; a raw pointer or vector index alone is not a durable identity. The v1 nonzero revision field is a contract placeholder, not evidence that such a generation source exists today.
+
+### Runtime-hook status and safe next seam
+
+CI now proves that the v1 ABI contract compiles and its native validation tests pass. It does **not** prove that the animation-selection snapshot is captured from the running upstream game. The existing upstream patch instruments `PlayerController`, not `HumanoidBase::SelectAnim()`; the animation snapshot header is currently only compiled by its standalone contract test.
+
+The pinned `HumanoidBase::Process()` iterates the actual command queue and calls `SelectAnim()` in order, stopping at the first success. `SelectAnim()` owns the query, crude candidate set, ranking, `CalculatePhysicsVector()` result, requeue rejection, and successful `currentAnim` assignment. Capturing the final decision therefore requires a per-call context that preserves the actual queue index (including duplicate-valued commands) and a bounded observer at the actual selection decision points. Do not infer the command index from command contents, and do not add a second selector.
+
+Before adding that observer, schema v2 must encode the complete command/query inventory above, including bounded properties and touch metadata. The hook design must also prove it can capture failed/no-candidate/requeue-rejected outcomes without retaining pointers, allocating, mutating upstream state, or changing the virtual `SelectAnim()` contract. If that cannot be demonstrated with a small, isolated patch, keep the runtime hook deferred and document the limitation.
