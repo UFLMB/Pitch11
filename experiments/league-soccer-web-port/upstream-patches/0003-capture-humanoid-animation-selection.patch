@@ -1,0 +1,98 @@
+diff --git a/src/utils/animation.hpp b/src/utils/animation.hpp
+--- a/src/utils/animation.hpp
++++ b/src/utils/animation.hpp
+@@ -107,5 +107,6 @@
+   void Load(const std::string& filename);
+   void Save(const std::string& filename);
+   void Mirror();
+   std::string GetName() const;
++  const std::string& GetNameRef() const { return name; }
+   void SetName(const std::string& name) { this->name = name; }
+diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player/humanoid/humanoid.cpp
+--- a/src/onthepitch/player/humanoid/humanoid.cpp
++++ b/src/onthepitch/player/humanoid/humanoid.cpp
+@@ -18,6 +18,7 @@
+ #include "../../shotaim.hpp"
+ #include "../../team.hpp"
+ #include "../player.hpp"
+ #include "humanoid_utils.hpp"
++#include "league-soccer-animation-selection-snapshot.hpp"
+ #include "managers/resourcemanagerpool.hpp"
+@@ -273,7 +274,13 @@
+-      found = SelectAnim(command, interruptAnim, preferPassAndShot);
++      league_soccer_animation_snapshot::CaptureContext capture_context;
++      league_soccer_animation_snapshot::begin_context(
++          capture_context, static_cast<uint64_t>(match->GetIterations() + 1),
++          team->GetID(), CastPlayer()->GetID(), static_cast<int32_t>(interruptAnim),
++          commandQueue, i);
++      auto* previous_capture_context = league_soccer_animation_snapshot::active_context;
++      league_soccer_animation_snapshot::active_context = &capture_context;
++      found = SelectAnim(command, interruptAnim, preferPassAndShot);
++      league_soccer_animation_snapshot::active_context = previous_capture_context;
++      league_soccer_animation_snapshot::capture_fallback_after_return(
++          capture_context, found, *anims, currentAnim);
+       if (found)
+         break;
+@@ -1675,12 +1682,15 @@
+       dataSet.push_back(
+           GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
+                                      // weird bumps when there's for example a need for a sprint
+                                      // anim at an impossible body angle, after a trip of whatever)
++      if (league_soccer_animation_snapshot::active_context)
++        league_soccer_animation_snapshot::active_context->movement_idle_fallback = true;
+     } else
+-      return false;
++      {
++        league_soccer_animation_snapshot::capture_no_candidate(
++            league_soccer_animation_snapshot::active_context, query);
++        return false;
++      }
+@@ -1902,8 +1912,10 @@
+         if (!allowAnim) {
+           if (player->GetDebug())
+             printf(
+                 "nope, too wrong! (%s) (%f to %f)\n", bestWeGot->GetName().c_str(),
+                 FixAngle(bestWeGot->GetOutgoingDirection().GetAngle2D()),
+                 FixAngle(command.desiredDirection.GetRotated2D(-spatialState.angle).GetAngle2D()));
++          league_soccer_animation_snapshot::capture_suitability_rejection(
++              league_soccer_animation_snapshot::active_context, query, dataSet);
+           return false;
+         }
+@@ -2033,6 +2045,7 @@
+   int selectedAnimID = -1;
++  int rejectedAnimID = -1;
+   std::vector<Vector3> positions_tmp;
+@@ -2042,10 +2055,12 @@
+   if (dataSet.size() == 0 && command.desiredFunctionType == e_FunctionType_Movement) {
+     if (Verbose())
+       printf("no movement animations left (humanoid)\n");
++    if (league_soccer_animation_snapshot::active_context)
++      league_soccer_animation_snapshot::active_context->movement_idle_fallback = true;
+     dataSet.push_back(
+         GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
+                                    // weird bumps when there's for example a need for a sprint anim
+@@ -2147,6 +2162,7 @@
+                      < 0.06f * pi))) {
++      rejectedAnimID = selectedAnimID;
+       selectedAnimID = -1;
+       if (player->GetDebug() && !IsReleaseVersion())
+@@ -2242,10 +2258,17 @@
+     */
+ 
++    league_soccer_animation_snapshot::capture_selected(
++        league_soccer_animation_snapshot::active_context, query, dataSet, *anims,
++        *currentAnim->anim, currentAnim->id, static_cast<int32_t>(command.desiredFunctionType),
++        currentAnim->positions, currentAnim->incomingMovement, currentAnim->outgoingMovement,
++        currentAnim->rotationSmuggle.end);
+     return true;
+   }
+ 
++  if (rejectedAnimID != -1) {
++    league_soccer_animation_snapshot::capture_requeue_rejected(
++        league_soccer_animation_snapshot::active_context, query, dataSet, rejectedAnimID);
++  } else {
++    league_soccer_animation_snapshot::capture_selection_failed(
++        league_soccer_animation_snapshot::active_context, query, dataSet);
++  }
+   return false;
+ }
