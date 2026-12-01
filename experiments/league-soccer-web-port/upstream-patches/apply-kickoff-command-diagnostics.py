@@ -143,6 +143,13 @@ def main() -> None:
                 ? smokeSnapshot.selected_command.touch_target_player_id : -1,
             smokeSnapshot.selected_command_valid
                 ? smokeSnapshot.selected_command.touch_desired_power : 0.0f);
+        if (found &&
+            (command.desiredFunctionType == e_FunctionType_ShortPass ||
+             command.desiredFunctionType == e_FunctionType_LongPass ||
+             command.desiredFunctionType == e_FunctionType_HighPass)) {
+          std::printf("[kickoff-runtime-smoke] PASS: kickoff taker selected a pass animation\\n");
+          std::fflush(stdout);
+        }
       }
       if (found)
         break;""",
