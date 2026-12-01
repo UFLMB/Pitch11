@@ -270,3 +270,18 @@ The packed ABI now appends a 136-byte movement-command record. The JS decoder ex
 `native/league-soccer-headless-core.h` adds a deliberately small native state owner behind the explicit 10 ms tick context. It stores up to 22 player identities with planar position and velocity, consumes normalized movement axes at a fixed 5 m/s input speed, and advances position using the supplied fixed delta. Player identities are retained across ticks; a player with no input has velocity set to zero. Tick index and simulation time must be sequential and consistent.
 
 The native contract test exercises dispatch, two deterministic movement ticks, pause freeze, invalid tick ordering/time, and zero-input stopping. This is only the first scene-independent state slice: it does not yet include upstream acceleration, player attributes, ball state, collision services, AI, referee, goals, or the authoritative `Match::Process()`. It is not a playable match and does not replace the pinned upstream gameplay. CI compiles and runs this native test independently.
+
+
+## Kickoff pass-animation runtime gate — 2026-12-01
+
+The live full-match smoke now has an additional required marker:
+`[kickoff-runtime-smoke] PASS: kickoff taker selected a pass animation`.
+The kickoff diagnostics emit this marker only when the designated set-piece taker
+successfully selects a ShortPass, LongPass, or HighPass animation in the active
+Humanoid selector. The CI smoke runner requires the marker in addition to the
+full-match and general animation-runtime markers. This turns the kickoff fix
+from a source-level patch into an explicit live-runtime acceptance gate.
+
+The gate is pending until the next `league-soccer-wasm-spike` workflow run
+completes successfully. A failed/missing marker must be treated as a kickoff
+regression or an unexercised smoke scenario—not as proof that kickoff works.
