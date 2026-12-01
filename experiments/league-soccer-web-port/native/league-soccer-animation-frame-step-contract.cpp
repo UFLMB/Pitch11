@@ -14,6 +14,12 @@ int main() {
   assert(output.previous_frame == 3);
   assert(output.switch_requested == 1);
 
+  /* Exact equality is preserved: a counter already beyond the last-frame boundary does not switch. */
+  input = {9, 2, 10, 0, 0};
+  assert(ls_calculate_animation_frame_step(&input, &output) == 0);
+  assert(output.current_frame == 10);
+  assert(output.switch_requested == 0);
+
   /* An already pending interruption suppresses the automatic end switch. */
   input = {8, 2, 10, 1, 0};
   assert(ls_calculate_animation_frame_step(&input, &output) == 0);
