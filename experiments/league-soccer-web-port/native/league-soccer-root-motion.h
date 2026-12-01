@@ -21,6 +21,7 @@ typedef struct LSRootMotionInput {
   LSRootMotionVec2 action_smuggle_sustain_offset;
   LSRootMotionVec2 movement_smuggle_offset;
   float start_angle_radians;
+  uint32_t rotate_root_by_start_angle;
 } LSRootMotionInput;
 
 typedef struct LSRootMotionOutput {
@@ -51,10 +52,13 @@ static inline int32_t ls_calculate_root_motion(const LSRootMotionInput* in,
 
   const float c = std::cos(in->start_angle_radians);
   const float s = std::sin(in->start_angle_radians);
-  const float rx = in->animation_root_position.x * c -
-                   in->animation_root_position.y * s;
-  const float ry = in->animation_root_position.y * c +
-                   in->animation_root_position.x * s;
+  if (in->rotate_root_by_start_angle > 1) return -1;
+  const float rx = in->rotate_root_by_start_angle
+      ? in->animation_root_position.x * c - in->animation_root_position.y * s
+      : in->animation_root_position.x;
+  const float ry = in->rotate_root_by_start_angle
+      ? in->animation_root_position.y * c + in->animation_root_position.x * s
+      : in->animation_root_position.y;
 
   out->position.x = in->start_position.x + rx +
                     in->action_smuggle_offset.x +
