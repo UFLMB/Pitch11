@@ -22,6 +22,14 @@ extern "C" int32_t ls_tick_context_is_valid(const LSTickContext* c) {
   return 1;
 }
 
+extern "C" int32_t ls_native_tick_dispatch(const LSTickContext* context,
+                                                   LSNativeSimulationTick tick,
+                                                   void* user_data) {
+  if (!tick || !ls_tick_context_is_valid(context)) return -1;
+  if (context->paused) return 0;
+  return tick(context, user_data);
+}
+
 extern "C" int32_t ls_headless_core_tick(const LSTickContext* context,
                                            LSHeadlessCoreState* state) {
   if (!state || !ls_tick_context_is_valid(context) || context->paused) return -1;
