@@ -11,7 +11,7 @@ diff --git a/src/utils/animation.hpp b/src/utils/animation.hpp
 diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player/humanoid/humanoid.cpp
 --- a/src/onthepitch/player/humanoid/humanoid.cpp
 +++ b/src/onthepitch/player/humanoid/humanoid.cpp
-@@ -18,6 +18,7 @@
+@@ -18,5 +18,6 @@
  #include "../../shotaim.hpp"
  #include "../../team.hpp"
  #include "../player.hpp"
