@@ -227,3 +227,12 @@ The packed ABI now appends a 136-byte movement-command record. The JS decoder ex
 ## Fixed-step WASM physics driver
 
 `wasm/fixed-step-physics-driver.mjs` runs the upstream ball-physics substep at a fixed 10 ms interval independent of renderer cadence. It clamps a single render stall to 250 ms (at most 25 catch-up substeps), reports discarded wall time, and freezes without accumulating time while paused. CI compares the same 1-second motion at 30, 60, and 120 Hz and checks pause/stall behavior. This driver still does not advance `Match::Process`, player AI, score, or match clock; those must come from the authoritative native match-frame producer.
+
+
+## Explicit native tick-context and dispatch boundary
+
+`native/league-soccer-tick-context.h` defines a packed version-1 C ABI for one deterministic simulation tick: tick index, 10 ms fixed delta, simulation time, pause state, and up to 22 explicit player inputs. The input record contains team/player identifiers, button bits, validity, and normalized axes. Validation rejects malformed metadata, invalid axis values, and duplicate player identifiers.
+
+`native/league-soccer-native-tick-runner.h` exposes `ls_native_tick_dispatch`: it validates the context, skips the callback when paused, and otherwise dispatches the same immutable tick context to a native simulation callback. CI tests callback delivery, callback return propagation, invalid callback rejection, and pause freeze.
+
+**Scope:** this is a native execution boundary for the future extracted simulation core. It does not yet adapt upstream `Match::Process()`, read/write upstream Player objects, or make the full match headless.
