@@ -59,3 +59,15 @@ A separate helper now reproduces the non-quantized direction adaptation from the
 - the relative direction is transformed back into world space.
 
 The helper accepts an explicit velocity class (idle/walk/sprint); mapping the upstream velocity enum and speed thresholds is intentionally not guessed. The upstream `ForceIntoAllowedBodyDirectionVec` quantization is also not reproduced yet. Therefore these outputs are non-quantized intermediate values, not a complete replacement for `SpatialState`.
+
+
+## Allowed body-direction quantization
+
+The upstream implementation is now fully identified for this stage:
+
+- `ForceIntoAllowedBodyDirectionVec` selects the allowed direction with the greatest dot product against the source vector.
+- The upstream constructor's exact allowed local directions are forward, ±45°, and ±135° (in its signed angle convention).
+- The chosen local direction is rotated back by the player's movement angle to produce the quantized world-space body direction.
+- Both non-quantized and quantized relative/world vectors and angles are retained in the helper output.
+
+This does not require guessing the allowed-direction table. Velocity classification remains an explicit input because the upstream `FloatToEnumVelocity` implementation and its threshold constants have not yet been located in the pinned source files inspected so far. The sprint/walk angle clamps remain based on the verified constants in `CalculateSpatialState`.
