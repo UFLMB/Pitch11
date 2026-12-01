@@ -8,6 +8,7 @@
 #include <string>
 
 #include "hid/ihidevice.hpp"
+#include "league-soccer-tick-context.h"
 
 class LSWebFrameHIDevice final : public IHIDevice {
 public:
@@ -38,6 +39,11 @@ public:
     axisX_ = axisX;
     axisY_ = axisY;
     return true;
+  }
+
+  bool SetPlayerInput(const LSTickPlayerInput& input) {
+    if (input.valid != 1u || input.team_id < 0 || input.player_id < 0) return false;
+    return SetFrame(input.buttons, input.axis_x, input.axis_y);
   }
 
   bool GetButton(e_ButtonFunction function) override {
