@@ -51,19 +51,27 @@ for argument in arguments:
 
 base_library = directory / "libblunted2.a"
 math_library = directory / "libgf_mathlib.a"
-for library in (base_library, math_library):
-    if not library.is_file():
-        raise SystemExit(f"required upstream library not found: {library}")
+properties_source = directory.parent / "src" / "base" / "properties.cpp"
+for required in (base_library, math_library, properties_source):
+    if not required.is_file():
+        raise SystemExit(f"required upstream build input not found: {required}")
 
 compiled.extend([
     # compile_commands.json comes from a Release build and defines NDEBUG.
     # Contract tests rely on assert(), so explicitly re-enable assertions.
     "-UNDEBUG",
+    # The isolated fixture uses CrudeSelectionQuery's Properties member.
+    # Compile its small upstream implementation here; section GC discards
+    # unrelated file/configuration methods and their external dependencies.
+    "-ffunction-sections",
+    "-fdata-sections",
     "-I", str(observer_dir),
     "-pthread",
     str(test_source),
+    str(properties_source),
     str(base_library),
     str(math_library),
+    "-Wl,--gc-sections",
     "-o", str(output),
 ])
 subprocess.run(compiled, cwd=directory, check=True)
