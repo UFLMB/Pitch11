@@ -263,6 +263,79 @@ static inline int32_t ls_calculate_spatial_motion(
   return 0;
 }
 
+
+typedef struct LSSpatialStateInput {
+  LSSpatialMotionInput motion;
+  LSRootMotionVec2 body_direction_world;
+  float rotation_smuggle_offset_radians;
+} LSSpatialStateInput;
+
+typedef struct LSSpatialStateOutput {
+  LSRootMotionVec2 position;
+  LSRootMotionVec2 movement;
+  LSRootMotionVec2 direction;
+  float float_velocity_mps;
+  uint32_t velocity_class;
+  float angle_radians;
+  LSBodyDirectionOutput body_direction;
+} LSSpatialStateOutput;
+
+/*
+ * Source-derived continuation of HumanoidBase::CalculateSpatialState.
+ * Upstream currently selects physicsMovement as SpatialState::movement.
+ * The body direction supplied here must be built from the animation
+ * "body" keyframe as Vector3(0,-1,0) rotated by
+ * keyframe-Z + startAngle + rotationSmuggleOffset. The upstream quaternion
+ * vector temporary is not used by the source function.
+ *
+ * The current upstream preference is preferCorrectVeloOverCorrectAngle=true:
+ * sprint/walk angle limits therefore adjust facing, not velocity.
+ */
+static inline int32_t ls_calculate_spatial_state(
+    const LSSpatialStateInput* in, LSSpatialStateOutput* out) {
+  if (!in || !out || !std::isfinite(in->rotation_smuggle_offset_radians))
+    return -1;
+
+  LSSpatialMotionOutput motion{};
+  if (ls_calculate_spatial_motion(&in->motion, &motion) != 0) return -1;
+
+  const LSRootMotionVec2 movement = motion.root_motion.physics_movement_mps;
+  const float velocity = std::sqrt(movement.x * movement.x + movement.y * movement.y);
+  if (!std::isfinite(velocity)) return -1;
+  const uint32_t velocity_class = ls_float_to_velocity_class(velocity);
+  if (velocity_class > 3) return -1;
+
+  const float pi = 3.14159265358979323846f;
+  LSRootMotionVec2 body_world = in->body_direction_world;
+  if (!std::isfinite(body_world.x) || !std::isfinite(body_world.y)) return -1;
+  body_world = ls_rotate_vec2(body_world, in->rotation_smuggle_offset_radians);
+
+  LSRootMotionVec2 direction = body_world;
+  if (velocity_class != 0) {
+    direction = {movement.x / velocity, movement.y / velocity};
+  }
+  const float angle = std::atan2(direction.x, -direction.y);
+  if (!std::isfinite(angle)) return -1;
+
+  LSBodyDirectionInput body_in{};
+  body_in.body_direction_world = body_world;
+  body_in.movement_angle_radians = angle;
+  body_in.velocity_class = velocity_class;
+  LSBodyDirectionOutput body_out{};
+  if (ls_calculate_body_direction(&body_in, &body_out) != 0) return -1;
+
+  out->position = motion.root_motion.position;
+  out->movement = movement; /* upstream: PICK DEFAULT = physicsMovement */
+  out->direction = direction;
+  out->float_velocity_mps = velocity;
+  out->velocity_class = velocity_class;
+  out->angle_radians = std::fmod(angle + pi, 2.0f * pi);
+  if (out->angle_radians < 0.0f) out->angle_radians += 2.0f * pi;
+  out->angle_radians -= pi;
+  out->body_direction = body_out;
+  return 0;
+}
+
 #ifdef __cplusplus
 }
 #endif
