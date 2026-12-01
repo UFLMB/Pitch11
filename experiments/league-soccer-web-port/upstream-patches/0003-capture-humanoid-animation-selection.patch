@@ -37,7 +37,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
 --- a/src/menu/ingame/gameover.cpp
 +++ b/src/menu/ingame/gameover.cpp
-@@
+@@ -1,12 +1,14 @@
  #include "gameover.hpp"
  
  #include <algorithm>
@@ -46,12 +46,14 @@ diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
  #include <cstdlib>
  #include <ctime>
  #include <map>
-@@
+ 
+ #include "../../data/matchhistory.hpp"
+ #include "../../data/teamdata.hpp"
  #include "../../league/leaguecode.hpp"
  #include "../../onthepitch/match.hpp"
 +#include "../../onthepitch/player/humanoid/league-soccer-animation-selection-snapshot.hpp"
  #include "../career/career_database.hpp"
-@@
+@@ -317,5 +319,23 @@
    if (!autoQuitTriggered && MenuSmokeFullMatchEnabled() &&
        EnvironmentManager::GetInstance().GetTime_ms() >= pageCreatedTime_ms + quitDelay_ms) {
      autoQuitTriggered = true;
