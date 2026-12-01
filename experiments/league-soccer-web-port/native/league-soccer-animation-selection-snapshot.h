@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 4u
+#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 5u
 #define LS_ANIMATION_SELECTION_MAX_COMMANDS 16u
 #define LS_ANIMATION_SELECTION_MAX_CANDIDATES 128u
 #define LS_ANIMATION_SELECTION_MAX_SAMPLES 8u
@@ -171,8 +171,11 @@ typedef struct LSAnimationSelectionSnapshot {
   char animation_name[LS_ANIMATION_SELECTION_NAME_CAPACITY];
 
   uint32_t generated_position_sample_count;
-  uint32_t captured_sample_count;
-  LSAnimationSelectionSample samples[LS_ANIMATION_SELECTION_MAX_SAMPLES];
+  uint32_t generated_captured_sample_count;
+  LSAnimationSelectionSample generated_samples[LS_ANIMATION_SELECTION_MAX_SAMPLES];
+  uint32_t source_animation_position_sample_count;
+  uint32_t source_animation_captured_sample_count;
+  LSAnimationSelectionSample source_animation_samples[LS_ANIMATION_SELECTION_MAX_SAMPLES];
 
   LSAnimationSelectionVec2 incoming_movement;
   LSAnimationSelectionVec2 outgoing_movement;
@@ -207,7 +210,8 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   if (s->command_count > LS_ANIMATION_SELECTION_MAX_COMMANDS ||
       s->candidate_count > LS_ANIMATION_SELECTION_MAX_CANDIDATES ||
-      s->captured_sample_count > LS_ANIMATION_SELECTION_MAX_SAMPLES ||
+      s->generated_captured_sample_count > LS_ANIMATION_SELECTION_MAX_SAMPLES ||
+      s->source_animation_captured_sample_count > LS_ANIMATION_SELECTION_MAX_SAMPLES ||
       s->property_count > LS_ANIMATION_SELECTION_MAX_PROPERTIES ||
       s->command_count > s->command_queue_count || s->commands_truncated > 1u ||
       s->commands_truncated != (s->command_queue_count > s->command_count ? 1u : 0u) ||
@@ -229,7 +233,8 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   if (s->animation_name_length >= LS_ANIMATION_SELECTION_NAME_CAPACITY ||
       s->animation_name[s->animation_name_length] != '\0' ||
-      s->captured_sample_count > s->generated_position_sample_count ||
+      s->generated_captured_sample_count > s->generated_position_sample_count ||
+      s->source_animation_captured_sample_count > s->source_animation_position_sample_count ||
       (s->query.pickup_ball != 0 && s->query.pickup_ball != 1))
     return -1;
 
@@ -289,12 +294,20 @@ static inline int32_t ls_animation_selection_snapshot_validate(
     }
   }
 
-  for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
-    const LSAnimationSelectionSample* sample = &s->samples[i];
+  for (uint32_t i = 0; i < s->generated_captured_sample_count; ++i) {
+    const LSAnimationSelectionSample* sample = &s->generated_samples[i];
     if (sample->sample_index >= s->generated_position_sample_count ||
         !isfinite(sample->position.x) || !isfinite(sample->position.y))
       return -1;
-    if (i > 0 && sample->sample_index <= s->samples[i - 1].sample_index) return -1;
+    if (i > 0 && sample->sample_index <= s->generated_samples[i - 1].sample_index) return -1;
+  }
+  for (uint32_t i = 0; i < s->source_animation_captured_sample_count; ++i) {
+    const LSAnimationSelectionSample* sample = &s->source_animation_samples[i];
+    if (sample->sample_index >= s->source_animation_position_sample_count ||
+        !isfinite(sample->position.x) || !isfinite(sample->position.y))
+      return -1;
+    if (i > 0 && sample->sample_index <= s->source_animation_samples[i - 1].sample_index)
+      return -1;
   }
 
   if (s->outcome == LS_ANIM_SELECTION_OUTCOME_SELECTED ||
