@@ -112,3 +112,21 @@ Implemented:
 - The native contract is included in the WASM spike workflow.
 
 Boundary: this is the native history container, not yet the live upstream `MentalImage::TakeSnapshot()` producer. It intentionally does not manufacture PlayerImage values or replace upstream Player/Team access. The next seam is to supply a pointer-free active-player and ball-prediction capture payload from the real upstream match state, then compare the resulting snapshot values with the existing JS decoder.
+
+
+## Extraction progress update — pointer-free upstream PlayerImage payload
+
+Pinned source inspection confirms the exact upstream `PlayerImage` fields in `src/gamedefines.hpp`:
+- `teamID`, `side`, `playerID`
+- `position`, `directionVec`, `bodyDirectionVec`
+- `velocity`, `movement`
+- `formationEntry` and `dynamicFormationEntry`, each containing role, database position and adapted position
+- a `Player*` back-reference, used by MentalImage lookup to compare delayed values with the live Player state
+
+The capture boundary now has a pointer-free ABI:
+- `native/league-soccer-mental-image-player-abi.h` defines the 3D vector, formation entry, PlayerImage and complete MentalImage snapshot layouts, including the 300 ball-prediction samples.
+- `native/league-soccer-mental-image-player-capture.hpp` copies caller-supplied values into an owned snapshot. It validates finite numeric values, team/side/role ranges, the 22-player capacity, duplicate (team, player) identities and exactly 300 ball samples. Failed captures leave the destination unchanged.
+- `native/league-soccer-mental-image-player-capture-contract.cpp` checks a 22-player two-team fixture, all formation fields, prediction endpoints, empty active-player sets, and invalid/duplicate input rejection.
+- The native capture contract is added to the WASM spike workflow.
+
+Important boundary: the contract fixture proves the ABI and copy/validation behavior, not that upstream `MentalImage::TakeSnapshot()` is already wired to this capture function. The next integration step must patch the actual upstream producer to copy its real `PlayerImage` values and `Ball::GetPredictionArray()` into this DTO, then compare the emitted buffer with the existing JS MentalImage decoder. No fake live match data is introduced.
