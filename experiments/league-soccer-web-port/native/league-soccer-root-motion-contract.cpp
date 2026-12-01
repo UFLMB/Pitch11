@@ -19,6 +19,7 @@ int main() {
   assert(near(out.actual_movement_mps.y, 0.0f));
 
   in.start_angle_radians = 1.57079632679f;
+  in.rotate_root_by_start_angle = 1;
   in.previous_position = {10.0f, 20.0f};
   in.action_smuggle_offset = {0.01f, 0.02f};
   in.action_smuggle_sustain_offset = {0.01f, 0.0f};
@@ -29,6 +30,9 @@ int main() {
   assert(near(out.actual_movement_mps.x, 2.0f));
   assert(near(out.actual_movement_mps.y, 13.0f));
 
+  in.rotate_root_by_start_angle = 2;
+  assert(ls_calculate_root_motion(&in, &out) == -1);
+  in.rotate_root_by_start_angle = 1;
   in.animation_root_position.x = NAN;
   assert(ls_calculate_root_motion(&in, &out) == -1);
   assert(ls_calculate_root_motion(nullptr, &out) == -1);
