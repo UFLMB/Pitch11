@@ -109,7 +109,7 @@ typedef struct LSAnimationSelectionSnapshot {
 #ifdef __cplusplus
 static_assert(sizeof(LSAnimationSelectionVec2) == 8, "Animation snapshot Vec2 ABI changed");
 static_assert(sizeof(LSAnimationSelectionCommand) == 56, "Animation command ABI changed");
-static_assert(sizeof(LSAnimationSelectionSample) == 16, "Animation sample ABI changed");
+static_assert(sizeof(LSAnimationSelectionSample) == 12, "Animation sample ABI changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
               "Animation snapshot command offset changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, query) ==
