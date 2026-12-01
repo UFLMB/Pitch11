@@ -1,6 +1,6 @@
 # Animation selection snapshot contract (read-only)
 
-Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library, all five native ABI/root-motion contract steps, WASM physics build/smoke test, parity checks, and browser frame contracts passed in GitHub Actions run [46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045) (28/28 steps). This does not claim browser animation playback or full runtime decision parity.
+Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library, all five native ABI/root-motion contract steps, WASM physics build/smoke test, parity checks, and browser frame contracts passed in GitHub Actions run [46594149131](https://github.com/UFLMB/Pitch11/actions/runs/46594149131) (28/28 steps). This does not claim browser animation playback or full runtime decision parity.
 
 Pinned upstream: `awest813/League-Soccer`
 `087414cde936c3e26ed0b8c244d9d85425ec5657`.
@@ -169,9 +169,9 @@ The isolated upstream patch adds a monotonic 64-bit collection revision that adv
 
 The experiment now instruments the active derived path rather than the unused base selector. A bounded per-call context is created at the `Humanoid::Process()` queue call site, preserving the exact queue index even when commands have duplicate values. The context is active only around the existing `Humanoid::SelectAnim()` call; no second selector is introduced and the virtual contract is unchanged.
 
-The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It also distinguishes initial no-candidate, movement-suitability rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
+The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It distinguishes initial no-candidate, movement-suitability rejection, same-quadrant requeue rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
 
-Remaining coverage gaps are explicit: early ball-distance/ball-motion/requeue guards are recorded as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage, but their exact reason is not yet distinguished. Same-quadrant requeue rejection is currently reported through the generic selection-failed outcome. Do not claim full outcome parity until these paths are precisely classified and tested.
+The remaining coverage gap is precise reason classification for early ball-distance/ball-motion/requeue guards. These are recorded as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage. Do not claim full outcome parity until these pre-query paths are classified and tested.
 
 
 ## Schema v2 implementation update
@@ -223,6 +223,6 @@ The active selection path is therefore:
 5. It runs `AnimCollection::CrudeSelection()`, applies player-specific filters and ranking (including priority/idle-level, foot, incoming body direction/velocity, trip direction, base-animation and deflect/catch ordering), chooses the function-specific candidate path, and may reject a candidate for movement suitability or same-quadrant requeue.
 6. On success it assigns `currentAnim`, including the generated position samples, smuggle state, movement vectors, touch metadata, and originating command.
 
-The runtime observer is now installed at the `Humanoid::Process()` queue call site and inside the derived `Humanoid::SelectAnim()` decision path. It preserves queue order and the exact command index, and observes selected/no-candidate/suitability/generic-failure outcomes without changing selector behavior. The schema is v3.
+The runtime observer is now installed at the `Humanoid::Process()` queue call site and inside the derived `Humanoid::SelectAnim()` decision path. It preserves queue order and the exact command index, and observes selected/no-candidate/suitability/same-quadrant-requeue/generic-failure outcomes without changing selector behavior. The schema is v3.
 
 The derived selector still has early-return paths before query construction. These are currently captured as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage through the per-call fallback; they are not yet classified as ball-distance, ball-motion, or requeue-guard rejections. Same-quadrant requeue rejection is also not yet separately captured. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
