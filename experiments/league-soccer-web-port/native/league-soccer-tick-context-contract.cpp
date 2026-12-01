@@ -80,6 +80,13 @@ int main() {
   context.input_count = 2;
   context.inputs[1] = context.inputs[0];
   if (ls_tick_context_is_valid(&context)) return 6;
+  context.input_count = 1;
+  context.inputs[0] = {1, 2, 0u, 1u, -0.75f, 0.5f};
+  TickProbe probe{};
+  if (ls_native_tick_dispatch(&context, observe_tick, &probe) != 42) return 9;
+  if (probe.calls != 1 || probe.observed_tick != context.tick_index ||
+      probe.observed_inputs != 1) return 10;
+  if (ls_native_tick_dispatch(&context, nullptr, &probe) != -1) return 11;
   context.input_count = 0;
   context.paused = 1;
   if (!ls_tick_context_is_valid(&context)) return 7;
