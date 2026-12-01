@@ -64,7 +64,7 @@ diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
 +        animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTED] +
 +        animationTotals.outcomes[LS_ANIM_SELECTION_OUTCOME_MOVEMENT_IDLE_FALLBACK];
 +    printf("[animation-runtime-smoke] %s decisions=%llu selected=%llu prequery=%llu "
-+           "no_candidate=%llu suitability=%llu failed=%llu requeue=%llu\\n",
++           "no_candidate=%llu suitability=%llu failed=%llu requeue=%llu\n",
 +           decisions > 0u && selected > 0u ? "PASS" : "FAIL",
 +           static_cast<unsigned long long>(decisions),
 +           static_cast<unsigned long long>(selected),
