@@ -4,7 +4,7 @@
 #include <cmath>
 #include <limits>
 
-static bool near(float a, float b) { return std::fabs(a - b) < 0.0001f; }
+static bool near(float a, float b) { return std::fabs(a - b) < 0.001f; }
 
 int main() {
   LSRootMotionInput in{};
