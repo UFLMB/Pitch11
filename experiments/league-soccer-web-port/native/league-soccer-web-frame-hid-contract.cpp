@@ -5,6 +5,13 @@
 #include "league-soccer-web-frame-hid.hpp"
 #include "league-soccer-web-frame-tick.hpp"
 
+struct SelectedPlayerState { int32_t player_id; };
+
+static int32_t selected_player_id(void* user_data) {
+  auto* state = static_cast<SelectedPlayerState*>(user_data);
+  return state ? state->player_id : -1;
+}
+
 static int32_t verify_web_tick(const LSTickContext*, void* user_data) {
   auto* hid = static_cast<LSWebFrameHIDevice*>(user_data);
   return (hid && hid->GetButton(e_ButtonFunction_Shot)) ? 73 : -73;
@@ -58,9 +65,23 @@ int main() {
 
   context.input_count = 1u;
   context.inputs[0] = {0, 7, 1u << e_ButtonFunction_Shot, 1u, 0.0f, 0.6f};
-  LSWebFrameTickBinding binding{&hid, 0, 7, verify_web_tick, &hid};
+  SelectedPlayerState selected{7};
+  LSWebFrameTickBinding binding{&hid, 0, selected_player_id, &selected,
+                                verify_web_tick, &hid};
   assert(ls_web_frame_tick(&context, &binding) == 73);
   assert(hid.GetButton(e_ButtonFunction_Shot));
+
+  // Native player switching changes the HumanGamer selection. The web bridge
+  // must query the new ID and route that player's input on the next tick.
+  context.inputs[0] = {0, 8, 1u << e_ButtonFunction_LongPass, 1u, 0.0f, 0.6f};
+  selected.player_id = 8;
+  assert(ls_web_frame_tick(&context, &binding) == -73);
+  assert(hid.GetButton(e_ButtonFunction_LongPass));
+  assert(!hid.GetButton(e_ButtonFunction_Shot));
+
+  selected.player_id = -1;
+  assert(ls_web_frame_tick(&context, &binding) == -73);
+  assert(!hid.GetButton(e_ButtonFunction_LongPass));
   assert(ls_web_frame_tick(&context, nullptr) == -1);
   return 0;
 }
