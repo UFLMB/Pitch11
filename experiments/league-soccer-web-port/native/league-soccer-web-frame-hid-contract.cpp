@@ -1,9 +1,11 @@
 #include <cassert>
 #include <cmath>
 #include <cstdint>
+#include <vector>
 
 #include "league-soccer-web-frame-hid.hpp"
 #include "league-soccer-web-frame-tick.hpp"
+#include "league-soccer-web-controller-slot.hpp"
 
 struct SelectedPlayerState { int32_t player_id; };
 
@@ -18,7 +20,16 @@ static int32_t verify_web_tick(const LSTickContext*, void* user_data) {
 }
 
 int main() {
-  LSWebFrameHIDevice hid;
+  LSWebControllerSlot browserController;
+  std::vector<IHIDevice*> controllerDevices;
+  assert(browserController.AppendTo(controllerDevices));
+  assert(browserController.ControllerIndex() == 0);
+  assert(controllerDevices.size() == 1u);
+  assert(controllerDevices[0] == &browserController.Device());
+  assert(!browserController.AppendTo(controllerDevices));
+  assert(controllerDevices.size() == 1u);
+
+  LSWebFrameHIDevice& hid = browserController.Device();
   assert(hid.IsScriptedInput());
   assert(hid.SetFrame((1u << e_ButtonFunction_ShortPass) |
                       (1u << e_ButtonFunction_Sprint), 0.25f, -0.75f));
