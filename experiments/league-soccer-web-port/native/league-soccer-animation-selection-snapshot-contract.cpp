@@ -73,7 +73,7 @@ int main() {
   static_assert(sizeof(LSAnimationSelectionCommand) == 96);
   static_assert(sizeof(LSAnimationSelectionSample) == 12);
   static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48);
-  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 1680);
+  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 1700);
 
   LSAnimationSelectionSnapshot s = valid_selected_snapshot();
   assert(ls_animation_selection_snapshot_validate(&s) == 0);
@@ -157,6 +157,7 @@ int main() {
   failed.outcome = LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE;
   failed.selected_command_index = UINT32_MAX;
   failed.selected_animation_id = LS_ANIMATION_SELECTION_NONE;
+  failed.rejected_animation_id = LS_ANIMATION_SELECTION_NONE;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
 
   /* Requeue rejection must not pretend a candidate was selected. */
