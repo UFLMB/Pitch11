@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { pathToFileURL } from "node:url";
 import { createLeagueSoccerPhysicsBridge } from "./league-soccer-physics-bridge.mjs";
 
 const require = createRequire(import.meta.url);
