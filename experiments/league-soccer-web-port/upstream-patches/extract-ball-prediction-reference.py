@@ -120,7 +120,7 @@ required = [
 for token in required:
     if token not in body:
         raise SystemExit(f"reference extraction did not produce required token: {token}")
-code_only = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", body, flags=re.S)
+code_only = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
 if "match->" in code_only or "goalpostsound" in code_only or "predictions[" in code_only:
     raise SystemExit("host-owned dependency remained in extracted reference")
 
