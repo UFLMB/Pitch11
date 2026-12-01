@@ -41,11 +41,11 @@ for line in guard_lines:
         indent = line[: len(line) - len(line.lstrip())]
         instrumented_lines.append(
             indent
-            + "league_soccer_animation_snapshot::capture_pre_query_rejection(\\n"
+            + "league_soccer_animation_snapshot::capture_pre_query_rejection(\n"
             + indent
             + "    league_soccer_animation_snapshot::active_context, "
             + stages[guard_index]
-            + ");\\n"
+            + ");\n"
         )
         guard_index += 1
     instrumented_lines.append(line)
@@ -81,7 +81,7 @@ replace_once(
     """        if (!allowAnim) {
           if (player->GetDebug())
             printf(
-                "nope, too wrong! (%s) (%f to %f)\\n", bestWeGot->GetName().c_str(),
+                "nope, too wrong! (%s) (%f to %f)\n", bestWeGot->GetName().c_str(),
                 FixAngle(bestWeGot->GetOutgoingDirection().GetAngle2D()),
                 FixAngle(command.desiredDirection.GetRotated2D(-spatialState.angle).GetAngle2D()));
           return false;
@@ -89,7 +89,7 @@ replace_once(
     """        if (!allowAnim) {
           if (player->GetDebug())
             printf(
-                "nope, too wrong! (%s) (%f to %f)\\n", bestWeGot->GetName().c_str(),
+                "nope, too wrong! (%s) (%f to %f)\n", bestWeGot->GetName().c_str(),
                 FixAngle(bestWeGot->GetOutgoingDirection().GetAngle2D()),
                 FixAngle(command.desiredDirection.GetRotated2D(-spatialState.angle).GetAngle2D()));
           league_soccer_animation_snapshot::capture_suitability_rejection(
@@ -110,10 +110,10 @@ replace_once(
 
 replace_once(
     """    if (Verbose())
-      printf("no movement animations left (humanoid)\\n");
+      printf("no movement animations left (humanoid)\n");
     dataSet.push_back(""",
     """    if (Verbose())
-      printf("no movement animations left (humanoid)\\n");
+      printf("no movement animations left (humanoid)\n");
     if (league_soccer_animation_snapshot::active_context)
       league_soccer_animation_snapshot::active_context->movement_idle_fallback = true;
     dataSet.push_back(""",
