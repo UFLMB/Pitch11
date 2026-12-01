@@ -108,11 +108,19 @@ jobs:
             -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
             -DGF_BOOST_HEADER_DIR=/usr/include \
             -DBUILD_TESTING=OFF \
-            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_BUILD_TYPE=Release \\\n            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 
       - name: Compile patched native League-Soccer controller and game library
         working-directory: upstream
         run: cmake --build build-native --target leaguelib --parallel 2
+
+      - name: Compile and run animation snapshot buffer concurrency contract
+        run: |
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/compile-animation-snapshot-buffer-contract.py \
+            upstream/build-native/compile_commands.json \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-buffer-contract.cpp \
+            "$RUNNER_TEMP/league-soccer-animation-selection-buffer-contract" \
+            upstream/src/onthepitch/player/humanoid
 
       - name: Install Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
