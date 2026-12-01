@@ -17,7 +17,7 @@ const nativeRows = new Map(native.stdout.trim().split(/\r?\n/).map(line => {
 
 const Module = await createLeagueSoccerPhysics();
 const bridge = createLeagueSoccerPhysicsBridge(Module);
-const cases = [
+// Capture the exact pinned-upstream defaults once. Each case is applied from\n// this baseline so setConfig() cannot leak overrides from a previous case.\nconst defaultConfig = bridge.getConfig();\nconst cases = [
   { name: "ground", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0 } },
   // setConfig applies overrides to the existing config; restore upstream drag
   // explicitly because the preceding ground-roll case disabled it.
@@ -32,7 +32,7 @@ try {
   for (const testCase of cases) {
     const expected = nativeRows.get(testCase.name);
     assert.ok(expected, `missing native reference case: ${testCase.name}`);
-    bridge.setConfig(testCase.config);
+    bridge.setConfig({ ...defaultConfig, ...testCase.config });
     const ball = { ...testCase.ball };
     const interaction = bridge.step(ball, 0.1);
     const actual = [ball.x, ball.y, ball.z, ball.vx, ball.vy, ball.vz,
