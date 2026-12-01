@@ -170,3 +170,20 @@ CI now proves that the v1 ABI contract compiles and its native validation tests 
 The pinned `HumanoidBase::Process()` iterates the actual command queue and calls `SelectAnim()` in order, stopping at the first success. `SelectAnim()` owns the query, crude candidate set, ranking, `CalculatePhysicsVector()` result, requeue rejection, and successful `currentAnim` assignment. Capturing the final decision therefore requires a per-call context that preserves the actual queue index (including duplicate-valued commands) and a bounded observer at the actual selection decision points. Do not infer the command index from command contents, and do not add a second selector.
 
 Before adding that observer, schema v2 must encode the complete command/query inventory above, including bounded properties and touch metadata. The hook design must also prove it can capture failed/no-candidate/requeue-rejected outcomes without retaining pointers, allocating, mutating upstream state, or changing the virtual `SelectAnim()` contract. If that cannot be demonstrated with a small, isolated patch, keep the runtime hook deferred and document the limitation.
+
+
+## Schema v2 implementation update
+
+Schema v2 now closes the field-inventory gaps identified above at the transport-contract level:
+
+- The command record has explicit presence/behavior bits for desired movement/look-at, touch info, deflect-pickup restriction, trip type/direction, and both special variables.
+- TouchInfo values are represented explicitly. The two upstream Player pointers are represented as player IDs with `LS_ANIMATION_SELECTION_PLAYER_NONE`; raw pointers are not part of the ABI.
+- Query flags now have named bit definitions for every enable/behavior switch in the pinned `CrudeSelectionQuery`. The query record includes `pickup_ball` as a value separate from its enable bit.
+- Query `Properties` are represented as bounded key/value UTF-8 byte arrays. The contract requires lexicographically ordered keys (matching the upstream `std::map` iteration order), explicit lengths, and a truncation flag.
+- The ABI now asserts the command, query, property, vector, and sample sizes, plus the query offset. Validation checks known flag masks, property bounds/termination/order, finite touch values, and boolean/range constraints.
+
+The v2 native contract tests exercise duplicate command values with an explicit queue index, touch target IDs, query flags, bounded properties, ordering, invalid flags, invalid strings, overflow, and non-finite touch data.
+
+GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240) completed successfully on commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The v2 animation-selection contract step passed, and the complete configured workflow also passed the patched native League-Soccer library build, WASM build/smoke test, controller/travel-time parity tests, and browser frame contracts.
+
+This is still **schema/contract completion only**. No `HumanoidBase::SelectAnim()` runtime capture hook has been added. The collection revision source, actual queue-context bridge, and non-allocating selected-animation name access remain to be implemented or explicitly omitted before runtime instrumentation. Do not treat the v2 ABI test as proof of runtime animation-decision capture.
