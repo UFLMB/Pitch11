@@ -62,4 +62,4 @@ compiled.extend([
 ])
 subprocess.run(compiled, cwd=directory, check=True)
 subprocess.run([str(output)], cwd=directory, check=True)
-print("Animation snapshot buffer concurrency contract passed")
+print("Animation snapshot observer contract passed")
