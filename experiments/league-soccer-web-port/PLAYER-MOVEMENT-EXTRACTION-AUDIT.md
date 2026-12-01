@@ -101,3 +101,15 @@ The pinned upstream source is `src/onthepitch/player/humanoid/humanoid_utils.cpp
 A native contract helper now reproduces these rules, validates cache pointers/counts/frame bounds and finite cache coordinates, and bounds the smoothing window even for an extreme `smoothFrames` input. Tests cover both endpoints, an interior centred average, an integer frame sample, an oversized smoothing window, and invalid inputs.
 
 The helper header also now contains the body-direction and velocity-classification implementations exercised by the existing contract test. During this step, inspection of the actual branch file revealed those implementations were absent even though the test referenced them; they have been restored before extending the contract. CI must confirm the complete translation unit compiles and runs.
+
+
+## Root motion + animation movement composition
+
+Added `ls_calculate_spatial_motion()` to reproduce the motion-vector composition in the pinned `HumanoidBase::CalculateSpatialState()`:
+
+- `root_motion.position` and `physics_movement_mps` are calculated from the current animation root sample, previous 2D position, and the three smuggle/offset movement terms.
+- When the original animation position cache is present, `animation_movement_mps` is sampled using `CalculateMovementAtFrame(cache, frameNum, smoothFrames)` and rotated by `startAngle`.
+- When the original animation position cache is absent, upstream leaves `animMovement` equal to `physicsMovement`; the helper follows that fallback.
+- The API rejects inconsistent cache pointer/count combinations rather than silently selecting a different path.
+
+Contract coverage now checks the rotated original-cache vector, the no-cache fallback, and invalid cache combinations. This is still only the motion-vector portion of `CalculateSpatialState`; it does not yet execute body-keyframe quaternion extraction, velocity/direction selection, `SpatialState::movement` default selection, animation progression, or the later command/physics pipeline.
