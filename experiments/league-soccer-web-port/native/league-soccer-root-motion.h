@@ -42,8 +42,12 @@ typedef struct LSBodyDirectionInput {
 typedef struct LSBodyDirectionOutput {
   LSRootMotionVec2 relative_direction_nonquantized;
   LSRootMotionVec2 world_direction_nonquantized;
+  LSRootMotionVec2 relative_direction_quantized;
+  LSRootMotionVec2 world_direction_quantized;
   float relative_angle_radians;
   float world_angle_radians;
+  float relative_angle_quantized_radians;
+  float world_angle_quantized_radians;
 } LSBodyDirectionOutput;
 
 /*
