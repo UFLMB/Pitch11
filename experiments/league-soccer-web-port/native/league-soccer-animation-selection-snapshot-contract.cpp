@@ -200,6 +200,7 @@ int main() {
   failed.selected_command_index = 0;
   assert(ls_animation_selection_snapshot_validate(&failed) == -1);
   failed.selected_command_index = UINT32_MAX;
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_NONE;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
 
   /* Zero captured samples are valid even when the source/generated arrays are larger. */
