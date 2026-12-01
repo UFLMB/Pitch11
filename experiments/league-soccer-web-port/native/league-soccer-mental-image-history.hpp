@@ -40,7 +40,7 @@ class LeagueSoccerMentalImageHistory {
     if (snapshots_.empty()) return {};
 
     int index = static_cast<int>(
-        std::round(static_cast<float>(historyMs) / 10.0f));
+        std::round(static_cast<float>(historyMs) / 10.0));
     if (index >= static_cast<int>(snapshots_.size())) {
       index = static_cast<int>(snapshots_.size()) - 1;
     }
