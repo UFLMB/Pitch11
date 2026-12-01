@@ -214,6 +214,26 @@ game_over_replacement = """void Match::GameOver() {
 if match_source.count(game_over_anchor) != 1:
     raise SystemExit("Match::GameOver anchor did not match exactly once")
 match_source = match_source.replace(game_over_anchor, game_over_replacement, 1)
+
+# Read-only heartbeat for diagnosing a stalled headless match.
+heartbeat_anchor = """    actualTime_ms += 10;
+    if (IsGoalScored())"""
+heartbeat_replacement = """    actualTime_ms += 10;
+    if (actualTime_ms % 5000UL == 0UL) {
+      const Vector3 smokeBallPosition = ball->Predict(0);
+      std::printf(
+          "[match-runtime-smoke] actual_ms=%lu match_ms=%lu phase=%d in_play=%d "
+          "in_set_piece=%d ball_x=%.2f ball_y=%.2f score=%d-%d\\n",
+          actualTime_ms, matchTime_ms, static_cast<int>(matchPhase),
+          IsInPlay() ? 1 : 0, IsInSetPiece() ? 1 : 0,
+          smokeBallPosition.coords[0], smokeBallPosition.coords[1],
+          GetScore(0), GetScore(1));
+      std::fflush(stdout);
+    }
+    if (IsGoalScored())"""
+if match_source.count(heartbeat_anchor) != 1:
+    raise SystemExit("Match::Process heartbeat anchor did not match exactly once")
+match_source = match_source.replace(heartbeat_anchor, heartbeat_replacement, 1)
 match_path.write_text(match_source, encoding="utf-8")
 
 print(
