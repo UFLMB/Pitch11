@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 3u
+#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 4u
 #define LS_ANIMATION_SELECTION_MAX_COMMANDS 16u
 #define LS_ANIMATION_SELECTION_MAX_CANDIDATES 128u
 #define LS_ANIMATION_SELECTION_MAX_SAMPLES 8u
@@ -170,7 +170,7 @@ typedef struct LSAnimationSelectionSnapshot {
   uint32_t animation_name_truncated;
   char animation_name[LS_ANIMATION_SELECTION_NAME_CAPACITY];
 
-  uint32_t original_position_sample_count;
+  uint32_t generated_position_sample_count;
   uint32_t captured_sample_count;
   LSAnimationSelectionSample samples[LS_ANIMATION_SELECTION_MAX_SAMPLES];
 
@@ -229,7 +229,7 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   if (s->animation_name_length >= LS_ANIMATION_SELECTION_NAME_CAPACITY ||
       s->animation_name[s->animation_name_length] != '\0' ||
-      s->captured_sample_count > s->original_position_sample_count ||
+      s->captured_sample_count > s->generated_position_sample_count ||
       (s->query.pickup_ball != 0 && s->query.pickup_ball != 1))
     return -1;
 
@@ -291,7 +291,7 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
     const LSAnimationSelectionSample* sample = &s->samples[i];
-    if (sample->sample_index >= s->original_position_sample_count ||
+    if (sample->sample_index >= s->generated_position_sample_count ||
         !isfinite(sample->position.x) || !isfinite(sample->position.y))
       return -1;
     if (i > 0 && sample->sample_index <= s->samples[i - 1].sample_index) return -1;
