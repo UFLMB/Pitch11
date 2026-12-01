@@ -1,6 +1,6 @@
 # Animation selection snapshot contract (read-only)
 
-Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library and all six snapshot/root-motion ABI contracts passed their steps in GitHub Actions run [46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045); the complete WASM/browser workflow is still running. This does not claim browser animation playback or full runtime decision parity.
+Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library, all five native ABI/root-motion contract steps, WASM physics build/smoke test, parity checks, and browser frame contracts passed in GitHub Actions run [46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045) (28/28 steps). This does not claim browser animation playback or full runtime decision parity.
 
 Pinned upstream: `awest813/League-Soccer`
 `087414cde936c3e26ed0b8c244d9d85425ec5657`.
