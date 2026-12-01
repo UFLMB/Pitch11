@@ -73,6 +73,7 @@ jobs:
           grep -F "void Match::ProcessAtSimulationTime(unsigned long simulationTime_ms)" upstream/src/onthepitch/match.cpp
           grep -F "void ProcessAtSimulationTime(unsigned long simulationTime_ms);" upstream/src/onthepitch/match.hpp
           grep -F "league_soccer_mental_image::Capture(" upstream/src/onthepitch/AIsupport/mentalimage.cpp
+          python3 -m py_compile pitch11/experiments/league-soccer-web-port/upstream-patches/apply-mental-image-snapshot-capture.py
           grep -F "league_soccer_get_mental_image_snapshot" upstream/src/onthepitch/AIsupport/mentalimage.cpp
 
       - name: Compile and run native controller snapshot ABI contract
