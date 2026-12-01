@@ -262,7 +262,7 @@ jobs:
             "$GITHUB_WORKSPACE/upstream/data/menu_smoke_gamepad_match.config" \
             360 \
             "[menu-smoke] Full-match verification succeeded" \
-            "[animation-runtime-smoke] PASS" \\
+            "[animation-runtime-smoke] PASS" \
             "[kickoff-runtime-smoke] PASS: kickoff taker selected a pass animation"
 
       - name: Install Emscripten SDK
