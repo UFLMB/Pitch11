@@ -10,18 +10,18 @@ int main() {
 
   // Paused Match::Process skips the entire !pause block.
   auto result = LSAdvanceMatchProcessClock10ms(state, true, true, false, 25.0f, 1.0f);
-  if (!check(!result.tick_applied && !result.match_clock_advanced &&
+  if (check(!result.tick_applied && !result.match_clock_advanced &&
              state.actual_time_ms == 0 && state.match_time_ms == 0 &&
              state.match_time_exact_ms == 0.0, 1)) return 1;
 
   // Actual time advances on every unpaused tick, even before kickoff.
   result = LSAdvanceMatchProcessClock10ms(state, false, false, false, 25.0f, 1.0f);
-  if (!check(result.tick_applied && !result.match_clock_advanced &&
+  if (check(result.tick_applied && !result.match_clock_advanced &&
              state.actual_time_ms == 10 && state.match_time_ms == 0, 2)) return 2;
 
   // Set pieces stop game time, but not actual time.
   result = LSAdvanceMatchProcessClock10ms(state, false, true, true, 25.0f, 1.0f);
-  if (!check(result.tick_applied && !result.match_clock_advanced &&
+  if (check(result.tick_applied && !result.match_clock_advanced &&
              state.actual_time_ms == 20 && state.match_time_ms == 0, 3)) return 3;
 
   // In-play, non-set-piece ticks use upstream's exact duration helper and
