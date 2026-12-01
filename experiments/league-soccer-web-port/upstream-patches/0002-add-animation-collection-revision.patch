@@ -31,7 +31,7 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.cpp b/src/onthepitch/
 +#include <atomic>
  
  #include "humanoid.hpp"
-@@ -8,3 +9,7 @@
+@@ -9,3 +10,7 @@
  #include "utils/directoryparser.hpp"
  #include "utils/objectloader.hpp"
  
@@ -47,7 +47,7 @@ diff --git a/src/onthepitch/player/humanoid/animcollection.cpp b/src/onthepitch/
    animations.clear();
 +  revision = nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed);
  }
-@@ -546,2 +552,3 @@
+@@ -546,2 +551,3 @@
    Log(e_Notice, "AnimCollection", "Load", "Ready");
 +  revision = nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed);
  }
