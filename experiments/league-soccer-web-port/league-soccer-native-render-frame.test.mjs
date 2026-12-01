@@ -4,7 +4,7 @@ import {createLeagueSoccerNativeRenderFrame} from "./league-soccer-native-render
 
 function snapshot(){
  return {
-  tick:9,actualTimeMs:90,
+  tick:9,actualTimeMs:90,matchTimeMs:80,teamId:0,playerId:3,reactionTimeMs:40,
   players:[{teamId:0,playerId:3,position:[1,2,0],directionVec:[1,0,0],bodyDirectionVec:[0,1,0],movement:[0.5,0,0],velocity:4,formationRole:2,dynamicFormationRole:3}],
   ballPredictions:[[0,0,0.11],[0.1,0,0.11]]
  };
