@@ -20,8 +20,28 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
   s.selected_command_index = 1;
   s.commands[0].function_type = 0;
   s.commands[0].desired_velocity = 4.0f;
+  s.commands[0].flags = LS_ANIM_COMMAND_USE_DESIRED_MOVEMENT;
+  s.commands[0].touch_target_player_id = LS_ANIMATION_SELECTION_PLAYER_NONE;
+  s.commands[0].touch_forced_target_player_id = LS_ANIMATION_SELECTION_PLAYER_NONE;
   s.commands[1].function_type = 0;
   s.commands[1].desired_velocity = 4.0f; /* duplicate values; preserve actual queue index */
+  s.commands[1].flags = LS_ANIM_COMMAND_USE_TOUCH_INFO | LS_ANIM_COMMAND_USE_TRIP_TYPE;
+  s.commands[1].touch_target_player_id = 17;
+  s.commands[1].touch_forced_target_player_id = LS_ANIMATION_SELECTION_PLAYER_NONE;
+  s.commands[1].touch_input_direction = {0.0f, -1.0f};
+  s.commands[1].touch_desired_direction = {1.0f, 0.0f};
+  s.query.filter_flags = LS_ANIM_QUERY_BY_FUNCTION_TYPE | LS_ANIM_QUERY_BY_INCOMING_VELOCITY |
+                         LS_ANIM_QUERY_INCOMING_VELOCITY_STRICT;
+  s.query.pickup_ball = 1;
+  s.property_count = 2;
+  s.properties[0].key_length = 21;
+  std::memcpy(s.properties[0].key, "incoming_retain_state", 22);
+  s.properties[0].value_length = 4;
+  std::memcpy(s.properties[0].value, "keep", 5);
+  s.properties[1].key_length = 22;
+  std::memcpy(s.properties[1].key, "incoming_special_state", 23);
+  s.properties[1].value_length = 5;
+  std::memcpy(s.properties[1].value, "stand", 6);
   s.animation_collection_revision = 1234;
   s.candidate_count = 3;
   s.candidate_ids[0] = 4;
@@ -46,14 +66,16 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
 
 int main() {
   static_assert(sizeof(LSAnimationSelectionVec2) == 8);
-  static_assert(sizeof(LSAnimationSelectionCommand) == 56);
+  static_assert(sizeof(LSAnimationSelectionCommand) == 96);
   static_assert(sizeof(LSAnimationSelectionSample) == 12);
   static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48);
-  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 944);
+  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 1584);
 
   LSAnimationSelectionSnapshot s = valid_selected_snapshot();
   assert(ls_animation_selection_snapshot_validate(&s) == 0);
   assert(s.selected_command_index == 1); /* not inferred from duplicate command values */
+  assert(s.commands[1].touch_target_player_id == 17);
+  assert(s.property_count == 2 && s.properties[0].key_length == 21);
   assert(s.candidate_ids[0] == 4 && s.candidate_ids[1] == 11 && s.candidate_ids[2] == 19);
   assert(s.samples[1].sample_index == 60);
   assert(ls_animation_selection_snapshot_validate(nullptr) == -1);
@@ -68,6 +90,20 @@ int main() {
   invalid = s; invalid.candidate_count = LS_ANIMATION_SELECTION_MAX_CANDIDATES + 1;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.captured_sample_count = LS_ANIMATION_SELECTION_MAX_SAMPLES + 1;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.commands[0].flags = 0x80000000u;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.query.filter_flags = 0x80000000u;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.property_count = LS_ANIMATION_SELECTION_MAX_PROPERTIES + 1;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.properties[0].key[invalid.properties[0].key_length] = 'x';
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.properties[1].key[0] = 'a';
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.properties_truncated = 2;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.commands[1].touch_input_power = std::numeric_limits<float>::quiet_NaN();
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.selected_command_index = 2;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
