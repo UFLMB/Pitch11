@@ -5,7 +5,7 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
   const Module = await createLeagueSoccerPhysics();
   const { pathToFileURL } = require("node:url");
   const { dirname } = require("node:path");
-  const { createLeagueSoccerPhysicsBridge } = await import(
+  const { createLeagueSoccerPhysicsBridge, stepDemoBall } = await import(
     new URL("./league-soccer-physics-bridge.mjs", pathToFileURL(__filename))
   );
   const bridge = createLeagueSoccerPhysicsBridge(Module);
@@ -17,6 +17,15 @@ const createLeagueSoccerPhysics = require(process.argv[2]);
       `real WASM bridge ground roll: ${bridgedBall.vx}`);
     assert.ok(Math.abs(bridgedBall.z - 0.11) < 1e-6,
       `real WASM bridge vertical coordinate: ${bridgedBall.z}`);
+    // Exercise the same force + momentum-to-position step used by demo.html.
+    const movingBall = { x: 0, y: 0, z: 1.25, vx: 7, vy: 0, vz: 2.4 };
+    bridge.setConfig({ drag: 0, gravity: 0 });
+    for (let i = 0; i < 120; i++) stepDemoBall(bridge, movingBall, 1 / 120);
+    assert.ok(movingBall.x > 6.9,
+      `demo ball must advance horizontally through real WASM: ${movingBall.x}`);
+    assert.ok(movingBall.z > 3.5,
+      `demo ball must integrate vertical momentum: ${movingBall.z}`);
+    assert.ok(Object.values(movingBall).every(Number.isFinite), "demo ball state stays finite");
   } finally {
     bridge.dispose();
   }
