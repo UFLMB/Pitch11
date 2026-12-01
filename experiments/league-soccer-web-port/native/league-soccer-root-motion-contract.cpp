@@ -37,6 +37,35 @@ int main() {
   assert(near(out.physics_movement_mps.x, -0.5f));
   assert(near(out.physics_movement_mps.y, 8.5f));
 
+  LSBodyDirectionInput bodyIn{};
+  LSBodyDirectionOutput bodyOut{};
+  bodyIn.body_direction_world = {1.0f, 0.0f};
+  bodyIn.movement_angle_radians = 0.0f;
+  bodyIn.velocity_class = 2;
+  assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
+  assert(near(bodyOut.relative_direction_nonquantized.x,
+              std::sin(0.12f * 3.14159265358979323846f)));
+  assert(near(bodyOut.relative_direction_nonquantized.y,
+              -std::cos(0.12f * 3.14159265358979323846f)));
+
+  bodyIn.velocity_class = 1;
+  assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
+  assert(near(bodyOut.relative_angle_radians,
+              0.495f * 3.14159265358979323846f));
+
+  bodyIn.velocity_class = 0;
+  bodyIn.movement_angle_radians = 1.57079632679f;
+  assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
+  assert(near(bodyOut.relative_direction_nonquantized.x, 0.0f));
+  assert(near(bodyOut.relative_direction_nonquantized.y, -1.0f));
+  assert(near(bodyOut.world_direction_nonquantized.x, 1.0f));
+  assert(near(bodyOut.world_direction_nonquantized.y, 0.0f));
+
+  bodyIn.velocity_class = 3;
+  assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == -1);
+  assert(ls_calculate_body_direction(nullptr, &bodyOut) == -1);
+  assert(ls_calculate_body_direction(&bodyIn, nullptr) == -1);
+
   in.rotate_root_by_start_angle = 2;
   assert(ls_calculate_root_motion(&in, &out) == -1);
   in.rotate_root_by_start_angle = 1;
