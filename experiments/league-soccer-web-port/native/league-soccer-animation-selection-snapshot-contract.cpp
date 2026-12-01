@@ -135,6 +135,10 @@ int main() {
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.source_animation_samples[1].sample_index = 80;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.source_animation_samples[2].sample_index = 40;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.source_animation_samples[0].position.x = std::numeric_limits<float>::quiet_NaN();
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.generated_samples[1].sample_index = 120;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.generated_samples[2].sample_index = 60;
