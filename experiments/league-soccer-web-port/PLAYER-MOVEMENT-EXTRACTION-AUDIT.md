@@ -320,6 +320,8 @@ following steps completed successfully:
 - extracted upstream humanoid root-motion contract;
 - patched native League-Soccer controller/game-library compilation.
 
-The full workflow is still in progress at the time of this update. WASM,
-browser bridge, fixed-step/frame contracts, and final artifact packaging are
-not yet verified. This checkpoint does not close the animation milestone.
+The complete configured workflow subsequently passed in the same run
+(28/28 steps), including WASM physics build/smoke test, parity checks, browser
+bridge/fixed-step/frame contracts, and demo packaging. This checkpoint still
+does not close the animation milestone: no browser-side Humanoid animation
+playback or native-vs-browser animation-decision parity test exists yet.
