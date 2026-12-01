@@ -17,10 +17,11 @@ const nativeRows = new Map(native.stdout.trim().split(/\r?\n/).map(line => {
 
 const Module = await createLeagueSoccerPhysics();
 const bridge = createLeagueSoccerPhysicsBridge(Module);
-// Capture the exact pinned-upstream defaults once. Each case is applied from\n// this baseline so setConfig() cannot leak overrides from a previous case.\nconst defaultConfig = bridge.getConfig();\nconst cases = [
+// Capture the pinned-upstream defaults once. Apply every case from this
+// baseline so setConfig() cannot leak overrides from a previous case.
+const defaultConfig = bridge.getConfig();
+const cases = [
   { name: "ground", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0 } },
-  // setConfig applies overrides to the existing config; restore upstream drag
-  // explicitly because the preceding ground-roll case disabled it.
   { name: "air_drag", ball: { x: 0, y: 0, z: 10, vx: 10, vy: 0, vz: 0 }, config: { drag: 0.017, gravity: 0, friction: 0, linearFriction: 0 } },
   { name: "wind", ball: { x: 0, y: 0, z: 10, vx: 0, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0, windX: 2, windY: -1, windZ: 0 } },
   { name: "dry", ball: { x: 0, y: 0, z: 0.11, vx: 10, vy: 0, vz: 0 }, config: { drag: 0, gravity: 0, wetness: 0 } },
