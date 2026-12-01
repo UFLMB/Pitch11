@@ -53,7 +53,7 @@ diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
  #include "../../onthepitch/match.hpp"
 +#include "../../onthepitch/player/humanoid/league-soccer-animation-selection-snapshot.hpp"
  #include "../career/career_database.hpp"
-@@ -317,5 +319,23 @@
+@@ -317,4 +319,25 @@
    if (!autoQuitTriggered && MenuSmokeFullMatchEnabled() &&
        EnvironmentManager::GetInstance().GetTime_ms() >= pageCreatedTime_ms + quitDelay_ms) {
      autoQuitTriggered = true;
