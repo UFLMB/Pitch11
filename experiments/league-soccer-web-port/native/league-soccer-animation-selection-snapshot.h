@@ -190,10 +190,10 @@ static_assert(sizeof(LSAnimationSelectionCommand) == 96, "Animation command ABI 
 static_assert(sizeof(LSAnimationSelectionQuery) == 68, "Animation query ABI changed");
 static_assert(sizeof(LSAnimationSelectionSample) == 12, "Animation sample ABI changed");
 static_assert(sizeof(LSAnimationSelectionProperty) == 136, "Animation property ABI changed");
-static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
+static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 60,
               "Animation snapshot command offset changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, query) ==
-                  48 + 5u * sizeof(uint32_t) + sizeof(LSAnimationSelectionCommand) * (LS_ANIMATION_SELECTION_MAX_COMMANDS + 1u),
+                  60 + sizeof(LSAnimationSelectionCommand) * (LS_ANIMATION_SELECTION_MAX_COMMANDS + 1u),
               "Animation snapshot query offset changed");
 #endif
 
