@@ -47,7 +47,7 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
 int main() {
   static_assert(sizeof(LSAnimationSelectionVec2) == 8);
   static_assert(sizeof(LSAnimationSelectionCommand) == 56);
-  static_assert(sizeof(LSAnimationSelectionSample) == 16);
+  static_assert(sizeof(LSAnimationSelectionSample) == 12);
   static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48);
   static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 944);
 
