@@ -58,10 +58,15 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
   s.animation_name_length = 9;
   std::memcpy(s.animation_name, "run_cycle", 10);
   s.generated_position_sample_count = 120;
-  s.captured_sample_count = 3;
-  s.samples[0] = {0, {0.0f, 0.0f}};
-  s.samples[1] = {60, {0.25f, 0.5f}};
-  s.samples[2] = {119, {0.5f, 1.0f}};
+  s.generated_captured_sample_count = 3;
+  s.generated_samples[0] = {0, {0.0f, 0.0f}};
+  s.generated_samples[1] = {60, {0.25f, 0.5f}};
+  s.generated_samples[2] = {119, {0.5f, 1.0f}};
+  s.source_animation_position_sample_count = 80;
+  s.source_animation_captured_sample_count = 3;
+  s.source_animation_samples[0] = {0, {0.0f, 0.0f}};
+  s.source_animation_samples[1] = {40, {0.2f, 0.4f}};
+  s.source_animation_samples[2] = {79, {0.4f, 0.8f}};
   s.incoming_movement = {1.0f, 0.0f};
   s.outgoing_movement = {4.0f, 0.0f};
   s.rotation_smuggle_offset_radians = 0.125f;
@@ -82,7 +87,8 @@ int main() {
   assert(s.selected_command_valid == 1 && s.selected_command.touch_target_player_id == 17);
   assert(s.property_count == 2 && s.properties[0].key_length == 21);
   assert(s.candidate_ids[0] == 4 && s.candidate_ids[1] == 11 && s.candidate_ids[2] == 19);
-  assert(s.samples[1].sample_index == 60);
+  assert(s.generated_samples[1].sample_index == 60);
+  assert(s.source_animation_samples[1].sample_index == 40);
   assert(ls_animation_selection_snapshot_validate(nullptr) == -1);
 
   LSAnimationSelectionSnapshot invalid = s;
@@ -124,6 +130,10 @@ int main() {
   invalid = s; invalid.selected_command_index = 2;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.candidate_ids[1] = 12;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.source_animation_captured_sample_count = LS_ANIMATION_SELECTION_MAX_SAMPLES + 1;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.source_animation_samples[1].sample_index = 80;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.samples[1].sample_index = 120;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
@@ -183,8 +193,9 @@ int main() {
   failed.selected_command_index = UINT32_MAX;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
 
-  /* Zero captured samples is valid even when the generated position array is larger. */
-  s.captured_sample_count = 0;
+  /* Zero captured samples are valid even when the source/generated arrays are larger. */
+  s.generated_captured_sample_count = 0;
+  s.source_animation_captured_sample_count = 0;
   assert(ls_animation_selection_snapshot_validate(&s) == 0);
 
   return 0;
