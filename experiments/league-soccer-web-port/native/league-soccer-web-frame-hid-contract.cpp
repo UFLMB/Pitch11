@@ -19,8 +19,9 @@ int main() {
   assert(hid.GetButton(e_ButtonFunction_Sprint));
   assert(!hid.GetPreviousButtonState(e_ButtonFunction_ShortPass));
   const Vector3 direction = hid.GetDirection();
-  assert(std::fabs(direction.coords[0] - 0.25f) < 0.0001f);
-  assert(std::fabs(direction.coords[1] + 0.75f) < 0.0001f);
+  const float diagonalLength = std::sqrt(0.25f * 0.25f + 0.75f * 0.75f);
+  assert(std::fabs(direction.coords[0] - (0.25f / diagonalLength)) < 0.0001f);
+  assert(std::fabs(direction.coords[1] - (-0.75f / diagonalLength)) < 0.0001f);
 
   assert(hid.SetFrame(1u << e_ButtonFunction_ShortPass, 0.0f, 0.0f));
   assert(hid.GetPreviousButtonState(e_ButtonFunction_ShortPass));
@@ -34,7 +35,10 @@ int main() {
   LSTickPlayerInput input{1, 4, 1u << e_ButtonFunction_Shot, 1u, -0.5f, 0.4f};
   assert(hid.SetPlayerInput(input));
   assert(hid.GetButton(e_ButtonFunction_Shot));
-  assert(std::fabs(hid.GetDirection().coords[0] + 0.5f) < 0.0001f);
+  const Vector3 inputDirection = hid.GetDirection();
+  const float inputLength = std::sqrt(0.5f * 0.5f + 0.4f * 0.4f);
+  assert(std::fabs(inputDirection.coords[0] - (-0.5f / inputLength)) < 0.0001f);
+  assert(std::fabs(inputDirection.coords[1] - (0.4f / inputLength)) < 0.0001f);
   input.valid = 0;
   assert(!hid.SetPlayerInput(input));
 
