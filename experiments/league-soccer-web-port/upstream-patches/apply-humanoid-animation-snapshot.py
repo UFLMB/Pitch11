@@ -136,7 +136,9 @@ bool Humanoid::NeedTouch(int animID, const PlayerCommand& command) {""",
     """    league_soccer_animation_snapshot::capture_selected(
         league_soccer_animation_snapshot::active_context, query, dataSet, *anims,
         *currentAnim->anim, currentAnim->id, static_cast<int32_t>(currentAnim->functionType),
-        static_cast<uint32_t>(std::max(0, currentAnim->frameNum)), currentAnim->positions, currentAnim->incomingMovement, currentAnim->outgoingMovement,
+        static_cast<uint32_t>(std::max(0, currentAnim->frameNum)), currentAnim->positions,
+        match->GetAnimPositionCache(currentAnim->anim), currentAnim->incomingMovement,
+        currentAnim->outgoingMovement,
         currentAnim->rotationSmuggle.end);
     return true;
   }
