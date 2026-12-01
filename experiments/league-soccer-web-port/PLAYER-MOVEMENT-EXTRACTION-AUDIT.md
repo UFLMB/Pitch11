@@ -45,7 +45,7 @@ It also reproduces the upstream separation between actual displacement and physi
 
 `physicsMovement = actualMovement - actionSmuggleMovement - movementSmuggleMovement - positionOffsetMovement * 0.5`
 
-This remains a narrow mathematical extraction. It does not yet include `CalculateMovementAtFrame` animation-cache sampling, body quaternion extraction, allowed body-direction quantization, velocity enum thresholds, or animation state progression. Those dependencies must be extracted separately before this can replace upstream `HumanoidBase::Process()`.
+This remains a narrow mathematical extraction. It does not include body quaternion extraction or animation state progression, and is not a replacement for upstream `HumanoidBase::Process()`.
 
 
 ## Non-quantized body-direction stage
@@ -70,7 +70,7 @@ The upstream implementation is now fully identified for this stage:
 - The chosen local direction is rotated back by the player's movement angle to produce the quantized world-space body direction.
 - Both non-quantized and quantized relative/world vectors and angles are retained in the helper output.
 
-This does not require guessing the allowed-direction table. Velocity classification remains an explicit input because the upstream `FloatToEnumVelocity` implementation and its threshold constants have not yet been located in the pinned source files inspected so far. The sprint/walk angle clamps remain based on the verified constants in `CalculateSpatialState`.
+This does not require guessing the allowed-direction table. Velocity classification is now supplied by the exact upstream thresholds in `velocitystate.hpp`. The sprint/walk angle clamps remain based on the verified constants in `CalculateSpatialState`.
 
 
 ## Exact velocity classification
@@ -85,3 +85,19 @@ Located the pinned upstream definition in `src/onthepitch/velocitystate.hpp`. Th
 This corrects the earlier three-state abstraction: upstream has four velocity classes, and dribble is a moving state. The body-angle adaptation now treats dribble as moving but applies the special angular clamp only to walk and sprint, matching `CalculateSpatialState`.
 
 The contract test covers values immediately below and exactly at each threshold, plus NaN rejection. These changes are still awaiting a confirmed CI run.
+
+
+## Animation position-cache movement sampling
+
+The pinned upstream source is `src/onthepitch/player/humanoid/humanoid_utils.cpp`, function `CalculateMovementAtFrame()`.
+
+- The input is the original animation position cache from `Match::GetAnimPositionCache(anim)`, not the per-animation cache after smuggle offsets.
+- Each adjacent 2D position delta is multiplied by 100 to produce metres/second for the 10 ms simulation tick.
+- Frame 0 uses the forward difference (cache[1] - cache[0]); the final cache frame uses the backward difference (last - previous). Both endpoint rules bypass smoothing.
+- Interior frames average the adjacent per-frame movement vectors over the inclusive window `frameNum - smoothFrames` through `frameNum + smoothFrames`, excluding frame 0 as a delta source and ignoring indices outside the cache.
+- The normal spatial-state call uses the current integer animation frame with `smoothFrames=1`.
+- The physics-vector call supplies a fractional frame expression to an unsigned-integer parameter. C++ therefore truncates that expression before the helper samples the cache; it does not interpolate between frame indices. The port API takes the already-truncated integer frame explicitly.
+
+A native contract helper now reproduces these rules, validates cache pointers/counts/frame bounds and finite cache coordinates, and bounds the smoothing window even for an extreme `smoothFrames` input. Tests cover both endpoints, an interior centred average, an integer frame sample, an oversized smoothing window, and invalid inputs.
+
+The helper header also now contains the body-direction and velocity-classification implementations exercised by the existing contract test. During this step, inspection of the actual branch file revealed those implementations were absent even though the test referenced them; they have been restored before extending the contract. CI must confirm the complete translation unit compiles and runs.
