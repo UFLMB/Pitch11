@@ -59,6 +59,34 @@ if guard_index != len(stages):
     )
 source = source[:selector_start] + "".join(instrumented_lines) + source[query_start:]
 
+# A kickoff taker is intentionally positioned over a stationary ball. The generic
+# pass selector's ball-distance / prediction guards can reject the kickoff pass
+# before it even queries the pass animation set. Preserve those guards for normal
+# gameplay, but bypass them for the designated kickoff taker's pass command.
+replace_once(
+    """  if (command.desiredFunctionType != e_FunctionType_Movement &&
+      command.desiredFunctionType != e_FunctionType_Trip &&
+      command.desiredFunctionType != e_FunctionType_Special &&
+      command.desiredFunctionType != e_FunctionType_Sliding) {""",
+    """  const bool kickoffPassSelection =
+      match->IsInSetPiece() && team->GetController()->GetPieceTaker() == player &&
+      (command.desiredFunctionType == e_FunctionType_ShortPass ||
+       command.desiredFunctionType == e_FunctionType_LongPass ||
+       command.desiredFunctionType == e_FunctionType_HighPass);
+  if (!kickoffPassSelection &&
+      command.desiredFunctionType != e_FunctionType_Movement &&
+      command.desiredFunctionType != e_FunctionType_Trip &&
+      command.desiredFunctionType != e_FunctionType_Special &&
+      command.desiredFunctionType != e_FunctionType_Sliding) {""",
+    "kickoff pass bypasses generic pre-query ball guards",
+)
+
+replace_once(
+    """      command.desiredFunctionType != e_FunctionType_Deflect && match->GetBallRetainer() != player) {""",
+    """      command.desiredFunctionType != e_FunctionType_Deflect &&
+      match->GetBallRetainer() != player && !kickoffPassSelection) {""",
+    "kickoff pass bypasses generic ball-prediction divergence guard",
+)
 
 replace_once(
     """      dataSet.push_back(
