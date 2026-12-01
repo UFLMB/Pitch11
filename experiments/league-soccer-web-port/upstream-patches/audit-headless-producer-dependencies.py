@@ -42,7 +42,7 @@ def ordered(name, function_signature, fragments):
     start = source.find(function_signature)
     if start < 0:
         raise SystemExit(f"{name}: missing function {function_signature}")
-    end = source.find("\\nvoid Match::", start + len(function_signature))
+    end = source.find("\nvoid Match::", start + len(function_signature))
     body = source[start:] if end < 0 else source[start:end]
     offsets = [body.find(fragment) for fragment in fragments]
     if any(offset < 0 for offset in offsets):
