@@ -309,6 +309,27 @@ jobs:
             -sEXPORTED_RUNTIME_METHODS=cwrap \
             -o build-wasm/league-soccer-matchclock.js
 
+      - name: Build extracted upstream ball prediction kernel for WebAssembly
+        working-directory: upstream
+        run: |
+          em++ -std=c++17 -O3 -I src -I ../pitch11/experiments/league-soccer-web-port/native \
+            ../pitch11/experiments/league-soccer-web-port/wasm/ballprediction-c-api.cpp \
+            build-wasm/libgf_ballphysicslib.a \
+            build-wasm/libgf_mathlib.a \
+            -sWASM=1 \
+            -sMODULARIZE=1 \
+            -sEXPORT_NAME=createLeagueSoccerBallPrediction \
+            -sENVIRONMENT=node,web \
+            -sALLOW_MEMORY_GROWTH=1 \
+            -sEXPORTED_FUNCTIONS=_league_soccer_ball_prediction_run,_malloc,_free \
+            -sEXPORTED_RUNTIME_METHODS=cwrap \
+            -o build-wasm/league-soccer-ball-prediction.js
+
+      - name: Smoke-test extracted upstream ball prediction kernel through WebAssembly
+        run: |
+          node pitch11/experiments/league-soccer-web-port/wasm/ballprediction-wasm-smoke.cjs \
+            "$GITHUB_WORKSPACE/upstream/build-wasm/league-soccer-ball-prediction.js"
+
       - name: Test browser adapter for upstream MatchClock WASM
         run: node --test pitch11/experiments/league-soccer-web-port/wasm/matchclock-browser-bridge.test.mjs
 
