@@ -16,8 +16,10 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
   s.player_id = 9;
   s.interruption_cause = 2;
   s.outcome = LS_ANIM_SELECTION_OUTCOME_SELECTED;
+  s.command_queue_count = 2;
   s.command_count = 2;
   s.selected_command_index = 1;
+  s.selected_command_valid = 1;
   s.commands[0].function_type = 0;
   s.commands[0].desired_velocity = 4.0f;
   s.commands[0].flags = LS_ANIM_COMMAND_USE_DESIRED_MOVEMENT;
@@ -30,6 +32,8 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
   s.commands[1].touch_forced_target_player_id = LS_ANIMATION_SELECTION_PLAYER_NONE;
   s.commands[1].touch_input_direction = {0.0f, -1.0f};
   s.commands[1].touch_desired_direction = {1.0f, 0.0f};
+  s.selected_command = s.commands[1];
+  s.rejected_animation_id = LS_ANIMATION_SELECTION_NONE;
   s.query.filter_flags = LS_ANIM_QUERY_BY_FUNCTION_TYPE | LS_ANIM_QUERY_BY_INCOMING_VELOCITY |
                          LS_ANIM_QUERY_INCOMING_VELOCITY_STRICT;
   s.query.pickup_ball = 1;
@@ -69,12 +73,13 @@ int main() {
   static_assert(sizeof(LSAnimationSelectionCommand) == 96);
   static_assert(sizeof(LSAnimationSelectionSample) == 12);
   static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48);
-  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 1584);
+  static_assert(offsetof(LSAnimationSelectionSnapshot, query) == 1680);
 
   LSAnimationSelectionSnapshot s = valid_selected_snapshot();
   assert(ls_animation_selection_snapshot_validate(&s) == 0);
   assert(s.selected_command_index == 1); /* not inferred from duplicate command values */
   assert(s.commands[1].touch_target_player_id == 17);
+  assert(s.selected_command_valid == 1 && s.selected_command.touch_target_player_id == 17);
   assert(s.property_count == 2 && s.properties[0].key_length == 21);
   assert(s.candidate_ids[0] == 4 && s.candidate_ids[1] == 11 && s.candidate_ids[2] == 19);
   assert(s.samples[1].sample_index == 60);
@@ -91,6 +96,17 @@ int main() {
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.captured_sample_count = LS_ANIMATION_SELECTION_MAX_SAMPLES + 1;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.command_queue_count = 1;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.selected_command_valid = 0;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.commands_truncated = 1;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
+  invalid = s; invalid.command_queue_count = 20;
+  invalid.command_count = LS_ANIMATION_SELECTION_MAX_COMMANDS;
+  invalid.commands_truncated = 1;
+  invalid.selected_command_index = 19;
+  assert(ls_animation_selection_snapshot_validate(&invalid) == 0);
   invalid = s; invalid.commands[0].flags = 0x80000000u;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.query.filter_flags = 0x80000000u;
@@ -145,9 +161,19 @@ int main() {
 
   /* Requeue rejection must not pretend a candidate was selected. */
   failed.outcome = LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED;
+  failed.rejected_animation_id = 7;
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_SAME_QUADRANT_REQUEUE;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
   failed.selected_animation_id = 7;
   assert(ls_animation_selection_snapshot_validate(&failed) == -1);
+  failed.selected_animation_id = LS_ANIMATION_SELECTION_NONE;
+  failed.outcome = LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED;
+  failed.rejected_animation_id = LS_ANIMATION_SELECTION_NONE;
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_REQUEUE_GUARD;
+  assert(ls_animation_selection_snapshot_validate(&failed) == 0);
+  failed.outcome = LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED;
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_MOVEMENT_SUITABILITY;
+  assert(ls_animation_selection_snapshot_validate(&failed) == 0);
 
   /* Empty command list requires the explicit no-command sentinel. */
   failed.selected_animation_id = LS_ANIMATION_SELECTION_NONE;
