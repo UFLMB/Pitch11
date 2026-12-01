@@ -12,7 +12,7 @@ struct BallProcessStepResult {
 
 inline BallProcessStepResult ProcessBallSimulationTick(
     BallSimulationState& state,
-    const BallPredictionOptions& options = BallPredictionOptions(),
+    const BallPredictionOptions& options,
     std::size_t historyCapacity) {
   BallProcessStepResult result;
   const BallPredictionResult prediction = CalculateBallPrediction(state, options);
