@@ -49,7 +49,7 @@ function fakeModule() {
       else if (state.phase === 7) { state.phase = state.penalties && state.goals[0] === state.goals[1] ? 8 : 9; state.stoppage = 0; return state.phase === 9 ? 1 : 0; }
       return 0;
     },
-    league_soccer_match_clock_stoppage_minutes: (_g, goals, cards, end) => Math.min(end > 90 ? 2 : 5, 1 + goals + Math.floor((cards + 1) / 2) + (end === 90 ? 1 : 0))
+    league_soccer_match_clock_stoppage_minutes: (goals, cards, end) => Math.min(end > 90 ? 2 : 5, 1 + goals + Math.floor((cards + 1) / 2) + (end === 90 ? 1 : 0))
   };
   return {
     state,
