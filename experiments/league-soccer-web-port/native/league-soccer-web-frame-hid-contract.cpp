@@ -3,6 +3,12 @@
 #include <cstdint>
 
 #include "league-soccer-web-frame-hid.hpp"
+#include "league-soccer-web-frame-tick.hpp"
+
+static int32_t verify_web_tick(const LSTickContext*, void* user_data) {
+  auto* hid = static_cast<LSWebFrameHIDevice*>(user_data);
+  return (hid && hid->GetButton(e_ButtonFunction_Shot)) ? 73 : -73;
+}
 
 int main() {
   LSWebFrameHIDevice hid;
@@ -45,5 +51,12 @@ int main() {
   assert(!hid.GetButton(e_ButtonFunction_LongPass));
   context.input_count = LS_TICK_CONTEXT_MAX_INPUTS + 1u;
   assert(!hid.ApplyPlayerFrame(context, 0, 7));
+
+  context.input_count = 1u;
+  context.inputs[0] = {0, 7, 1u << e_ButtonFunction_Shot, 1u, 0.0f, 0.6f};
+  LSWebFrameTickBinding binding{&hid, 0, 7, verify_web_tick, &hid};
+  assert(ls_web_frame_tick(&context, &binding) == 73);
+  assert(hid.GetButton(e_ButtonFunction_Shot));
+  assert(ls_web_frame_tick(&context, nullptr) == -1);
   return 0;
 }
