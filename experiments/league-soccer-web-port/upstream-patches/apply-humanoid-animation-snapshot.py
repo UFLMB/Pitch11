@@ -11,6 +11,14 @@ source = source_path.read_text(encoding="utf-8")
 
 
 def 
+replace_once(old: str, new: str, label: str) -> None:
+    global source
+    count = source.count(old)
+    if count != 1:
+        raise SystemExit(f"{label}: expected exactly one source match, found {count}")
+    source = source.replace(old, new, 1)
+
+
 # Instrument every early return before CrudeSelectionQuery construction. The first
 # three are the audited ball guards; the remaining eleven are requeue guards.
 selector_start = source.index("bool Humanoid::SelectAnim(")
@@ -47,13 +55,6 @@ if guard_index != len(stages):
         f"pre-query guard count changed: expected {len(stages)}, found {guard_index}"
     )
 source = source[:selector_start] + "".join(instrumented_lines) + source[query_start:]
-
-replace_once(old: str, new: str, label: str) -> None:
-    global source
-    count = source.count(old)
-    if count != 1:
-        raise SystemExit(f"{label}: expected exactly one source match, found {count}")
-    source = source.replace(old, new, 1)
 
 
 replace_once(
