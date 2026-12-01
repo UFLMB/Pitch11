@@ -81,7 +81,7 @@ replace_once(
     """        if (!allowAnim) {
           if (player->GetDebug())
             printf(
-                "nope, too wrong! (%s) (%f to %f)\n", bestWeGot->GetName().c_str(),
+                "nope, too wrong! (%s) (%f to %f)\\n", bestWeGot->GetName().c_str(),
                 FixAngle(bestWeGot->GetOutgoingDirection().GetAngle2D()),
                 FixAngle(command.desiredDirection.GetRotated2D(-spatialState.angle).GetAngle2D()));
           return false;
@@ -89,7 +89,7 @@ replace_once(
     """        if (!allowAnim) {
           if (player->GetDebug())
             printf(
-                "nope, too wrong! (%s) (%f to %f)\n", bestWeGot->GetName().c_str(),
+                "nope, too wrong! (%s) (%f to %f)\\n", bestWeGot->GetName().c_str(),
                 FixAngle(bestWeGot->GetOutgoingDirection().GetAngle2D()),
                 FixAngle(command.desiredDirection.GetRotated2D(-spatialState.angle).GetAngle2D()));
           league_soccer_animation_snapshot::capture_suitability_rejection(
