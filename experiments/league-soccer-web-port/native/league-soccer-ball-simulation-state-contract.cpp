@@ -16,7 +16,16 @@ bool same(const blunted::Vector3& a, const blunted::Vector3& b) {
 
 int main() {
   BallSimulationState state;
-  state.physics.ballRadius = 0.11f;
+  if (!near(state.physics.bounce, 0.62f) ||
+      !near(state.physics.linearBounce, 0.06f) ||
+      !near(state.physics.drag, 0.015f) ||
+      !near(state.physics.friction, 0.04f) ||
+      !near(state.physics.linearFriction, 1.38f) ||
+      !near(state.physics.gravity, -9.81f) ||
+      !near(state.physics.grassHeight, 0.025f) ||
+      !near(state.physics.ballRadius, 0.11f) ||
+      !near(state.physics.wetness, 0.0f)) return 8;
+
   ResetBallSimulationState(state, blunted::Vector3(2, 3, 0), 4);
 
   if (state.predictions.size() != 4 ||
