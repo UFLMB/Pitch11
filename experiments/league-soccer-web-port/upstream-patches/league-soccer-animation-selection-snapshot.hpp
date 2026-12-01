@@ -248,7 +248,8 @@ inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery&
                              const CandidateSet& candidates, const AnimCollection& collection,
                              const Animation& animation, int32_t animation_id,
                              int32_t function_type, uint32_t start_frame,
-                             const std::vector<Vector3>& positions,
+                             const std::vector<Vector3>& generated_positions,
+                             const std::vector<Vector3>& source_animation_positions,
                              const Vector3& incoming_movement, const Vector3& outgoing_movement,
                              float rotation_smuggle_offset) {
   if (!context) return;
@@ -269,21 +270,28 @@ inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery&
                       s.animation_name_length, s.animation_name_truncated,
                       animation.GetNameRef());
 
-  s.generated_position_sample_count = static_cast<uint32_t>(positions.size());
-  const uint32_t n = s.generated_position_sample_count;
-  const uint32_t indices[6] = {0u, n > 1u ? 1u : 0u, n / 4u, n / 2u,
-                               n > 1u ? n - 2u : 0u, n > 0u ? n - 1u : 0u};
-  for (uint32_t i = 0; i < 6u && n > 0u; ++i) {
-    const uint32_t index = indices[i];
-    bool duplicate = false;
-    for (uint32_t j = 0; j < s.captured_sample_count; ++j)
-      if (s.samples[j].sample_index == index) duplicate = true;
-    if (duplicate || index >= n || s.captured_sample_count >= LS_ANIMATION_SELECTION_MAX_SAMPLES)
-      continue;
-    LSAnimationSelectionSample& sample = s.samples[s.captured_sample_count++];
-    sample.sample_index = index;
-    sample.position = {positions[index].coords[0], positions[index].coords[1]};
-  }
+  const auto copy_samples = [](const std::vector<Vector3>& positions, uint32_t& count,
+                               uint32_t& captured, LSAnimationSelectionSample* samples) {
+    count = static_cast<uint32_t>(positions.size());
+    const uint32_t indices[6] = {
+        0u, count > 1u ? 1u : 0u, count / 4u, count / 2u,
+        count > 1u ? count - 2u : 0u, count > 0u ? count - 1u : 0u};
+    for (uint32_t i = 0; i < 6u && count > 0u; ++i) {
+      const uint32_t index = indices[i];
+      bool duplicate = false;
+      for (uint32_t j = 0; j < captured; ++j)
+        if (samples[j].sample_index == index) duplicate = true;
+      if (duplicate || index >= count || captured >= LS_ANIMATION_SELECTION_MAX_SAMPLES)
+        continue;
+      LSAnimationSelectionSample& sample = samples[captured++];
+      sample.sample_index = index;
+      sample.position = {positions[index].coords[0], positions[index].coords[1]};
+    }
+  };
+  copy_samples(generated_positions, s.generated_position_sample_count,
+               s.generated_captured_sample_count, s.generated_samples);
+  copy_samples(source_animation_positions, s.source_animation_position_sample_count,
+               s.source_animation_captured_sample_count, s.source_animation_samples);
   s.incoming_movement = copy_vec2(incoming_movement);
   s.outgoing_movement = copy_vec2(outgoing_movement);
   s.rotation_smuggle_offset_radians = rotation_smuggle_offset;
