@@ -79,6 +79,7 @@ int main() {
   assert(near(bodyOut.world_direction_quantized.y, 0.0f));
 
   bodyIn.velocity_class = 1;
+  bodyIn.movement_angle_radians = 0.0f;
   bodyIn.body_direction_world = {1.0f, 0.0f};
   assert(ls_calculate_body_direction(&bodyIn, &bodyOut) == 0);
   assert(near(bodyOut.relative_angle_radians,
