@@ -93,3 +93,22 @@ The first scene-independent portion of the upstream `Ball::Process()` sequence i
 - The native contract is added to the WASM spike workflow's C++ contract stage.
 
 This is a state-transition extraction, not yet a complete authoritative match tick: upstream collision ordering in `Match::CheckBallCollisions()`, referee processing, player/team updates and the MentalImage snapshot remain separate dependencies. The history capacity is deliberately supplied by the caller rather than guessed.
+
+
+## Extraction progress update — MentalImage history storage
+
+The pinned upstream source is `src/onthepitch/AIsupport/mentalimage.cpp` and `src/onthepitch/match.cpp`.
+
+Verified upstream behavior:
+- `MentalImage::TakeSnapshot()` copies active players from team 0 then team 1, including team ID, side, player ID, position, direction/body direction, float velocity, movement, formation entry and dynamic formation entry; it then copies the ball prediction array.
+- `Match::Process()` inserts each new MentalImage at the front of `mentalImages` and removes the back when the size exceeds 30.
+- `Match::GetMentalImage(history_ms)` computes `int(round(float(history_ms) / 10.0))`, clamps to the available range, and sets the selected image's negative timestamp to `index * 10`.
+- `Match::ResetSituation()` clears the history.
+- The MentalImage itself caps extrapolated player position deviation at 2.5 m, movement deviation at `walkVelocity`, and ball prediction deviation at 2.5 m. Those data reconstruction rules remain in the existing pointer-free JS snapshot adapter; this native extraction handles history ownership and lookup only.
+
+Implemented:
+- `native/league-soccer-mental-image-history.hpp`: generic value-owned history with newest-at-index-zero ordering, 30-entry cap, 10 ms lookup rounding/clamping, negative timestamp metadata, and safe empty-history result.
+- `native/league-soccer-mental-image-history-contract.cpp`: verifies ordering, trimming, round-up/round-down behavior, negative and over-age clamping, reset/clear, and reuse.
+- The native contract is included in the WASM spike workflow.
+
+Boundary: this is the native history container, not yet the live upstream `MentalImage::TakeSnapshot()` producer. It intentionally does not manufacture PlayerImage values or replace upstream Player/Team access. The next seam is to supply a pointer-free active-player and ball-prediction capture payload from the real upstream match state, then compare the resulting snapshot values with the existing JS decoder.
