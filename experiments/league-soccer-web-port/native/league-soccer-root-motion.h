@@ -36,7 +36,7 @@ typedef struct LSRootMotionOutput {
 typedef struct LSBodyDirectionInput {
   LSRootMotionVec2 body_direction_world;
   float movement_angle_radians;
-  uint32_t velocity_class; /* 0 idle, 1 walk, 2 sprint */
+  uint32_t velocity_class; /* 0 idle, 1 dribble, 2 walk, 3 sprint */
 } LSBodyDirectionInput;
 
 typedef struct LSBodyDirectionOutput {
