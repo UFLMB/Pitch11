@@ -80,7 +80,6 @@ void test_post_query_rejections() {
 
   {
     CaptureContext context = make_context(200u);
-    DataSet empty;
     capture_no_candidate(&context, query);
     const auto record = read_only_record();
     assert(record.outcome == LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE);
