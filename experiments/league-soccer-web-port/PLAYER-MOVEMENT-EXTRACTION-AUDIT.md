@@ -279,3 +279,10 @@ The snapshot ABI was expanded to v2 from the pinned upstream field inventory:
 Native contract tests for schema v2 passed in GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240), commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The full workflow completed successfully, including native patched League-Soccer compilation and the WASM/parity/browser contract steps.
 
 Runtime capture is still not implemented. The current upstream patch only captures PlayerController data. The animation-selection schema is now more complete, but there is no `HumanoidBase::SelectAnim()` observer, no verified animation-collection generation source, and no runtime test proving exact queue-index/candidate/outcome capture. Do not claim animation snapshot runtime parity until those pieces exist and are tested.
+
+
+## Animation collection generation
+
+The isolated upstream patch `0002-add-animation-collection-revision.patch` adds a monotonic 64-bit `AnimCollection` revision. It advances at construction, after `Clear()`, and after `Load()`; `GetRevision()` is read-only. This gives future animation-selection snapshots a generation identity without exporting pointers or relying on collection indices alone.
+
+The patch applied and the patched native League-Soccer library compiled successfully in GitHub Actions run [46590080548](https://github.com/UFLMB/Pitch11/actions/runs/46590080548), which also passed the full configured workflow. This is metadata groundwork only; the runtime `SelectAnim()` observer is still pending.
