@@ -31,7 +31,7 @@ extern "C" int32_t ls_tick_context_is_valid(const LSTickContext* context) {
 
 int main() {
   static_assert(offsetof(LSTickContext, inputs) == 36, "input offset mismatch");
-  static_assert(sizeof(LSTickContext) == 652, "context size mismatch");
+  static_assert(sizeof(LSTickContext) == 564, "context size mismatch");
 
   LSTickContext context{};
   context.schema_version = LS_TICK_CONTEXT_SCHEMA_VERSION;
