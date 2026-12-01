@@ -308,8 +308,10 @@ Consequently, the runtime animation-decision snapshot is attached to the queue a
 ## Animation-selection observer native build checkpoint (2026-12-01)
 
 The isolated runtime observer patch set now applies to pinned upstream commit
-`087414cde936c3e26ed0b8c244d9d85425ec5657`. In GitHub Actions run
-[46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045), the
+`087414cde936c3e26ed0b8c244d9d85425ec5657`. The CI uses an exact-source
+Python patcher that fails closed unless each expected selector anchor appears
+exactly once. In GitHub Actions run
+[46594660607](https://github.com/UFLMB/Pitch11/actions/runs/46594660607), the
 following steps completed successfully:
 
 - upstream patch application and observer-header integration;
@@ -321,8 +323,9 @@ following steps completed successfully:
 - patched native League-Soccer controller/game-library compilation.
 
 The complete configured workflow subsequently passed in runs
-[46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045) and
-[46594149131](https://github.com/UFLMB/Pitch11/actions/runs/46594149131)
+[46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045),
+[46594149131](https://github.com/UFLMB/Pitch11/actions/runs/46594149131), and
+[46594660607](https://github.com/UFLMB/Pitch11/actions/runs/46594660607)
 (28/28 steps each), including WASM physics build/smoke test, parity checks,
 browser bridge/fixed-step/frame contracts, and demo packaging. This checkpoint still
 does not close the animation milestone: no browser-side Humanoid animation
