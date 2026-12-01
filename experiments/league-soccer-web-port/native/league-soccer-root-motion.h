@@ -33,6 +33,19 @@ typedef struct LSRootMotionOutput {
   LSRootMotionVec2 physics_movement_mps;
 } LSRootMotionOutput;
 
+typedef struct LSBodyDirectionInput {
+  LSRootMotionVec2 body_direction_world;
+  float movement_angle_radians;
+  uint32_t velocity_class; /* 0 idle, 1 walk, 2 sprint */
+} LSBodyDirectionInput;
+
+typedef struct LSBodyDirectionOutput {
+  LSRootMotionVec2 relative_direction_nonquantized;
+  LSRootMotionVec2 world_direction_nonquantized;
+  float relative_angle_radians;
+  float world_angle_radians;
+} LSBodyDirectionOutput;
+
 /*
  * Extracted from HumanoidBase::CalculateSpatialState at the pinned upstream
  * revision. The upstream engine reports movement in metres/second by
