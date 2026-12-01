@@ -49,6 +49,7 @@ jobs:
           grep -F "capture_selected(" upstream/src/onthepitch/player/humanoid/humanoid.cpp
           grep -F "capture_need_touch_rejection(" upstream/src/onthepitch/player/humanoid/humanoid.cpp
           grep -F "GetAnimPositionCache(currentAnim->anim)" upstream/src/onthepitch/player/humanoid/humanoid.cpp
+          grep -F "[match-runtime-smoke]" upstream/src/onthepitch/match.cpp
 
       - name: Compile and run native controller snapshot ABI contract
         run: |
