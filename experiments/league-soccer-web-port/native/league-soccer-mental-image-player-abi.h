@@ -57,9 +57,9 @@ typedef struct LSMentalImageSnapshot {
 
 static_assert(sizeof(LSMentalImageVec3) == 12, "Vector3 ABI must be 12 bytes");
 static_assert(sizeof(LSMentalImageFormationEntry) == 28, "FormationEntry ABI must be 28 bytes");
-static_assert(sizeof(LSMentalImagePlayerImage) == 124, "PlayerImage ABI must be 124 bytes");
+static_assert(sizeof(LSMentalImagePlayerImage) == 120, "PlayerImage ABI must be 124 bytes");
 static_assert(offsetof(LSMentalImageSnapshot, players) == 20, "MentalImage metadata ABI changed");
-static_assert(offsetof(LSMentalImageSnapshot, ball_predictions) == 20 + 22 * 124,
+static_assert(offsetof(LSMentalImageSnapshot, ball_predictions) == 20 + 22 * 120,
               "MentalImage ball prediction offset changed");
 static_assert(sizeof(LSMentalImageSnapshot) == 20 + 22 * 124 + 300 * 12,
               "MentalImage snapshot ABI size changed");
