@@ -75,3 +75,13 @@ contract test, not a live match playback test. The next parity stage must
 exercise the combined sequence against deterministic upstream runtime
 fixtures and compare the captured selected animation/root samples. No Pitch11
 animation replacement or browser playback is introduced here.
+
+
+## CI verification
+
+GitHub Actions run [46598025464](https://github.com/UFLMB/Pitch11/actions/runs/46598025464)
+passed the extracted frame-step contract together with the root-motion
+contract, the schema v5 snapshot contract, and the patched native
+League-Soccer library build. The frame/root-motion fixture specifically
+verifies that the original animation cache is sampled at the pre-increment
+frame before the exact end-frame switch and successful frame-zero reset.
