@@ -138,7 +138,7 @@ void test_post_query_rejections() {
 }
 
 void test_selected_animation_capture() {
-  CrudeSelectionQuery query;
+  CrudeSelectionQuery query = make_query();
   DataSet candidates;
   candidates.push_back(4);
 
