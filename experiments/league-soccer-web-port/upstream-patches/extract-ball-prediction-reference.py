@@ -15,18 +15,50 @@ open_brace = source.find("{", start)
 if open_brace < 0:
     raise SystemExit("prediction function opening brace not found")
 
-depth = 0
-end = None
-for index in range(open_brace, len(source)):
-    if source[index] == "{":
-        depth += 1
-    elif source[index] == "}":
-        depth -= 1
-        if depth == 0:
-            end = index
-            break
-if end is None:
-    raise SystemExit("prediction function closing brace not found")
+def matching_brace(text: str, open_index: int) -> int:
+    depth = 0
+    state = "code"
+    i = open_index
+    while i < len(text):
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < len(text) else ""
+        if state == "code":
+            if ch == "/" and nxt == "/":
+                state = "line"
+                i += 2
+                continue
+            if ch == "/" and nxt == "*":
+                state = "block"
+                i += 2
+                continue
+            if ch == '"':
+                state = "string"
+            elif ch == "'":
+                state = "char"
+            elif ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+                if depth == 0:
+                    return i
+        elif state == "line":
+            if ch == "\n":
+                state = "code"
+        elif state == "block":
+            if ch == "*" and nxt == "/":
+                state = "code"
+                i += 2
+                continue
+        elif state in ("string", "char"):
+            if ch == "\\":
+                i += 2
+                continue
+            if (state == "string" and ch == '"') or (state == "char" and ch == "'"):
+                state = "code"
+        i += 1
+    raise SystemExit("unbalanced C++ braces in upstream source")
+
+end = matching_brace(source, open_brace)
 body = source[open_brace + 1:end]
 
 def remove_block(text: str, marker: str) -> str:
@@ -34,18 +66,9 @@ def remove_block(text: str, marker: str) -> str:
     if pos < 0:
         raise SystemExit(f"expected upstream block not found: {marker}")
     brace = text.find("{", pos)
-    depth = 0
-    close = None
-    for i in range(brace, len(text)):
-        if text[i] == "{":
-            depth += 1
-        elif text[i] == "}":
-            depth -= 1
-            if depth == 0:
-                close = i
-                break
-    if close is None:
-        raise SystemExit(f"unterminated upstream block: {marker}")
+    if brace < 0:
+        raise SystemExit(f"opening brace not found for upstream block: {marker}")
+    close = matching_brace(text, brace)
     return text[:pos] + "      if (woodwork) result.events.woodwork = true;" + text[close + 1:]
 
 # Replace only the presentation side effects; preserve the upstream collision decision.
