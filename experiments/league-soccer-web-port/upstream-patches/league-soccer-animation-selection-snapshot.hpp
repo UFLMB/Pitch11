@@ -22,12 +22,18 @@ struct CaptureContext {
   bool movement_idle_fallback = false;
 };
 
+struct RuntimeTotals {
+  uint64_t total_decisions = 0;
+  std::array<uint64_t, 8> outcomes{};
+};
+
 inline std::array<LSAnimationSelectionSnapshot, kMaxRecordsPerTick> records{};
 inline std::mutex records_mutex;
 inline uint32_t record_count = 0;
 inline uint32_t dropped_record_count = 0;
 inline uint64_t current_tick = UINT64_MAX;
 inline uint64_t next_capture_sequence = 1;
+inline RuntimeTotals cumulative_runtime_totals{};
 inline thread_local CaptureContext* active_context = nullptr;
 
 inline LSAnimationSelectionVec2 copy_vec2(const blunted::Vector3& value) {
@@ -111,6 +117,9 @@ inline void publish(CaptureContext& context) {
   std::lock_guard<std::mutex> lock(records_mutex);
   LSAnimationSelectionSnapshot& s = context.snapshot;
   s.capture_sequence = next_capture_sequence++;
+  ++cumulative_runtime_totals.total_decisions;
+  if (s.outcome < cumulative_runtime_totals.outcomes.size())
+    ++cumulative_runtime_totals.outcomes[s.outcome];
   if (s.simulation_tick != current_tick) {
     current_tick = s.simulation_tick;
     record_count = 0;
@@ -349,6 +358,10 @@ inline uint32_t count() {
 inline uint32_t dropped() {
   std::lock_guard<std::mutex> lock(records_mutex);
   return dropped_record_count;
+}
+inline RuntimeTotals get_runtime_totals() {
+  std::lock_guard<std::mutex> lock(records_mutex);
+  return cumulative_runtime_totals;
 }
 
 }  // namespace league_soccer_animation_snapshot
