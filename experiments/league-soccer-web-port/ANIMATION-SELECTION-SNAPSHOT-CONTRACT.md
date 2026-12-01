@@ -281,3 +281,38 @@ captured query/candidate/selected data match the live native decision,
 measurement of mutex/capture overhead, and frame-progression/root-motion
 parity tests. Browser animation playback and Pitch11 animation migration
 remain deferred.
+
+
+## Animation-selection observer schema v5 — source cache and generated samples
+
+Schema v5 separates two position sources that must not be conflated:
+
+- `source_animation_position_sample_count` and
+  `source_animation_samples` are copied from the raw animation position cache
+  returned by `Match::GetAnimPositionCache(currentAnim->anim)`. This is the
+  cache used by the upstream `CalculateMovementAtFrame()` path for
+  `SpatialState::animMovement`.
+- `generated_position_sample_count` and `generated_samples` are copied from
+  `currentAnim->positions`, assigned by the selected action's generated
+  `positions_tmp` after upstream physics/action generation. These are the
+  generated per-animation root samples, not the raw source cache.
+
+Both arrays carry independent counts, bounded sample counts, ordered sample
+indices, and finite-value validation. The observer copies representative
+bounded indices from each source without changing either upstream vector.
+The native contract now checks bounds, ordering, finiteness, and the two
+independent sample counts.
+
+GitHub Actions run [46598025464](https://github.com/UFLMB/Pitch11/actions/runs/46598025464)
+completed successfully on experiment commit
+`91e18259428919c8b26faa216d80073ca7b4a05f`. It passed schema v5 tests,
+the frame-step/root-motion contracts, exact-source Humanoid patching, patched
+native League-Soccer library compilation, WASM build/smoke test, native-vs-JS
+parity checks, and browser frame contracts.
+
+The observer is now able to report both source-cache and generated-root
+samples at the successful animation-selection boundary. This still does not
+prove full animation playback parity: the bounded samples are diagnostic
+summaries, and deterministic live-match fixtures are still needed to compare
+all relevant frame values, selection outcomes, and root-motion/SpatialState
+results.
