@@ -8,9 +8,9 @@ League-Soccer / GameplayFootball owns match state and gameplay behavior. Pitch11
 
 ## Current input adapter status
 
-- Implemented on the experiment branch: `LSWebFrameHIDevice` implements upstream `IHIDevice`; frame buttons/axes and previous button states are covered by native contract tests.
+- Implemented on the experiment branch: `LSWebFrameHIDevice` implements upstream `IHIDevice`; frame buttons/axes and previous button states are covered by native contract tests. `LSWebControllerSlot` owns the device and appends its stable pointer to the existing `std::vector<IHIDevice*>` consumed by `Match`; it exposes the controller index for side selection.
 - Implemented: tick-context validation/routing helper and callback bridge. The bridge now queries the current native selected-player ID every simulation tick, routes that player's frame, clears input when no player is selected, and then invokes the supplied simulation tick callback.
-- Not implemented: browser host creates/owns the device, passes it through `Match`'s controller vector, calls `Match::Process()` from a browser loop, or delivers selected team/controller input end-to-end. The callback must be wired to `HumanGamer::GetSelectedPlayerID()` and the simulation callback to the actual authoritative tick; tests currently validate the bridge with stand-in callbacks.
+- Not implemented: browser host creates/owns the device, passes it through `Match`'s controller vector, calls `Match::Process()` from a browser loop, or delivers selected team/controller input end-to-end. The host must retain `LSWebControllerSlot` for the full lifetime of `Match`, pass the controller vector into `Match`, and choose the returned controller index for the intended side. The selected-player callback must be wired to that team's `HumanGamer::GetSelectedPlayerID()` and the simulation callback to the actual authoritative tick; tests currently validate the bridge with stand-in callbacks.
 - Important upstream behavior: `Match` receives `std::vector<IHIDevice*>`; `UpdateControllerSetup()` attaches each device to a `HumanGamer`; `HumanGamer`'s `HumanController` is reassigned to the selected player during player switching. Therefore live browser input should normally be routed to the human gamer/controller slot, not hard-bound to a player ID that changes during gameplay.
 
 ## Proposed runtime boundary
