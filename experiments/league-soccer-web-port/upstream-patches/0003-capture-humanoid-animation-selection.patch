@@ -37,7 +37,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 diff --git a/src/menu/ingame/gameover.cpp b/src/menu/ingame/gameover.cpp
 --- a/src/menu/ingame/gameover.cpp
 +++ b/src/menu/ingame/gameover.cpp
-@@ -1,12 +1,14 @@
+@@ -1,13 +1,15 @@
  #include "gameover.hpp"
  
  #include <algorithm>
