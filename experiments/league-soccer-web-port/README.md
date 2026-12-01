@@ -82,11 +82,38 @@ This audit is a scope guard: do not claim a browser port or multiplayer is compl
 
 ## Player decision-to-animation command boundary
 
-The next extraction boundary is the upstream `PlayerCommandQueue` passed from `PlayerBase::RequestCommand()` / controller implementations into `Humanoid::Process()` and `HumanoidBase::SelectAnim()`. At the pinned upstream revision, the command structure is declared in `src/gamedefines.hpp`: function type, desired movement/look-at, strict-movement mode, optional touch metadata, trip parameters, special variables, and modifier bits.
+The next extraction boundary is the upstream `PlayerCommandQueue` passed from `PlayerBase::RequestCommand()` / controller implementations into `Humanoid::Process()` and its active derived `Humanoid::SelectAnim()` override. At the pinned upstream revision, the command structure is declared in `src/gamedefines.hpp`: function type, desired movement/look-at, strict-movement mode, optional touch metadata, trip parameters, special variables, and modifier bits.
 
 `player-command-contract.mjs` defines a versioned, immutable, pointer-free DTO for that existing command shape. Player pointers in upstream `TouchInfo` are represented by stable player IDs at the boundary. Its tests validate enum names, numeric/vector fields, optional touch data, identity, and immutability. CI runs these tests with the match clock and frame snapshot contract.
 
-This is still a **transport contract only**: it does not call `ElizaController`, make tactical decisions, generate commands, select animations, or update player positions. The pinned source audit shows why the split must be staged: `PlayerBase::Process()` invokes controller then humanoid in one update; `PlayerController::Process()` obtains reaction-time-filtered `MentalImage`; `ElizaController::RequestCommand()` and `TeamAIController::Process()` read live Match/Team/Player objects; `Humanoid::Process()` and `HumanoidBase::Process()` combine gameplay spatial state, animation selection, and render-facing animation buffers. The next extraction must preserve the upstream order and behavior while replacing object-pointer dependencies with explicit state/query interfaces—no substitute AI or movement algorithm should be introduced.
+## Active Humanoid animation-selection observer
+
+The experiment now instruments the real match-player path: the command queue at
+`Humanoid::Process()` and the derived `Humanoid::SelectAnim()` decision path.
+A bounded per-call context preserves the exact queue index (including duplicate
+command values). Schema v3 captures the selected animation identity and name,
+frame count, collection revision, bounded original-position samples,
+incoming/outgoing movement, rotation-smuggle offset, and the final ordered
+candidate IDs. It distinguishes selected, movement-idle fallback,
+no-candidate, movement-suitability rejection, same-quadrant requeue rejection,
+and generic selection failure. Early pre-query guards are recorded as
+`PRE_QUERY_REJECTED/UNCLASSIFIED`; their exact reason remains a known gap.
+
+The observer is applied by an exact-source Python patcher that fails unless
+each expected upstream code anchor occurs exactly once. GitHub Actions run
+[46594660607](https://github.com/UFLMB/Pitch11/actions/runs/46594660607)
+passed all 28 configured steps, including native patched-game-library
+compilation, the five native ABI/root-motion contracts, WASM physics build,
+native parity checks, browser frame contracts, and demo packaging.
+
+This is an observation/validation seam only. League-Soccer animation
+selection, animation assets, frame progression, interruption/requeue logic,
+and physics-vector generation remain authoritative and unchanged. It does
+not yet provide browser-side Humanoid animation playback or prove full
+native-vs-browser animation-decision parity; the animation milestone remains
+open.
+
+This is still a **transport contract only**: it does not call `ElizaController`, make tactical decisions, generate commands, select animations, or update player positions. The pinned source audit shows why the split must be staged: `PlayerBase::Process()` invokes controller then humanoid in one update; `PlayerController::Process()` obtains reaction-time-filtered `MentalImage`; `ElizaController::RequestCommand()` and `TeamAIController::Process()` read live Match/Team/Player objects; `Humanoid::Process()` and its derived `Humanoid::SelectAnim()` combine gameplay spatial state, animation selection, and render-facing animation buffers. Actual match players do not use the base-class selector as their active dispatch path. The next extraction must preserve the upstream order and behavior while replacing object-pointer dependencies with explicit state/query interfaces—no substitute AI or movement algorithm should be introduced.
 
 ## Upstream Eliza pass-safety calculation
 
