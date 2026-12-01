@@ -244,27 +244,25 @@ capture seam, outcome instrumentation requirements, and parity gate are
 specified in `ANIMATION-SELECTION-SNAPSHOT-CONTRACT.md`.
 
 Important boundary: the existing controller snapshot is taken before the
-humanoid's animation selection. It cannot be used to claim which animation
-was ultimately selected or which root samples were generated. Those values
-must be observed inside the real `HumanoidBase::SelectAnim()` success path;
-failed/rejected requeues must be recorded at their actual decision points.
-No runtime hook or selector rewrite is claimed by this documentation step.
+humanoid's animation selection. It cannot report the selected animation or
+the final generated root samples. Those values are now observed through a
+bounded per-call context at the actual `Humanoid::Process()` queue call site
+and the derived `Humanoid::SelectAnim()` path. The selector itself remains
+unchanged; no second selector or animation replacement state machine is used.
 
-The next implementation step is to add the bounded C ABI decision record and
-native contract tests, then instrument the upstream seam without changing
-selection behavior. The full candidate list should only be copied at the
-point where its actual ordered contents are available. If this cannot be
-done without affecting upstream behavior, preserve the upstream implementation
-and document the narrower observable boundary instead.
+The candidate list is copied only after the upstream filtering/ranking stages.
+The observer currently distinguishes selected, no-candidate,
+movement-suitability, and generic selection-failure outcomes. Pre-query
+ball/requeue guards and same-quadrant requeue rejection still need more
+specific outcome instrumentation.
 
 
 ## Animation-selection snapshot implementation status (2026-12-01)
 
-- The version-1 C ABI header and standalone native validator contract are implemented. The workflow compiles and executes that contract with `-Wall -Wextra -Werror`.
-- GitHub Actions run [46588594061](https://github.com/UFLMB/Pitch11/actions/runs/46588594061) completed with conclusion `success` on experiment-branch commit `a361fa4f2dca7f48f13f6da0d441663aa9c9b084`. The same run compiled the patched native League-Soccer library, built the upstream physics WASM module, and passed the other configured parity/contract tests.
-- This success validates the v1 ABI and current configured build/test suite only. It does not mean an animation-selection runtime hook exists: the applied upstream patch currently captures PlayerController data; it does not instrument `HumanoidBase::SelectAnim()`.
-- A source inventory against pinned `gamedefines.hpp`, `animcollection.hpp`, and `base/properties.hpp` found that v1 omits PlayerCommand presence/touch fields and most CrudeSelectionQuery flags/values. The v1 `filter_flags` is not yet a documented complete mapping, and the collection revision is only a placeholder until a generation source is added.
-- Next safe stage: complete the ABI schema from the exact upstream field inventory, add bounded typed property capture and stable target-player IDs (never raw pointers), then design a read-only selection observer that captures the actual command queue index and final ordered decision. Do not modify animation selection, physics-vector generation, frame progression, or assets.
+- The initial v1 ABI and validator were a transport skeleton. The schema has since advanced to v3 with complete bounded `PlayerCommand`/touch/query/property records, stable target-player IDs, collection revision, ordered candidate IDs, selected/rejected identifiers, and bounded animation samples.
+- The active-player dispatch audit confirmed that match players use `Humanoid::Process()` and its derived `Humanoid::SelectAnim()`, not the `HumanoidBase` selector path.
+- The runtime observer now captures the exact queue index and selected/no-candidate/suitability/generic-failure outcomes. It is installed only in the experiment build and does not replace or reorder the upstream selector.
+- Remaining parity gaps: pre-query ball-distance/ball-motion/requeue guards and same-quadrant requeue rejection are not yet separately classified. Browser animation playback/migration is not implemented.
 
 
 ## Animation-selection snapshot schema v2 (2026-12-01)
@@ -278,14 +276,14 @@ The snapshot ABI was expanded to v2 from the pinned upstream field inventory:
 
 Native contract tests for schema v2 passed in GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240), commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The full workflow completed successfully, including native patched League-Soccer compilation and the WASM/parity/browser contract steps.
 
-Runtime capture is still not implemented. The current upstream patch only captures PlayerController data. The animation-selection schema is now more complete, but there is no `HumanoidBase::SelectAnim()` observer, no verified animation-collection generation source, and no runtime test proving exact queue-index/candidate/outcome capture. Do not claim animation snapshot runtime parity until those pieces exist and are tested.
+Runtime capture is now implemented as an isolated observer on the active `Humanoid::Process()` queue loop and derived `Humanoid::SelectAnim()` path. It preserves the queue index and captures selected animation metadata and bounded samples, with explicit no-candidate/suitability/generic-failure outcomes. The collection revision source is also present. Full parity is not yet established: pre-query guard outcomes and same-quadrant requeue rejection remain coarse, and the complete WASM/browser workflow must pass.
 
 
 ## Animation collection generation
 
 The isolated upstream patch `0002-add-animation-collection-revision.patch` adds a monotonic 64-bit `AnimCollection` revision. It advances at construction, after `Clear()`, and after `Load()`; `GetRevision()` is read-only. This gives future animation-selection snapshots a generation identity without exporting pointers or relying on collection indices alone.
 
-The patch applied and the patched native League-Soccer library compiled successfully in GitHub Actions run [46590080548](https://github.com/UFLMB/Pitch11/actions/runs/46590080548), which also passed the full configured workflow. This is metadata groundwork only; the runtime `SelectAnim()` observer is still pending.
+The revision patch applied and compiled in the earlier isolated build. The current animation observer copies this revision into selected-animation records; see the runtime status below.
 
 
 ## Active Humanoid dispatch correction (pinned upstream audit)
@@ -298,4 +296,24 @@ Verified in pinned `humanoid.hpp` and `humanoid.cpp`:
 - That loop calls the protected virtual override `Humanoid::SelectAnim()` directly.
 - `Humanoid::SelectAnim()` contains additional ball-distance/ball-motion guards, requeue guards, query construction, player-specific filtering/ranking, function-specific candidate selection, physics-vector generation, and final animation assignment. It does not delegate to `HumanoidBase::SelectAnim()`.
 
-Consequently, a runtime animation-decision snapshot must observe the queue at `Humanoid::Process()` and the real decision path in `Humanoid::SelectAnim()`. A hook only in the base selector would not capture actual player animation decisions. The derived selector can reject a command before it constructs a query, so pre-query rejection must be distinguished from an empty candidate set. No runtime animation-selection observer has been installed yet.
+Consequently, the runtime animation-decision snapshot is attached to the queue at `Humanoid::Process()` and the real decision path in `Humanoid::SelectAnim()`. A hook only in the base selector would miss actual player decisions. The observer now exists, but early pre-query rejection is still reported as generic failure rather than a precise ball-distance/ball-motion/requeue stage. It must not be confused with an empty candidate set.
+
+
+## Animation-selection observer native build checkpoint (2026-12-01)
+
+The isolated runtime observer patch set now applies to pinned upstream commit
+`087414cde936c3e26ed0b8c244d9d85425ec5657`. In GitHub Actions run
+[46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045), the
+following steps completed successfully:
+
+- upstream patch application and observer-header integration;
+- native controller snapshot ABI contract;
+- native tick-context/input ABI contract;
+- scene-independent headless core contract;
+- animation-selection snapshot ABI contract;
+- extracted upstream humanoid root-motion contract;
+- patched native League-Soccer controller/game-library compilation.
+
+The full workflow is still in progress at the time of this update. WASM,
+browser bridge, fixed-step/frame contracts, and final artifact packaging are
+not yet verified. This checkpoint does not close the animation milestone.
