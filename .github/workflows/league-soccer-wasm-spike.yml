@@ -42,6 +42,9 @@ jobs:
           python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-scripted-gamepad-frame-input.py \
             upstream/src/hid/scriptedgamepad.cpp \
             upstream/src/hid/scriptedgamepad.hpp
+          python3 pitch11/experiments/league-soccer-web-port/upstream-patches/apply-kickoff-command-diagnostics.py \
+            upstream/src/onthepitch/player/controller/humancontroller.cpp \
+            upstream/src/onthepitch/player/humanoid/humanoid.cpp
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-animation-selection-snapshot.hpp upstream/src/onthepitch/player/humanoid/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-selection-snapshot.h upstream/src/onthepitch/player/humanoid/
