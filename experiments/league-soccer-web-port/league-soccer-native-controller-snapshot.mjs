@@ -52,6 +52,8 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
   if(byteOffset+required>bytes.byteLength)throw new RangeError("native snapshot memory range is truncated");
   const view=new DataView(bytes.buffer,bytes.byteOffset+byteOffset,required);
   const frames=[];
+  const seenControllers=new Set();
+  let batchTick=null;
   for(let index=0;index<count;index++){
     const base=index*LEAGUE_SOCCER_NATIVE_SNAPSHOT_BYTES;
     const u32=(offset)=>view.getUint32(base+offset,true);
@@ -61,9 +63,14 @@ export function decodeLeagueSoccerNativeControllerSnapshots(input) {
     if(schemaVersion!==LEAGUE_SOCCER_NATIVE_SNAPSHOT_SCHEMA_VERSION||valid!==1)throw new RangeError("native snapshot header is invalid");
     const tick=u32(12),actualTimeMs=u32(16),matchTimeMs=u32(20);
     if(u32(8)!==tick)throw new RangeError("native snapshot generation and tick differ");
+    if(batchTick===null)batchTick=tick;
+    else if(tick!==batchTick)throw new RangeError("native snapshot batch mixes simulation ticks");
     const teamId=i32(24),playerId=i32(28);
     if(teamId!==0&&teamId!==1)throw new RangeError("native snapshot team id must be 0 or 1");
     integer(playerId,"playerId");
+    const controllerKey=teamId+":"+playerId;
+    if(seenControllers.has(controllerKey))throw new RangeError("native snapshot batch contains a duplicate controller");
+    seenControllers.add(controllerKey);
     const requestedReactionTimeMs=i32(32),reactionTimeMs=i32(36),historyIndex=i32(40);
     if(requestedReactionTimeMs<0)throw new RangeError("native requested reaction time is invalid");
     const playerCount=i32(44);
