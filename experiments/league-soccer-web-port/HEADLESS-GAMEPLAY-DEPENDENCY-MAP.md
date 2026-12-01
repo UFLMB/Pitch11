@@ -144,3 +144,14 @@ The previous pointer-free ABI is now connected to the pinned upstream producer b
 - The workflow applies the patch twice to verify idempotence, checks the producer and accessor are present, and compiles the patched native gameplay libraries. This is native producer integration; it does not yet mean the accessor is exported from a WASM module or consumed by the browser.
 
 The existing native capture contract still tests the ABI's 22-player copy and rejection rules. The full pinned native library build is the compile check for the real producer patch. A live Match tick, WASM export list, and browser-side read of this snapshot remain separate acceptance gates.
+
+
+## Extraction progress update — browser decoder for the pointer-free MentalImage ABI
+
+Added a byte-accurate browser boundary for the 6,260-byte packed snapshot:
+- `league-soccer-mental-image-wasm.mjs` reads one snapshot from an Emscripten `HEAPU8` byte range (or a supplied `Uint8Array` + byte offset).
+- It validates schema/version/valid flag, tick metadata, player count, unique team/player identities, team and side ranges, formation roles, finite floats, and the complete 300-sample ball prediction region.
+- It decodes the exact packed offsets from `league-soccer-mental-image-player-abi.h`: 20-byte header, 120-byte PlayerImage records, and 300 × 12-byte ball vectors. It returns frozen JS objects and never mutates WASM memory.
+- `league-soccer-mental-image-wasm.test.mjs` covers the 22-slot ABI layout, two-team identity ordering, formation offsets, ball prediction endpoint, Emscripten heap access, invalid headers, truncated memory, duplicate identities and non-finite values. The test is added to the existing Node CI suite.
+
+Critical boundary: this completes the browser decoder, not the actual WASM producer export. The current Emscripten target still configures upstream with `GAMEPLAYFOOTBALL_BUILD_GAME=OFF`; therefore `mentalimage.cpp` and the real Match/Team/Player producer are not linked into that WASM module. The C accessor is compiled and verified in the native `gamelib` build, but adding its name to `EXPORTED_FUNCTIONS` now would create a false export because the symbol is absent from the WASM link. The remaining producer-to-browser gate is to build the extracted authoritative simulation/PlayerImage producer in a headless Emscripten target, then export this accessor and read its live buffer after a real upstream Match tick.
