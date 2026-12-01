@@ -17,9 +17,26 @@ The upstream `Match` class is **not currently headless**. Its constructor and pe
 - `src/onthepitch/team.cpp`: `Team::Process()` invokes team controller AI, dynamic role and marking calculations, each active player's `Process()`, and human controller/HID selection logic.
 - `src/onthepitch/ball.cpp`: `Ball::Process()` updates prediction/momentum buffers and ball history; it is a component of the full tick, not a standalone match loop.
 
+## Newly confirmed input seam
+
+The browser HID path now has a native `IHIDevice` implementation, an owned controller-slot wrapper for the existing `Match` controller vector, and a tick bridge that resolves the current selected player through `HumanGamer` each frame. This preserves upstream player switching rather than maintaining a second browser-side selection system.
+
+The input seam is **not** the simulation seam: it can feed a constructed native `Match`, but it does not make `Match` constructible or processable without its scene/application dependencies. The host still needs to retain the controller owner, select its controller index in the menu's side setup, resolve the assigned `HumanGamer`, and call the actual native tick.
+
 ## Safe extraction boundary
 
 Do not call `Match::Process()` from a browser loop until its global services, renderer/geometry dependencies, HID handling, and presentation side effects are separated and tested. Do not replace missing native tick behavior with invented JavaScript player AI or match state.
+
+## Process extraction order from source audit
+
+The first extraction should preserve the current `Match::Process()` order and move one dependency group at a time:
+
+1. **Explicit time/input:** replace `EnvironmentManager` elapsed-time reads with the scheduler-provided fixed 10 ms tick context; remove global keyboard polling from the authoritative tick. Keep pause gating at the tick dispatcher.
+2. **Core update sequence:** retain referee → ball → mental-image snapshot → team switch/process → officials → possession/designated player → humanoid collision → clock/goal/phase checks. This order affects gameplay and must not be casually rearranged.
+3. **Collision service:** `CheckBallCollisions()` and `CheckHumanoidCollisions()` currently read scene geometry. Provide deterministic pitch/goal/player collision queries before making those calls headless; do not skip collision checks.
+4. **Side effects:** move camera-follow/foul camera, crowd audio, rumble, HUD messages, debug lighting, position logging, and presentation camera interpolation behind observer/application interfaces.
+5. **Headless constructor:** separate simulation-owned ball/team/player/referee/official state from Scene3D nodes, loaders, stadium render meshes, audio and GUI construction.
+6. **Harness then WASM:** build a native fixed-tick harness first, verify deterministic state and full match lifecycle, then compile that same harness to WASM.
 
 ## Recommended next implementation sequence
 
