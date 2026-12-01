@@ -17,7 +17,7 @@ bool same(const blunted::Vector3& a, const blunted::Vector3& b) {
 int main() {
   BallSimulationState state;
   state.physics.ballRadius = 0.11f;
-  ResetBallSimulationState(state, blunted::Vector3(2, 3, 0), 4, 3);
+  ResetBallSimulationState(state, blunted::Vector3(2, 3, 0), 4);
 
   if (state.predictions.size() != 4 ||
       !same(state.position, blunted::Vector3(2, 3, 0.11f)) ||
