@@ -113,15 +113,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/boost-headers"
           cp -a /usr/include/boost "$RUNNER_TEMP/boost-headers/"
 
-      - name: Compile and run browser frame IHIDevice adapter contract
-        run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \
-            -Iupstream/src \
-            -Ipitch11/experiments/league-soccer-web-port/native \
-            pitch11/experiments/league-soccer-web-port/native/league-soccer-web-frame-hid-contract.cpp \
-            -o "$RUNNER_TEMP/league-soccer-web-frame-hid-contract"
-          "$RUNNER_TEMP/league-soccer-web-frame-hid-contract"
-
       - name: Configure pinned native game libraries with snapshot hooks
         working-directory: upstream
         run: |
@@ -136,6 +127,16 @@ jobs:
       - name: Compile patched native League-Soccer gameplay and league libraries
         working-directory: upstream
         run: cmake --build build-native --target gamelib leaguelib --parallel 2
+
+      - name: Compile and run browser frame IHIDevice adapter contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iupstream/src \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-web-frame-hid-contract.cpp \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-web-frame-hid-contract"
+          "$RUNNER_TEMP/league-soccer-web-frame-hid-contract"
 
       - name: Compile and run animation snapshot buffer concurrency contract
         run: |
