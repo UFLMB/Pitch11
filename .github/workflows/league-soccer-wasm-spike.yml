@@ -56,7 +56,6 @@ jobs:
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
             -Ipitch11/experiments/league-soccer-web-port/native \
-            pitch11/experiments/league-soccer-web-port/native/league-soccer-tick-context-contract.cpp \
             pitch11/experiments/league-soccer-web-port/native/league-soccer-headless-core-contract.cpp \
             -o "$RUNNER_TEMP/league-soccer-headless-core-contract"
           "$RUNNER_TEMP/league-soccer-headless-core-contract"
