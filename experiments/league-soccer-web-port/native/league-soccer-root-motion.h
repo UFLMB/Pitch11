@@ -218,6 +218,51 @@ static inline int32_t ls_calculate_body_direction(
   return 0;
 }
 
+
+typedef struct LSSpatialMotionInput {
+  LSRootMotionInput root_motion;
+  const LSRootMotionVec2* original_animation_positions;
+  uint32_t original_animation_position_count;
+  uint32_t frame_num;
+  uint32_t smooth_frames;
+} LSSpatialMotionInput;
+
+typedef struct LSSpatialMotionOutput {
+  LSRootMotionOutput root_motion;
+  LSRootMotionVec2 animation_movement_mps;
+} LSSpatialMotionOutput;
+
+/*
+ * Reproduces the motion-vector portion of HumanoidBase::CalculateSpatialState:
+ * physics movement comes from the current root position and smuggle deltas;
+ * animation movement comes from the ORIGINAL animation position cache,
+ * rotated by startAngle, when that cache exists. If it does not exist,
+ * upstream leaves animMovement equal to physicsMovement.
+ */
+static inline int32_t ls_calculate_spatial_motion(
+    const LSSpatialMotionInput* in, LSSpatialMotionOutput* out) {
+  if (!in || !out) return -1;
+  if (ls_calculate_root_motion(&in->root_motion, &out->root_motion) != 0)
+    return -1;
+
+  if (in->original_animation_position_count == 0) {
+    if (in->original_animation_positions != nullptr) return -1;
+    out->animation_movement_mps = out->root_motion.physics_movement_mps;
+    return 0;
+  }
+  if (!in->original_animation_positions) return -1;
+
+  LSRootMotionVec2 local_movement{};
+  if (ls_calculate_animation_movement(
+          in->original_animation_positions,
+          in->original_animation_position_count,
+          in->frame_num, in->smooth_frames, &local_movement) != 0)
+    return -1;
+  out->animation_movement_mps =
+      ls_rotate_vec2(local_movement, in->root_motion.start_angle_radians);
+  return 0;
+}
+
 #ifdef __cplusplus
 }
 #endif
