@@ -46,9 +46,9 @@ jobs:
 
       - name: Compile and run explicit native tick-context/input ABI contract
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror \\
-            -Ipitch11/experiments/league-soccer-web-port/native \\
-            pitch11/experiments/league-soccer-web-port/native/league-soccer-tick-context-contract.cpp \\
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-tick-context-contract.cpp \
             -o "$RUNNER_TEMP/league-soccer-tick-context-contract"
           "$RUNNER_TEMP/league-soccer-tick-context-contract"
 
