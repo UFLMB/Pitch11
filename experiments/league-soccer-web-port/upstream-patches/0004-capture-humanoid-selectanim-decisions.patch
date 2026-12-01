@@ -1,7 +1,7 @@
 diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player/humanoid/humanoid.cpp
 --- a/src/onthepitch/player/humanoid/humanoid.cpp
 +++ b/src/onthepitch/player/humanoid/humanoid.cpp
-@@ -1675,12 +1675,16 @@
+@@ -1675,12 +1675,17 @@
    if (dataSet.size() == 0) {
      if (command.desiredFunctionType == e_FunctionType_Movement) {
        // if (player->GetDebug()) printf("selected player: ");
@@ -35,7 +35,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
    int selectedAnimID = -1;
 +  int rejectedAnimID = -1;
    std::vector<Vector3> positions_tmp;
-@@ -2042,8 +2049,10 @@
+@@ -2042,7 +2049,9 @@
    if (dataSet.size() == 0 && command.desiredFunctionType == e_FunctionType_Movement) {
      if (Verbose())
        printf("no movement animations left (humanoid)\n");
@@ -45,7 +45,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
                                     // at an impossible body angle, after a trip of whatever)
-@@ -2150,3 +2159,4 @@
+@@ -2146,7 +2155,8 @@
                  e_Velocity_Idle) &&
             fabs((ForceIntoPreferredDirectionAngle(currentAnim->anim->GetOutgoingAngle()) -
                   ForceIntoPreferredDirectionAngle(
@@ -54,7 +54,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
        selectedAnimID = -1;
        if (player->GetDebug() && !IsReleaseVersion())
          printf("rejecting requeue anim for leading into the same quadrant (type: %i)\n",
-@@ -2246,5 +2256,16 @@
+@@ -2246,5 +2256,17 @@
 -    return true;
 +    league_soccer_animation_snapshot::capture_selected(
 +        league_soccer_animation_snapshot::active_context, query, dataSet, *anims,
