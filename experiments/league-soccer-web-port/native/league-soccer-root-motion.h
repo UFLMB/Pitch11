@@ -130,10 +130,13 @@ static inline int32_t ls_calculate_animation_movement(
     return 0;
   }
 
-  const int64_t first = static_cast<int64_t>(frame_num) -
-                        static_cast<int64_t>(smooth_frames);
-  const int64_t last = static_cast<int64_t>(frame_num) +
-                       static_cast<int64_t>(smooth_frames);
+  int64_t first = static_cast<int64_t>(frame_num) -
+                  static_cast<int64_t>(smooth_frames);
+  int64_t last = static_cast<int64_t>(frame_num) +
+                 static_cast<int64_t>(smooth_frames);
+  if (first < 1) first = 1;
+  const int64_t final_index = static_cast<int64_t>(position_count) - 1;
+  if (last > final_index) last = final_index;
   float total_x = 0.0f;
   float total_y = 0.0f;
   uint32_t samples = 0;
