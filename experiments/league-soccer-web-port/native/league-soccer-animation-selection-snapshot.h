@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 2u
+#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 3u
 #define LS_ANIMATION_SELECTION_MAX_COMMANDS 16u
 #define LS_ANIMATION_SELECTION_MAX_CANDIDATES 128u
 #define LS_ANIMATION_SELECTION_MAX_SAMPLES 8u
@@ -57,7 +57,21 @@ enum LSAnimationSelectionOutcome {
   LS_ANIM_SELECTION_OUTCOME_MOVEMENT_IDLE_FALLBACK = 2,
   LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED = 3,
   LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE = 4,
-  LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED = 5
+  LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED = 5,
+  LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED = 6,
+  LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED = 7
+};
+
+enum LSAnimationSelectionRejectionStage {
+  LS_ANIM_REJECTION_STAGE_NONE = 0,
+  LS_ANIM_REJECTION_STAGE_BALL_DISTANCE = 1,
+  LS_ANIM_REJECTION_STAGE_BALL_MOVING_AWAY = 2,
+  LS_ANIM_REJECTION_STAGE_BALL_PREDICTION_DIVERGENCE = 3,
+  LS_ANIM_REJECTION_STAGE_REQUEUE_GUARD = 4,
+  LS_ANIM_REJECTION_STAGE_MOVEMENT_SUITABILITY = 5,
+  LS_ANIM_REJECTION_STAGE_NEED_TOUCH = 6,
+  LS_ANIM_REJECTION_STAGE_SAME_QUADRANT_REQUEUE = 7,
+  LS_ANIM_REJECTION_STAGE_UNCLASSIFIED = 255
 };
 
 #pragma pack(push, 1)
@@ -128,9 +142,13 @@ typedef struct LSAnimationSelectionSnapshot {
   int32_t interruption_cause;
   uint32_t outcome;
 
+  uint32_t command_queue_count;
   uint32_t command_count;
+  uint32_t commands_truncated;
   uint32_t selected_command_index;
+  uint32_t selected_command_valid;
   LSAnimationSelectionCommand commands[LS_ANIMATION_SELECTION_MAX_COMMANDS];
+  LSAnimationSelectionCommand selected_command;
 
   LSAnimationSelectionQuery query;
   uint32_t property_count;
@@ -143,6 +161,8 @@ typedef struct LSAnimationSelectionSnapshot {
   int32_t candidate_ids[LS_ANIMATION_SELECTION_MAX_CANDIDATES];
 
   int32_t selected_animation_id;
+  int32_t rejected_animation_id;
+  uint32_t rejection_stage;
   int32_t selected_function_type;
   uint32_t selected_start_frame;
   uint32_t selected_frame_count;
@@ -189,15 +209,21 @@ static inline int32_t ls_animation_selection_snapshot_validate(
       s->candidate_count > LS_ANIMATION_SELECTION_MAX_CANDIDATES ||
       s->captured_sample_count > LS_ANIMATION_SELECTION_MAX_SAMPLES ||
       s->property_count > LS_ANIMATION_SELECTION_MAX_PROPERTIES ||
+      s->command_count > s->command_queue_count || s->commands_truncated > 1u ||
+      s->commands_truncated != (s->command_queue_count > s->command_count ? 1u : 0u) ||
+      s->selected_command_valid > 1u ||
       s->properties_truncated > 1u || s->candidates_truncated > 1u ||
       s->animation_name_truncated > 1u ||
       (s->query.filter_flags & ~LS_ANIM_QUERY_KNOWN_FLAGS) != 0u)
     return -1;
 
-  if (s->command_count == 0u) {
-    if (s->selected_command_index != UINT32_MAX) return -1;
-  } else if (s->selected_command_index != UINT32_MAX &&
-             s->selected_command_index >= s->command_count) {
+  if (s->command_queue_count == 0u) {
+    if (s->selected_command_index != UINT32_MAX || s->selected_command_valid != 0u) return -1;
+  } else if (s->selected_command_index != UINT32_MAX) {
+    if (s->selected_command_index >= s->command_queue_count || s->selected_command_valid != 1u ||
+        (s->selected_command_index >= s->command_count && !s->commands_truncated))
+      return -1;
+  } else if (s->selected_command_valid != 0u) {
     return -1;
   }
 
@@ -269,6 +295,22 @@ static inline int32_t ls_animation_selection_snapshot_validate(
       if (s->candidate_ids[i] == s->selected_animation_id) found = 1u;
     if (!found && s->candidate_count != 0u && !s->candidates_truncated) return -1;
   } else if (s->selected_animation_id != LS_ANIMATION_SELECTION_NONE) {
+    return -1;
+  }
+
+  if (s->outcome == LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED) {
+    if (s->rejected_animation_id < 0 ||
+        s->rejection_stage != LS_ANIM_REJECTION_STAGE_SAME_QUADRANT_REQUEUE)
+      return -1;
+  } else if (s->outcome == LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED) {
+    if (s->rejection_stage == LS_ANIM_REJECTION_STAGE_NONE ||
+        s->rejection_stage == LS_ANIM_REJECTION_STAGE_SAME_QUADRANT_REQUEUE)
+      return -1;
+  } else if (s->outcome == LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED) {
+    if (s->rejection_stage != LS_ANIM_REJECTION_STAGE_MOVEMENT_SUITABILITY)
+      return -1;
+  } else if (s->rejected_animation_id != LS_ANIMATION_SELECTION_NONE ||
+             s->rejection_stage != LS_ANIM_REJECTION_STAGE_NONE) {
     return -1;
   }
   return 0;
