@@ -18,6 +18,8 @@ def main() -> None:
 
     human = human_path.read_text(encoding="utf-8")
     humanoid = humanoid_path.read_text(encoding="utf-8")
+    human = replace_once(human_path, human, "#include <algorithm>\n", "#include <algorithm>\n#include <cstdio>\n", "HumanController cstdio include")
+    humanoid = replace_once(humanoid_path, humanoid, "#include <cmath>\n", "#include <cmath>\n#include <cstdio>\n", "Humanoid cstdio include")
 
     human = replace_once(
         human_path, human,
