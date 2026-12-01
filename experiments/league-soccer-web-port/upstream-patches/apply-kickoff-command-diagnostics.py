@@ -127,8 +127,22 @@ def main() -> None:
         """      league_soccer_animation_snapshot::capture_fallback_after_return(
           capture_context, found, *anims, currentAnim);
       if (smokeIsKickoffTaker) {
-        std::printf("[kickoff-humanoid] select index=%u type=%d found=%d\\n", i,
-                    static_cast<int>(command.desiredFunctionType), found ? 1 : 0);
+        const auto& smokeSnapshot = capture_context.snapshot;
+        std::printf(
+            "[kickoff-humanoid] select index=%u type=%d found=%d outcome=%u reject=%u "
+            "query_fn=%d candidates=%u selected_id=%d selected_fn=%d anim=%s "
+            "forced_target=%d touch_target=%d touch_power=%.3f\\n",
+            i, static_cast<int>(command.desiredFunctionType), found ? 1 : 0,
+            smokeSnapshot.outcome, smokeSnapshot.rejection_stage,
+            smokeSnapshot.query.function_type, smokeSnapshot.candidate_count,
+            smokeSnapshot.selected_animation_id, smokeSnapshot.selected_function_type,
+            smokeSnapshot.animation_name,
+            smokeSnapshot.selected_command_valid
+                ? smokeSnapshot.selected_command.touch_forced_target_player_id : -1,
+            smokeSnapshot.selected_command_valid
+                ? smokeSnapshot.selected_command.touch_target_player_id : -1,
+            smokeSnapshot.selected_command_valid
+                ? smokeSnapshot.selected_command.touch_desired_power : 0.0f);
       }
       if (found)
         break;""",
