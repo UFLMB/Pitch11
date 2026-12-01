@@ -63,8 +63,8 @@ require("match_cpp", [
     'EnvironmentManager::GetInstance().GetTime_ms()',
     'UserEventManager::GetInstance().GetKeyboardState',
 ])
-ordered("match_cpp", 'void Match::Process()', [
-    'void Match::Process()',
+ordered("match_cpp", 'void Match::ProcessAtSimulationTime(unsigned long simulationTime_ms)', [
+    'void Match::ProcessAtSimulationTime(unsigned long simulationTime_ms)',
     'CheckBallCollisions();',
     'referee->Process();',
     'ball->Process();',
