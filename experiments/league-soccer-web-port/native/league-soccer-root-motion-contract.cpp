@@ -106,5 +106,30 @@ int main() {
   assert(ls_calculate_root_motion(&in, &out) == -1);
   assert(ls_calculate_root_motion(nullptr, &out) == -1);
   assert(ls_calculate_root_motion(&in, nullptr) == -1);
+
+  /* CalculateMovementAtFrame: endpoint derivatives and a centred 3-frame mean. */
+  const LSRootMotionVec2 cache[] = {
+    {0.00f, 0.00f}, {0.01f, 0.00f}, {0.03f, 0.00f},
+    {0.06f, 0.00f}, {0.10f, 0.00f}
+  };
+  LSRootMotionVec2 animMovement{};
+  assert(ls_calculate_animation_movement(cache, 5, 0, 1, &animMovement) == 0);
+  assert(near(animMovement.x, 1.0f));
+  assert(near(animMovement.y, 0.0f));
+  assert(ls_calculate_animation_movement(cache, 5, 2, 1, &animMovement) == 0);
+  assert(near(animMovement.x, 2.0f));
+  assert(ls_calculate_animation_movement(cache, 5, 4, 1, &animMovement) == 0);
+  assert(near(animMovement.x, 4.0f));
+  assert(ls_calculate_animation_movement(cache, 5, 1, 1, &animMovement) == 0);
+  assert(near(animMovement.x, 1.5f));
+  assert(ls_calculate_animation_movement(cache, 5, 2, UINT32_MAX, &animMovement) == 0);
+  assert(near(animMovement.x, 2.5f));
+  assert(ls_calculate_animation_movement(cache, 5, 5, 1, &animMovement) == -1);
+  assert(ls_calculate_animation_movement(cache, 1, 0, 1, &animMovement) == -1);
+  assert(ls_calculate_animation_movement(nullptr, 5, 1, 1, &animMovement) == -1);
+  assert(ls_calculate_animation_movement(cache, 5, 1, 1, nullptr) == -1);
+  LSRootMotionVec2 invalidCache[] = {{0.0f, 0.0f}, {NAN, 1.0f}};
+  assert(ls_calculate_animation_movement(invalidCache, 2, 0, 1, &animMovement) == -1);
+
   return 0;
 }
