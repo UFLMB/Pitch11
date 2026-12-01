@@ -4,6 +4,24 @@
 #include <cmath>
 #include <cstring>
 
+extern "C" int32_t ls_tick_context_is_valid(const LSTickContext* c) {
+  if (!c || c->schema_version != LS_TICK_CONTEXT_SCHEMA_VERSION || c->valid != 1u ||
+      c->delta_ms != LS_TICK_CONTEXT_FIXED_DELTA_MS || c->paused > 1u ||
+      c->input_count > LS_TICK_CONTEXT_MAX_INPUTS) return 0;
+  for (uint32_t i = 0; i < c->input_count; ++i) {
+    const auto& in = c->inputs[i];
+    if (in.valid != 1u || in.team_id < 0 || in.player_id < 0 ||
+        !std::isfinite(in.axis_x) || !std::isfinite(in.axis_y) ||
+        in.axis_x < -1.0f || in.axis_x > 1.0f ||
+        in.axis_y < -1.0f || in.axis_y > 1.0f) return 0;
+    for (uint32_t j = 0; j < i; ++j) {
+      if (c->inputs[j].team_id == in.team_id &&
+          c->inputs[j].player_id == in.player_id) return 0;
+    }
+  }
+  return 1;
+}
+
 extern "C" int32_t ls_headless_core_tick(const LSTickContext* context,
                                            LSHeadlessCoreState* state) {
   if (!state || !ls_tick_context_is_valid(context) || context->paused) return -1;
