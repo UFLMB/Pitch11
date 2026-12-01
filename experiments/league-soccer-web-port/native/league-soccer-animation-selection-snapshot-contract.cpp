@@ -137,9 +137,9 @@ int main() {
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.generated_samples[1].sample_index = 120;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
-  invalid = s; invalid.samples[2].sample_index = 60;
+  invalid = s; invalid.generated_samples[2].sample_index = 60;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
-  invalid = s; invalid.samples[0].position.x = std::numeric_limits<float>::quiet_NaN();
+  invalid = s; invalid.generated_samples[0].position.x = std::numeric_limits<float>::quiet_NaN();
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.commands[0].desired_velocity = std::numeric_limits<float>::infinity();
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
