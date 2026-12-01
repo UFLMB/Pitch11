@@ -96,3 +96,21 @@ No empty accessor, synthetic match state, or fabricated player frame may be used
 - [ ] Desktop and mobile browser full-match validation.
 
 Until the unchecked items are completed, this work is an extraction foundation—not a playable browser match. The experiment remains isolated on `experiment/league-soccer-web-port`; do not merge to `main` or deploy.
+
+
+## Source-anchored dependency audit — 2026-12-01
+
+The pinned upstream source was re-read at `087414cde936c3e26ed0b8c244d9d85425ec5657`. The following are direct source facts, not inferred target names:
+
+- `match.hpp` directly includes HUD/radar/scoreboard/statistics/tactics UI, MenuTask, Scheduler, referee, animation collection, audio receiver, camera, lights, sound, Team and GUI caption types. Its class layout also owns a `Scene3D` shared pointer.
+- `Match::Match` obtains the MenuTask, constructs scene nodes, creates the Ball, loads animation collections and full-body scene objects. The constructor therefore cannot be reused as-is for a headless match object.
+- The observed `Match::Process()` order is: collision check → referee → ball process → MentalImage snapshot/history insertion → team switch updates → Team 0 process → Team 1 process → officials → possession/collision and match-time progression. The MentalImage capture point must remain before the team/controller updates.
+- `Team` directly owns HumanGamer, KitClash, Player and TeamAIController dependencies. Its source includes SDL_image, loads player scene objects, calls the team controller, processes active players and reads HID button/direction state.
+- `PlayerBase` directly includes HumanoidBase and Scene3D Node in its header; its implementation includes global main/utils, Match, geometry and Eliza controller code.
+- `Ball` directly includes geometry, sound and Scene3D types in its header. Its implementation includes global main, resource/event managers, Match, object factory, sound buffer and object loader. The existing pure Ball state-transition contracts therefore remain the safer extraction seam than compiling this class unchanged.
+- `MentalImage` has a smaller header surface, but its implementation includes `match.hpp`; its producer enumerates active players from both live Team objects and obtains the prediction array from the live Ball.
+- `sources.cmake` places Match, Team, Ball, PlayerBase, controller, referee and MentalImage sources in the common `GAME_SOURCES` collection. `CMakeLists.txt` creates `gamelib` from that collection only inside `if(GAMEPLAYFOOTBALL_BUILD_GAME)`; no separate upstream headless simulation target is currently defined.
+
+A new source-structure guard, `upstream-patches/audit-headless-producer-dependencies.py`, checks these pinned-source anchors and the order inside the actual `Match::Process()` body. The WASM spike workflow runs it after applying the upstream snapshot patches.
+
+**Limit:** this guard is deliberately not described as a compiler include-closure analysis. It confirms the architectural blockers and protects the observed source ordering; it does not prove that transitive includes are fully enumerated or that any authoritative tick can yet run headlessly. The next code extraction still needs a native compile proof against a minimal state/query interface.
