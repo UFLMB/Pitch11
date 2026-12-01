@@ -59,10 +59,13 @@ source = source[:selector_start] + "".join(instrumented_lines) + source[query_st
 replace_once(
     """      dataSet.push_back(
           GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
-                                     // weird bumps when there's for example a need for a sprint
-                                     // anim at an impossible body angle, after a trip of whatever)
-    } else
-      return false;""",
+                                     // weird bumps when there's for example a need for a sprint anim
+                                     // at an impossible body angle, after a trip of whatever)
+    } else {
+      league_soccer_animation_snapshot::capture_no_candidate(
+          league_soccer_animation_snapshot::active_context, query);
+      return false;
+    }""",
     """      dataSet.push_back(
           GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                      // weird bumps when there's for example a need for a sprint
