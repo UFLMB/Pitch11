@@ -193,7 +193,7 @@ static_assert(sizeof(LSAnimationSelectionProperty) == 136, "Animation property A
 static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
               "Animation snapshot command offset changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, query) ==
-                  48 + sizeof(LSAnimationSelectionCommand) * LS_ANIMATION_SELECTION_MAX_COMMANDS,
+                  48 + sizeof(LSAnimationSelectionCommand) * (LS_ANIMATION_SELECTION_MAX_COMMANDS + 1u),
               "Animation snapshot query offset changed");
 #endif
 
@@ -247,6 +247,20 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   for (uint32_t i = 0; i < s->command_count; ++i) {
     const LSAnimationSelectionCommand* c = &s->commands[i];
+    if ((c->flags & ~LS_ANIM_COMMAND_KNOWN_FLAGS) != 0u ||
+        !isfinite(c->desired_direction.x) || !isfinite(c->desired_direction.y) ||
+        !isfinite(c->desired_velocity) || !isfinite(c->desired_look_at.x) ||
+        !isfinite(c->desired_look_at.y) || !isfinite(c->desired_trip_direction.x) ||
+        !isfinite(c->desired_trip_direction.y) ||
+        !isfinite(c->touch_input_direction.x) || !isfinite(c->touch_input_direction.y) ||
+        !isfinite(c->touch_input_power) || !isfinite(c->touch_auto_direction_bias) ||
+        !isfinite(c->touch_auto_power_bias) || !isfinite(c->touch_desired_direction.x) ||
+        !isfinite(c->touch_desired_direction.y) || !isfinite(c->touch_desired_power))
+      return -1;
+  }
+
+  if (s->selected_command_valid == 1u) {
+    const LSAnimationSelectionCommand* c = &s->selected_command;
     if ((c->flags & ~LS_ANIM_COMMAND_KNOWN_FLAGS) != 0u ||
         !isfinite(c->desired_direction.x) || !isfinite(c->desired_direction.y) ||
         !isfinite(c->desired_velocity) || !isfinite(c->desired_look_at.x) ||
