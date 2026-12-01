@@ -53,7 +53,7 @@ const createModule = require(process.argv[2]);
     concludePens(h);
     assert.equal(phase(h), 9); // final
     assert.equal(penaltyGoals(h, 0), 1);
-    assert.equal(total(h), 7200000);
+    assert.equal(total(h), 7320000); // includes the 2-minute first-half allowance
     assert.equal(added(0, 0, 45), 1);
     assert.equal(added(50, 50, 90), 5);
     assert.equal(added(50, 50, 105), 2);
