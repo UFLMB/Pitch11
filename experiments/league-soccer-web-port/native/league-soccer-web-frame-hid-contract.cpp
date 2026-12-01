@@ -24,5 +24,12 @@ int main() {
   assert(!hid.SetFrame(1u << e_ButtonFunction_Size, 0.0f, 0.0f));
   assert(!hid.SetFrame(0, 1.01f, 0.0f));
   assert(!hid.SetFrame(0, NAN, 0.0f));
+
+  LSTickPlayerInput input{1, 4, 1u << e_ButtonFunction_Shot, 1u, -0.5f, 0.4f};
+  assert(hid.SetPlayerInput(input));
+  assert(hid.GetButton(e_ButtonFunction_Shot));
+  assert(std::fabs(hid.GetDirection().coords[0] + 0.5f) < 0.0001f);
+  input.valid = 0;
+  assert(!hid.SetPlayerInput(input));
   return 0;
 }
