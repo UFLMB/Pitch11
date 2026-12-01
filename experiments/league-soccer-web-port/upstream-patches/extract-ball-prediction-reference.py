@@ -97,7 +97,8 @@ required = [
 for token in required:
     if token not in body:
         raise SystemExit(f"reference extraction did not produce required token: {token}")
-if "match->" in body or "goalpostsound" in body or "predictions[" in body:
+code_only = re.sub(r"/\\*.*?\\*/|//[^\\n]*", "", body, flags=re.S)
+if "match->" in code_only or "goalpostsound" in code_only or "predictions[" in code_only:
     raise SystemExit("host-owned dependency remained in extracted reference")
 
 header = """// Generated from pinned upstream src/onthepitch/ball.cpp by
