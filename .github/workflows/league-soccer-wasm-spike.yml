@@ -136,6 +136,16 @@ jobs:
         working-directory: upstream
         run: cmake --build build-native --target gamelib leaguelib --parallel 2
 
+      - name: Compile and run native upstream ball-physics reference contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iupstream/src \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-ballphysics-reference-contract.cpp \
+            upstream/build-native/libgf_ballphysicslib.a \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
+          "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
+
       - name: Compile and run browser frame IHIDevice adapter contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
