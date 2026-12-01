@@ -49,10 +49,9 @@ for argument in arguments:
             continue
     compiled.append(argument)
 
-base_library = directory / "libblunted2.a"
 math_library = directory / "libgf_mathlib.a"
 properties_source = directory.parent / "src" / "base" / "properties.cpp"
-for required in (base_library, math_library, properties_source):
+for required in (math_library, properties_source):
     if not required.is_file():
         raise SystemExit(f"required upstream build input not found: {required}")
 
@@ -69,7 +68,6 @@ compiled.extend([
     "-pthread",
     str(test_source),
     str(properties_source),
-    str(base_library),
     str(math_library),
     "-Wl,--gc-sections",
     "-o", str(output),
