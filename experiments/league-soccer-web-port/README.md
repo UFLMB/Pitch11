@@ -236,3 +236,10 @@ The packed ABI now appends a 136-byte movement-command record. The JS decoder ex
 `native/league-soccer-native-tick-runner.h` exposes `ls_native_tick_dispatch`: it validates the context, skips the callback when paused, and otherwise dispatches the same immutable tick context to a native simulation callback. CI tests callback delivery, callback return propagation, invalid callback rejection, and pause freeze.
 
 **Scope:** this is a native execution boundary for the future extracted simulation core. It does not yet adapt upstream `Match::Process()`, read/write upstream Player objects, or make the full match headless.
+
+
+## First scene-independent native headless core
+
+`native/league-soccer-headless-core.h` adds a deliberately small native state owner behind the explicit 10 ms tick context. It stores up to 22 player identities with planar position and velocity, consumes normalized movement axes at a fixed 5 m/s input speed, and advances position using the supplied fixed delta. Player identities are retained across ticks; a player with no input has velocity set to zero. Tick index and simulation time must be sequential and consistent.
+
+The native contract test exercises dispatch, two deterministic movement ticks, pause freeze, invalid tick ordering/time, and zero-input stopping. This is only the first scene-independent state slice: it does not yet include upstream acceleration, player attributes, ball state, collision services, AI, referee, goals, or the authoritative `Match::Process()`. It is not a playable match and does not replace the pinned upstream gameplay. CI compiles and runs this native test independently.
