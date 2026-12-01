@@ -269,8 +269,8 @@ inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery&
                       s.animation_name_length, s.animation_name_truncated,
                       animation.GetNameRef());
 
-  s.original_position_sample_count = static_cast<uint32_t>(positions.size());
-  const uint32_t n = s.original_position_sample_count;
+  s.generated_position_sample_count = static_cast<uint32_t>(positions.size());
+  const uint32_t n = s.generated_position_sample_count;
   const uint32_t indices[6] = {0u, n > 1u ? 1u : 0u, n / 4u, n / 2u,
                                n > 1u ? n - 2u : 0u, n > 0u ? n - 1u : 0u};
   for (uint32_t i = 0; i < 6u && n > 0u; ++i) {
@@ -308,7 +308,7 @@ inline void capture_fallback_after_return(CaptureContext& context, bool selected
     copy_bounded_string(s.animation_name, LS_ANIMATION_SELECTION_NAME_CAPACITY,
                         s.animation_name_length, s.animation_name_truncated,
                         current_animation->anim->GetNameRef());
-    s.original_position_sample_count = static_cast<uint32_t>(current_animation->positions.size());
+    s.generated_position_sample_count = static_cast<uint32_t>(current_animation->positions.size());
     s.incoming_movement = copy_vec2(current_animation->incomingMovement);
     s.outgoing_movement = copy_vec2(current_animation->outgoingMovement);
   }
