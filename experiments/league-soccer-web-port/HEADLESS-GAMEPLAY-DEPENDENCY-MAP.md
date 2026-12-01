@@ -79,3 +79,17 @@ A headless-core milestone is accepted only when:
 - the browser smoke test advances multiple ticks and decodes the real WASM memory buffer.
 
 Until those checks pass, the project remains at the extraction/design stage; the current physics, match-clock and DTO/WASM modules are useful components but do not constitute a playable browser match.
+
+
+## Extraction progress update — Ball::Process state transition
+
+The first scene-independent portion of the upstream `Ball::Process()` sequence is now represented in code:
+
+- `native/league-soccer-ball-process-step.hpp` calls the already extracted prediction kernel and commits its first 10 ms sample into `BallSimulationState`.
+- The commit order mirrors the upstream method: update momentum/rotation from the first prediction sample, set the current position from prediction sample 1, update orientation, append position history with an explicit caller-supplied capacity, then synchronize previous momentum/position.
+- Woodwork and net detections are returned as data events. Audio, rumble, match excitement and scene effects remain outside this pure state transition.
+- Invalid prediction frames are rejected before state mutation.
+- `native/league-soccer-ball-process-step-contract.cpp` compares the wrapper against the existing kernel-plus-commit sequence and checks repeated history truncation and atomic rejection.
+- The native contract is added to the WASM spike workflow's C++ contract stage.
+
+This is a state-transition extraction, not yet a complete authoritative match tick: upstream collision ordering in `Match::CheckBallCollisions()`, referee processing, player/team updates and the MentalImage snapshot remain separate dependencies. The history capacity is deliberately supplied by the caller rather than guessed.
