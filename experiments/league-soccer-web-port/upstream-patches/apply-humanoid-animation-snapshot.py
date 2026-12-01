@@ -135,7 +135,7 @@ replace_once(
 bool Humanoid::NeedTouch(int animID, const PlayerCommand& command) {""",
     """    league_soccer_animation_snapshot::capture_selected(
         league_soccer_animation_snapshot::active_context, query, dataSet, *anims,
-        *currentAnim->anim, currentAnim->id, static_cast<int32_t>(command.desiredFunctionType),
+        *currentAnim->anim, currentAnim->id, static_cast<int32_t>(currentAnim->functionType),
         currentAnim->positions, currentAnim->incomingMovement, currentAnim->outgoingMovement,
         currentAnim->rotationSmuggle.end);
     return true;
