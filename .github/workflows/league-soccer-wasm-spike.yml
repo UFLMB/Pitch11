@@ -85,6 +85,14 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-root-motion-contract"
           "$RUNNER_TEMP/league-soccer-root-motion-contract"
 
+      - name: Compile and run extracted upstream humanoid animation frame-step contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-animation-frame-step-contract.cpp \
+            -o "$RUNNER_TEMP/league-soccer-animation-frame-step-contract"
+          "$RUNNER_TEMP/league-soccer-animation-frame-step-contract"
+
       - name: Install native build tools and Boost headers
         run: |
           sudo apt-get update
