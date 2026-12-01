@@ -120,10 +120,12 @@ def main() -> None:
     )
     humanoid = replace_once(
         humanoid_path, humanoid,
-        """      found = SelectAnim(command, interruptAnim, preferPassAndShot);
+        """      league_soccer_animation_snapshot::capture_fallback_after_return(
+          capture_context, found, *anims, currentAnim);
       if (found)
         break;""",
-        """      found = SelectAnim(command, interruptAnim, preferPassAndShot);
+        """      league_soccer_animation_snapshot::capture_fallback_after_return(
+          capture_context, found, *anims, currentAnim);
       if (smokeIsKickoffTaker) {
         std::printf("[kickoff-humanoid] select index=%u type=%d found=%d\\n", i,
                     static_cast<int>(command.desiredFunctionType), found ? 1 : 0);
