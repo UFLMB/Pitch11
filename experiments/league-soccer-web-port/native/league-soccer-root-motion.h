@@ -105,6 +105,116 @@ static inline int32_t ls_calculate_root_motion(const LSRootMotionInput* in,
   return 0;
 }
 
+
+/*
+ * Source-derived from humanoid_utils.cpp::CalculateMovementAtFrame.
+ * Position-cache deltas are converted to m/s with the upstream 100x factor.
+ * The upstream call site passes a float frame expression to an unsigned-int
+ * parameter, so C++ truncates it before sampling; this API accepts that
+ * already-truncated frame index explicitly.
+ */
+static inline int32_t ls_calculate_animation_movement(
+    const LSRootMotionVec2* positions, uint32_t position_count,
+    uint32_t frame_num, uint32_t smooth_frames, LSRootMotionVec2* out) {
+  if (!positions || !out || position_count < 2 || frame_num >= position_count)
+    return -1;
+  for (uint32_t i = 0; i < position_count; ++i) {
+    if (!std::isfinite(positions[i].x) || !std::isfinite(positions[i].y))
+      return -1;
+  }
+
+  if (frame_num == position_count - 1 || frame_num == 0) {
+    const uint32_t from = frame_num == 0 ? 0 : position_count - 2;
+    out->x = (positions[from + 1].x - positions[from].x) * 100.0f;
+    out->y = (positions[from + 1].y - positions[from].y) * 100.0f;
+    return 0;
+  }
+
+  const int64_t first = static_cast<int64_t>(frame_num) -
+                        static_cast<int64_t>(smooth_frames);
+  const int64_t last = static_cast<int64_t>(frame_num) +
+                       static_cast<int64_t>(smooth_frames);
+  float total_x = 0.0f;
+  float total_y = 0.0f;
+  uint32_t samples = 0;
+  for (int64_t frame = first; frame <= last; ++frame) {
+    if (frame > 0 && frame < static_cast<int64_t>(position_count)) {
+      const uint32_t index = static_cast<uint32_t>(frame);
+      total_x += (positions[index].x - positions[index - 1].x) * 100.0f;
+      total_y += (positions[index].y - positions[index - 1].y) * 100.0f;
+      ++samples;
+    }
+  }
+  if (samples == 0) return -1;
+  out->x = total_x / static_cast<float>(samples);
+  out->y = total_y / static_cast<float>(samples);
+  return 0;
+}
+
+/* Exact upstream velocity bands from velocitystate.hpp. */
+static inline uint32_t ls_float_to_velocity_class(float velocity_mps) {
+  if (!std::isfinite(velocity_mps)) return UINT32_MAX;
+  if (velocity_mps < 1.8f) return 0;
+  if (velocity_mps < 4.4f) return 1;
+  if (velocity_mps < 6.2f) return 2;
+  return 3;
+}
+
+static inline LSRootMotionVec2 ls_rotate_vec2(LSRootMotionVec2 v, float angle) {
+  const float c = std::cos(angle);
+  const float s = std::sin(angle);
+  return {v.x * c - v.y * s, v.y * c + v.x * s};
+}
+
+static inline float ls_direction_angle(LSRootMotionVec2 v) {
+  return std::atan2(v.x, -v.y);
+}
+
+static inline int32_t ls_calculate_body_direction(
+    const LSBodyDirectionInput* in, LSBodyDirectionOutput* out) {
+  if (!in || !out || in->velocity_class > 3 ||
+      !std::isfinite(in->body_direction_world.x) ||
+      !std::isfinite(in->body_direction_world.y) ||
+      !std::isfinite(in->movement_angle_radians)) return -1;
+
+  LSRootMotionVec2 relative = ls_rotate_vec2(in->body_direction_world,
+                                             -in->movement_angle_radians);
+  if (in->velocity_class == 0) relative = {0.0f, -1.0f};
+  float angle = ls_direction_angle(relative);
+  const float pi = 3.14159265358979323846f;
+  if (in->velocity_class == 3 && std::fabs(angle) >= 0.125f * pi)
+    angle = 0.12f * pi * (angle < 0.0f ? -1.0f : 1.0f);
+  else if (in->velocity_class == 2 && std::fabs(angle) >= 0.5f * pi)
+    angle = 0.495f * pi * (angle < 0.0f ? -1.0f : 1.0f);
+
+  relative = {std::sin(angle), -std::cos(angle)};
+  const LSRootMotionVec2 allowed[] = {
+    {0.0f, -1.0f},
+    {0.7071067811865475f, -0.7071067811865475f},
+    {-0.7071067811865475f, -0.7071067811865475f},
+    {0.7071067811865475f, 0.7071067811865475f},
+    {-0.7071067811865475f, 0.7071067811865475f}
+  };
+  uint32_t best = 0;
+  float best_dot = -1.0f;
+  for (uint32_t i = 0; i < 5; ++i) {
+    const float dot = allowed[i].x * relative.x + allowed[i].y * relative.y;
+    if (dot > best_dot) { best_dot = dot; best = i; }
+  }
+  const LSRootMotionVec2 world = ls_rotate_vec2(relative, in->movement_angle_radians);
+  const LSRootMotionVec2 quantized_world =
+      ls_rotate_vec2(allowed[best], in->movement_angle_radians);
+  out->relative_direction_nonquantized = relative;
+  out->world_direction_nonquantized = world;
+  out->relative_direction_quantized = allowed[best];
+  out->world_direction_quantized = quantized_world;
+  out->relative_angle_radians = ls_direction_angle(relative);
+  out->world_angle_radians = ls_direction_angle(world);
+  out->relative_angle_quantized_radians = ls_direction_angle(allowed[best]);
+  out->world_angle_quantized_radians = ls_direction_angle(quantized_world);
+  return 0;
+}
+
 #ifdef __cplusplus
 }
 #endif
