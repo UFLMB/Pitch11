@@ -45,15 +45,11 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
                                     // at an impossible body angle, after a trip of whatever)
-@@ -2146,7 +2155,8 @@
-                 e_Velocity_Idle) &&
-            fabs((ForceIntoPreferredDirectionAngle(currentAnim->anim->GetOutgoingAngle()) -
-                  ForceIntoPreferredDirectionAngle(
-                      anims->GetAnim(selectedAnimID)->GetOutgoingAngle()))) < 0.06f * pi))) {
+@@ -2150,3 +2150,4 @@
 +      rejectedAnimID = selectedAnimID;
        selectedAnimID = -1;
        if (player->GetDebug() && !IsReleaseVersion())
-         printf("rejecting requeue anim for leading into the same quadrant (type: %i)\n",
+         printf("rejecting requeue anim for leading into the same quadrant (type: %i)\\n",
 @@ -2246,5 +2256,17 @@
 -    return true;
 +    league_soccer_animation_snapshot::capture_selected(
