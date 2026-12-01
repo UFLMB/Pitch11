@@ -101,3 +101,17 @@ export function createLeagueSoccerPhysicsBridge(Module) {
     }
   };
 }
+
+
+/**
+ * Demo-only fixed-step wrapper: upstream ApplyBallMotionForces updates momentum,
+ * while Ball::Process integrates the resulting momentum into position.
+ * This keeps that integration explicit and separate from the force API.
+ */
+export function stepDemoBall(bridge, ball, deltaSeconds) {
+  bridge.step(ball, deltaSeconds);
+  ball.x += ball.vx * deltaSeconds;
+  ball.y += ball.vy * deltaSeconds;
+  ball.z += ball.vz * deltaSeconds;
+  return ball;
+}
