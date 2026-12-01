@@ -39,7 +39,7 @@ int32_t ls_tick_context_is_valid(const LSTickContext* context);
 
 #ifdef __cplusplus
 }
-static_assert(sizeof(LSTickPlayerInput) == 28, "Player input ABI layout changed");
+static_assert(sizeof(LSTickPlayerInput) == 24, "Player input ABI layout changed");
 static_assert(offsetof(LSTickContext, inputs) == 36, "Tick context metadata ABI changed");
 static_assert(sizeof(LSTickContext) == 36 + 22 * 24, "Tick context ABI size changed");
 #endif
