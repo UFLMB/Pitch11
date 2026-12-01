@@ -136,6 +136,16 @@ jobs:
         working-directory: upstream
         run: cmake --build build-native --target gamelib leaguelib --parallel 2
 
+      - name: Compile and run extracted ball simulation state contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iupstream/src \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-ball-simulation-state-contract.cpp \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-ball-simulation-state-contract"
+          "$RUNNER_TEMP/league-soccer-ball-simulation-state-contract"
+
       - name: Compile and run native upstream ball-physics reference contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
