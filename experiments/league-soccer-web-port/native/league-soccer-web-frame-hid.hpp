@@ -41,6 +41,24 @@ public:
     return true;
   }
 
+  bool ApplyPlayerFrame(const LSTickContext& context, int32_t teamId, int32_t playerId) {
+    if (context.schema_version != LS_TICK_CONTEXT_SCHEMA_VERSION || context.valid != 1u ||
+        context.delta_ms != LS_TICK_CONTEXT_FIXED_DELTA_MS || context.paused > 1u ||
+        context.input_count > LS_TICK_CONTEXT_MAX_INPUTS || teamId < 0 || playerId < 0)
+      return false;
+    const LSTickPlayerInput* match = nullptr;
+    for (uint32_t i = 0; i < context.input_count; ++i) {
+      const auto& input = context.inputs[i];
+      if (input.valid != 1u || input.team_id < 0 || input.player_id < 0) return false;
+      if (input.team_id == teamId && input.player_id == playerId) {
+        if (match) return false;
+        match = &input;
+      }
+    }
+    if (!match) return SetFrame(0u, 0.0f, 0.0f);
+    return SetPlayerInput(*match);
+  }
+
   bool SetPlayerInput(const LSTickPlayerInput& input) {
     if (input.valid != 1u || input.team_id < 0 || input.player_id < 0) return false;
     return SetFrame(input.buttons, input.axis_x, input.axis_y);
