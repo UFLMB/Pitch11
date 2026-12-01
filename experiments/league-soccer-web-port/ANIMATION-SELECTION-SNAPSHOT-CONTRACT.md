@@ -1,6 +1,6 @@
 # Animation selection snapshot contract (read-only)
 
-Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library, all five native ABI/root-motion contract steps, WASM physics build/smoke test, parity checks, and browser frame contracts passed in GitHub Actions run [46594149131](https://github.com/UFLMB/Pitch11/actions/runs/46594149131) (28/28 steps). This does not claim browser animation playback or full runtime decision parity.
+Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The exact-source Humanoid observer patcher, patched native League-Soccer library, all five native ABI/root-motion contract steps, WASM physics build/smoke test, parity checks, and browser frame contracts passed in GitHub Actions run [46594660607](https://github.com/UFLMB/Pitch11/actions/runs/46594660607) (28/28 steps). This does not claim browser animation playback or full runtime decision parity.
 
 Pinned upstream: `awest813/League-Soccer`
 `087414cde936c3e26ed0b8c244d9d85425ec5657`.
@@ -167,7 +167,7 @@ The isolated upstream patch adds a monotonic 64-bit collection revision that adv
 
 ### Runtime-hook status and safe next seam
 
-The experiment now instruments the active derived path rather than the unused base selector. A bounded per-call context is created at the `Humanoid::Process()` queue call site, preserving the exact queue index even when commands have duplicate values. The context is active only around the existing `Humanoid::SelectAnim()` call; no second selector is introduced and the virtual contract is unchanged.
+The experiment now instruments the active derived path rather than the unused base selector. The CI applies the observer with an exact-source Python patcher that requires each source anchor to match exactly once. A bounded per-call context is created at the `Humanoid::Process()` queue call site, preserving the exact queue index even when commands have duplicate values. The context is active only around the existing `Humanoid::SelectAnim()` call; no second selector is introduced and the virtual contract is unchanged.
 
 The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It distinguishes initial no-candidate, movement-suitability rejection, same-quadrant requeue rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
 
