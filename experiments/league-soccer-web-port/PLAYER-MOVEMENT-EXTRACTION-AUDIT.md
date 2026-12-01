@@ -113,3 +113,55 @@ Added `ls_calculate_spatial_motion()` to reproduce the motion-vector composition
 - The API rejects inconsistent cache pointer/count combinations rather than silently selecting a different path.
 
 Contract coverage now checks the rotated original-cache vector, the no-cache fallback, and invalid cache combinations. This is still only the motion-vector portion of `CalculateSpatialState`; it does not yet execute body-keyframe quaternion extraction, velocity/direction selection, `SpatialState::movement` default selection, animation progression, or the later command/physics pipeline.
+
+## Complete spatial-state selection and integration policy
+
+The next extraction stage now covers the remaining deterministic selection in
+`HumanoidBase::CalculateSpatialState()`:
+
+- `SpatialState::movement` keeps the upstream default: `physicsMovement`.
+  The separately sampled `animMovement` remains available; it is not silently
+  substituted for the selected movement.
+- Velocity is the length of the selected movement and uses the exact upstream
+  four-class thresholds.
+- Moving direction is the normalized selected movement. Idle direction falls
+  back to the animation body's facing vector.
+- The body-facing vector is formed from the animation `body` keyframe's Z
+  angle, `startAngle`, and `rotationSmuggleOffset`. The source's additional
+  quaternion-to-vector temporary is unused in this function.
+- The current upstream setting is explicitly
+  `preferCorrectVeloOverCorrectAngle = true`; sprint/walk facing is clamped
+  rather than reducing velocity. The extracted helper preserves that active
+  behavior.
+- The movement angle is normalized to the upstream `[-pi, pi]` range, and the
+  body-direction stage produces both quantized and non-quantized directions.
+
+This remains a deterministic spatial-state extraction, not a complete player
+simulation. Animation selection, animation frame progression, interruption and
+requeue logic, command generation, collision response, and the later physics
+pipeline remain upstream responsibilities until independently extracted and
+parity-tested.
+
+## Preserve the best working subsystem; animation migration is deferred
+
+The integration rule is **capability-first, not replacement-first**:
+
+- Keep the League-Soccer implementation wherever it already behaves better or
+  is more complete. Do not replace a working subsystem merely to make it look
+  like Pitch11 or to force a uniform rewrite.
+- Where Pitch11 has a demonstrably better, compatible subsystem, retain or
+  integrate it only after a focused comparison and regression test. Do not
+  regress League-Soccer gameplay, physics, AI, keeper behavior, or animation
+  timing for visual consistency.
+- For the current integration phase, use League-Soccer's original animation
+  assets, animation selection, and animation progression. Do not migrate
+  Pitch11 animations into the gameplay path yet.
+- Revisit Pitch11 animation assets and their mapping/retargeting only in a
+  later, dedicated migration phase, after the unified League-Soccer-based game
+  is stable and its movement/animation contracts have parity coverage.
+- Pitch11 stadium, pitch, models, kits, UI, loading screen, and audio remain
+  candidates for selective integration; each must earn its place through
+  compatibility and quality checks rather than being copied wholesale.
+
+The browser game is not yet a playable unified match. This policy does not
+change that status, and does not alter Pitch11 `main` or the live deployment.
