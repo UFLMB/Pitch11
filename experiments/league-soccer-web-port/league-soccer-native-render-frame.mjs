@@ -33,7 +33,9 @@ export function createLeagueSoccerNativeRenderFrame(snapshot){
  return Object.freeze({
   schemaVersion:LEAGUE_SOCCER_NATIVE_RENDER_FRAME_SCHEMA_VERSION,
   source:"pinned-upstream-player-controller-snapshot",
-  tick:snapshot.tick,actualTimeMs:snapshot.actualTimeMs,
+  tick:snapshot.tick,actualTimeMs:snapshot.actualTimeMs,matchTimeMs:snapshot.matchTimeMs,
+  selectedController:Object.freeze({teamId:snapshot.teamId,playerId:snapshot.playerId}),
+  effectiveReactionTimeMs:snapshot.reactionTimeMs,
   reactionAdjusted:true,
   players:Object.freeze(players),
   ball:Object.freeze({position:ballPosition,predictedVelocity:ballVelocity,velocitySource:"10ms-ball-prediction-delta"})
