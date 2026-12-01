@@ -46,3 +46,16 @@ It also reproduces the upstream separation between actual displacement and physi
 `physicsMovement = actualMovement - actionSmuggleMovement - movementSmuggleMovement - positionOffsetMovement * 0.5`
 
 This remains a narrow mathematical extraction. It does not yet include `CalculateMovementAtFrame` animation-cache sampling, body quaternion extraction, allowed body-direction quantization, velocity enum thresholds, or animation state progression. Those dependencies must be extracted separately before this can replace upstream `HumanoidBase::Process()`.
+
+
+## Non-quantized body-direction stage
+
+A separate helper now reproduces the non-quantized direction adaptation from the same upstream function:
+
+- idle movement uses the canonical local forward direction;
+- moving players transform the world body direction into movement-relative space;
+- sprint body angle is constrained to 0.12π when the original 0.125π limit is reached;
+- walk body angle is constrained to 0.495π when the original 0.5π limit is reached;
+- the relative direction is transformed back into world space.
+
+The helper accepts an explicit velocity class (idle/walk/sprint); mapping the upstream velocity enum and speed thresholds is intentionally not guessed. The upstream `ForceIntoAllowedBodyDirectionVec` quantization is also not reproduced yet. Therefore these outputs are non-quantized intermediate values, not a complete replacement for `SpatialState`.
