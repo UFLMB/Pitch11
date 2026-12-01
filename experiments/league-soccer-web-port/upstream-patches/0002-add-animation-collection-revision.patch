@@ -1,0 +1,67 @@
+diff --git a/src/onthepitch/player/humanoid/animcollection.hpp b/src/onthepitch/player/humanoid/animcollection.hpp
+--- a/src/onthepitch/player/humanoid/animcollection.hpp
++++ b/src/onthepitch/player/humanoid/animcollection.hpp
+@@ -1,5 +1,7 @@
+ #ifndef _HPP_FOOTBALL_ONTHEPITCH_ANIMCOLLECTION
+ #define _HPP_FOOTBALL_ONTHEPITCH_ANIMCOLLECTION
+ 
++#include <cstdint>
++
+ #include "../../../gamedefines.hpp"
+ #include "../../ball.hpp"
+ #include "scene/objects/geometry.hpp"
+@@ -121,6 +123,7 @@ public:
+   void Load(std::filesystem::path directory);
+ 
+   const std::vector<Animation*>& GetAnimations() const;
++  uint64_t GetRevision() const { return revision; }
+ 
+   void CrudeSelection(DataSet& dataSet, const CrudeSelectionQuery& query);
+ 
+@@ -143,6 +146,7 @@ protected:
+   std::shared_ptr<Scene3D> scene3D;
+ 
+   std::vector<Animation*> animations;
++  uint64_t revision;
+   std::vector<Quadrant> quadrants;
+ 
+   std::string defString[e_DefString_Size];
+diff --git a/src/onthepitch/player/humanoid/animcollection.cpp b/src/onthepitch/player/humanoid/animcollection.cpp
+--- a/src/onthepitch/player/humanoid/animcollection.cpp
++++ b/src/onthepitch/player/humanoid/animcollection.cpp
+@@ -1,4 +1,5 @@
+ #include "animcollection.hpp"
++#include <atomic>
+ 
+ #include "humanoid.hpp"
+ #include "humanoid_utils.hpp"
+@@ -9,6 +10,10 @@
+ #include "utils/directoryparser.hpp"
+ #include "utils/objectloader.hpp"
+ 
++namespace {
++std::atomic<uint64_t> nextAnimCollectionRevision{1};
++}
++
+ void FillNodeMap(boost::intrusive_ptr<Node> targetNode,
+                  std::map<const std::string, boost::intrusive_ptr<Node>>& nodeMap) {
+@@ -22,7 +27,8 @@ void FillNodeMap(boost::intrusive_ptr<Node> targetNode,
+   }
+ }
+ 
+-AnimCollection::AnimCollection(std::shared_ptr<Scene3D> scene3D) : scene3D(scene3D) {
++AnimCollection::AnimCollection(std::shared_ptr<Scene3D> scene3D)
++    : scene3D(scene3D), revision(nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed)) {
+   defString[0] = "";
+@@ -120,6 +126,7 @@ void AnimCollection::Clear() {
+     animIter++;
+   }
+   animations.clear();
++  revision = nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed);
+ }
+@@ -543,6 +550,7 @@ void AnimCollection::Load(std::filesystem::path directory) {
+   playerNode->Exit();
+ 
+   Log(e_Notice, "AnimCollection", "Load", "Ready");
++  revision = nextAnimCollectionRevision.fetch_add(1, std::memory_order_relaxed);
+ }
