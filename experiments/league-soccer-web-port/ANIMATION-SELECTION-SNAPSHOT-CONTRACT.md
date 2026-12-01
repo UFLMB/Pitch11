@@ -1,7 +1,6 @@
 # Animation selection snapshot contract (read-only)
 
-Status: design boundary only. This document does not claim that a runtime
-snapshot hook or browser animation port exists yet.
+Status: schema v3 and an isolated read-only runtime observer prototype are implemented on the experiment branch. The patched native League-Soccer library and all six snapshot/root-motion ABI contracts passed their steps in GitHub Actions run [46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045); the complete WASM/browser workflow is still running. This does not claim browser animation playback or full runtime decision parity.
 
 Pinned upstream: `awest813/League-Soccer`
 `087414cde936c3e26ed0b8c244d9d85425ec5657`.
@@ -161,15 +160,15 @@ The current `SelectAnim()` path sets only a subset of these fields, but the sche
 
 `AnimCollection::CrudeSelection()` enumerates the current `animations` vector in ascending collection index and pushes matching indices into `DataSet`. In this pinned build `DataSet` is a `std::deque<int>` unless `dataSetSortable` is defined. The later `SelectAnim()` ranking stages reorder that candidate sequence using stable sorts. The snapshot candidate list must be copied only after those ranking stages if it is intended to represent the final ordered candidates.
 
-The collection currently exposes its animation vector but no durable revision identifier. A runtime adapter must supply a monotonic collection generation/revision at load/clear boundaries; a raw pointer or vector index alone is not a durable identity. The v1 nonzero revision field is a contract placeholder, not evidence that such a generation source exists today.
+The isolated upstream patch adds a monotonic 64-bit collection revision that advances at construction, after Clear(), and after Load(). The observer copies this revision into each selected-animation snapshot; a raw pointer or vector index is never used as collection identity.
 
 ### Runtime-hook status and safe next seam
 
-CI now proves that the v1 ABI contract compiles and its native validation tests pass. It does **not** prove that the animation-selection snapshot is captured from the running upstream game. The existing upstream patch instruments `PlayerController`, not `HumanoidBase::SelectAnim()`; the animation snapshot header is currently only compiled by its standalone contract test.
+The experiment now instruments the active derived path rather than the unused base selector. A bounded per-call context is created at the `Humanoid::Process()` queue call site, preserving the exact queue index even when commands have duplicate values. The context is active only around the existing `Humanoid::SelectAnim()` call; no second selector is introduced and the virtual contract is unchanged.
 
-The pinned `HumanoidBase::Process()` iterates the actual command queue and calls `SelectAnim()` in order, stopping at the first success. `SelectAnim()` owns the query, crude candidate set, ranking, `CalculatePhysicsVector()` result, requeue rejection, and successful `currentAnim` assignment. Capturing the final decision therefore requires a per-call context that preserves the actual queue index (including duplicate-valued commands) and a bounded observer at the actual selection decision points. Do not infer the command index from command contents, and do not add a second selector.
+The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It also distinguishes initial no-candidate, movement-suitability rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
 
-Before adding that observer, schema v2 must encode the complete command/query inventory above, including bounded properties and touch metadata. The hook design must also prove it can capture failed/no-candidate/requeue-rejected outcomes without retaining pointers, allocating, mutating upstream state, or changing the virtual `SelectAnim()` contract. If that cannot be demonstrated with a small, isolated patch, keep the runtime hook deferred and document the limitation.
+Remaining coverage gaps are explicit: early ball-distance/ball-motion/requeue guards that return before query construction are not yet given precise rejection stages, and same-quadrant requeue rejection is currently reported through the generic selection-failed outcome. Do not claim full outcome parity until these paths are instrumented and tested.
 
 
 ## Schema v2 implementation update
@@ -186,7 +185,7 @@ The v2 native contract tests exercise duplicate command values with an explicit 
 
 GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240) completed successfully on commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The v2 animation-selection contract step passed, and the complete configured workflow also passed the patched native League-Soccer library build, WASM build/smoke test, controller/travel-time parity tests, and browser frame contracts.
 
-This is still **schema/contract completion only**. No `HumanoidBase::SelectAnim()` runtime capture hook has been added. The collection revision source, actual queue-context bridge, and non-allocating selected-animation name access remain to be implemented or explicitly omitted before runtime instrumentation. Do not treat the v2 ABI test as proof of runtime animation-decision capture.
+Schema v3 is now connected to the active `Humanoid` runtime path through the queue-context bridge and derived selector observer. The collection revision and non-allocating animation-name accessor are included in the isolated upstream patch set. The native contract tests and patched native library compile have passed in run [46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045). This is still not proof of full runtime decision parity: early pre-query guards and same-quadrant requeue rejection need distinct capture, and the complete WASM/browser workflow must pass.
 
 
 ## Animation collection generation source
@@ -221,6 +220,6 @@ The active selection path is therefore:
 5. It runs `AnimCollection::CrudeSelection()`, applies player-specific filters and ranking (including priority/idle-level, foot, incoming body direction/velocity, trip direction, base-animation and deflect/catch ordering), chooses the function-specific candidate path, and may reject a candidate for movement suitability or same-quadrant requeue.
 6. On success it assigns `currentAnim`, including the generated position samples, smuggle state, movement vectors, touch metadata, and originating command.
 
-The actual runtime observer must therefore be placed at the `Humanoid::Process()` queue call site and inside the `Humanoid::SelectAnim()` decision path. Instrumenting only `HumanoidBase::SelectAnim()` would miss the real player selector and would produce false confidence. The v2 schema remains a transport contract; no runtime observer has been added yet.
+The runtime observer is now installed at the `Humanoid::Process()` queue call site and inside the derived `Humanoid::SelectAnim()` decision path. It preserves queue order and the exact command index, and observes selected/no-candidate/suitability/generic-failure outcomes without changing selector behavior. The schema is v3.
 
-The derived selector has several early-return paths before query construction. A complete capture must either represent those as a distinct pre-query rejection outcome/stage or explicitly mark them as not captured. Do not label every early rejection as “no candidate”, because no candidate query may have run.
+The derived selector still has early-return paths before query construction. These are currently visible only as generic selection failures through the per-call fallback; they are not yet classified as ball-distance, ball-motion, or requeue-guard rejections. Same-quadrant requeue rejection is also not yet separately captured. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
