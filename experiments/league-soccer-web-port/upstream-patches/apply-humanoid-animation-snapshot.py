@@ -3,11 +3,15 @@
 from pathlib import Path
 import sys
 
-if len(sys.argv) != 2:
-    raise SystemExit("usage: apply-humanoid-animation-snapshot.py <humanoid.cpp>")
+if len(sys.argv) != 3:
+    raise SystemExit(
+        "usage: apply-humanoid-animation-snapshot.py <humanoid.cpp> <match.cpp>"
+    )
 
 source_path = Path(sys.argv[1])
 source = source_path.read_text(encoding="utf-8")
+match_path = Path(sys.argv[2])
+match_source = match_path.read_text(encoding="utf-8")
 
 
 def replace_once(old: str, new: str, label: str) -> None:
@@ -190,4 +194,29 @@ bool Humanoid::NeedTouch(int animID, const PlayerCommand& command) {""",
 )
 
 source_path.write_text(source, encoding="utf-8")
-print("Humanoid animation-selection capture hooks applied: 7 exact replacements plus 14 pre-query guards")
+
+match_include = '#include "player/humanoid/league-soccer-animation-selection-snapshot.hpp"'
+if match_source.count(match_include) != 0:
+    raise SystemExit("match observer include already exists; refusing duplicate patch")
+include_anchor = '#include "match.hpp"'
+if match_source.count(include_anchor) != 1:
+    raise SystemExit("match.cpp include anchor did not match exactly once")
+match_source = match_source.replace(
+    include_anchor, include_anchor + "\\n" + match_include, 1
+)
+game_over_anchor = """void Match::GameOver() {
+  gameOver = true;
+}"""
+game_over_replacement = """void Match::GameOver() {
+  gameOver = true;
+  league_soccer_animation_snapshot::emit_runtime_smoke_result();
+}"""
+if match_source.count(game_over_anchor) != 1:
+    raise SystemExit("Match::GameOver anchor did not match exactly once")
+match_source = match_source.replace(game_over_anchor, game_over_replacement, 1)
+match_path.write_text(match_source, encoding="utf-8")
+
+print(
+    "Humanoid animation-selection capture hooks applied: 7 exact replacements plus 14 pre-query guards"
+)
+print("Match-end animation runtime smoke reporting hook applied")
