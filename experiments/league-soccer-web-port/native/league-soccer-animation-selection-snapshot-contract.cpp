@@ -189,6 +189,11 @@ int main() {
   failed.outcome = LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED;
   failed.rejection_stage = LS_ANIM_REJECTION_STAGE_MOVEMENT_SUITABILITY;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
+  failed.outcome = LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED;
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_NEED_TOUCH;
+  assert(ls_animation_selection_snapshot_validate(&failed) == 0);
+  failed.rejection_stage = LS_ANIM_REJECTION_STAGE_REQUEUE_GUARD;
+  assert(ls_animation_selection_snapshot_validate(&failed) == -1);
 
   /* Empty command list requires the explicit no-command sentinel. */
   failed.selected_animation_id = LS_ANIMATION_SELECTION_NONE;
