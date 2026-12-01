@@ -40,7 +40,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
 @@ -2160,3 +2171,4 @@
-                      < 0.06f * pi))) {
+                    anims->GetAnim(selectedAnimID)->GetOutgoingAngle()))) < 0.06f * pi))) {
 +      rejectedAnimID = selectedAnimID;
        selectedAnimID = -1;
        if (player->GetDebug() && !IsReleaseVersion())
