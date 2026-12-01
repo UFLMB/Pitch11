@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 5u
+#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 6u
 #define LS_ANIMATION_SELECTION_MAX_COMMANDS 16u
 #define LS_ANIMATION_SELECTION_MAX_CANDIDATES 128u
 #define LS_ANIMATION_SELECTION_MAX_SAMPLES 8u
@@ -335,6 +335,11 @@ static inline int32_t ls_animation_selection_snapshot_validate(
       return -1;
   } else if (s->outcome == LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED) {
     if (s->rejection_stage != LS_ANIM_REJECTION_STAGE_MOVEMENT_SUITABILITY)
+      return -1;
+  } else if (s->outcome == LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED) {
+    if (s->rejected_animation_id != LS_ANIMATION_SELECTION_NONE ||
+        (s->rejection_stage != LS_ANIM_REJECTION_STAGE_NONE &&
+         s->rejection_stage != LS_ANIM_REJECTION_STAGE_NEED_TOUCH))
       return -1;
   } else if (s->rejected_animation_id != LS_ANIMATION_SELECTION_NONE ||
              s->rejection_stage != LS_ANIM_REJECTION_STAGE_NONE) {
