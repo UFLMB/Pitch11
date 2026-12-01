@@ -146,6 +146,15 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
           "$RUNNER_TEMP/league-soccer-ballphysics-reference-contract"
 
+      - name: Compile native ball-physics parity reference executable
+        run: |
+          g++ -std=c++17 -O2 -ffp-contract=off \
+            -Iupstream/src \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-ballphysics-reference-cli.cpp \
+            upstream/build-native/libgf_ballphysicslib.a \
+            upstream/build-native/libgf_mathlib.a \
+            -o "$RUNNER_TEMP/league-soccer-ballphysics-reference"
+
       - name: Compile and run browser frame IHIDevice adapter contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
@@ -283,6 +292,13 @@ jobs:
       - name: Smoke-test generated WASM through its C ABI
         run: |
           node pitch11/experiments/league-soccer-web-port/wasm/wasm-smoke.cjs \
+            "$GITHUB_WORKSPACE/upstream/build-wasm/league-soccer-physics.js"
+
+      - name: Compare native C++ and WASM ball-physics outputs
+        env:
+          LEAGUE_SOCCER_BALL_REFERENCE: ${{ runner.temp }}/league-soccer-ballphysics-reference
+        run: |
+          node pitch11/experiments/league-soccer-web-port/wasm/ballphysics-native-parity.test.mjs \
             "$GITHUB_WORKSPACE/upstream/build-wasm/league-soccer-physics.js"
 
       - name: Package isolated browser physics demo
