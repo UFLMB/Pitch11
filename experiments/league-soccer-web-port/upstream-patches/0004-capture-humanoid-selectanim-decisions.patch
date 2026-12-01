@@ -41,6 +41,22 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
                                     // at an impossible body angle, after a trip of whatever)
+@@ -2134,5 +2134,7 @@
+   // check if we really want to requeue; if the anim we dug up is actually better than the current
+ 
++  int32_t requeueCandidateID = LS_ANIMATION_SELECTION_NONE;
+   if (localInterruptAnim == e_InterruptAnim_ReQueue && selectedAnimID != -1 &&
+       currentAnim->positions.size() > 1 && positions_tmp.size() > 1) {
++    requeueCandidateID = selectedAnimID;
+     // don't requeue to same quadrant
+@@ -2155,2 +2157,6 @@
+   }
+ 
++  if (requeueCandidateID != LS_ANIMATION_SELECTION_NONE && selectedAnimID == -1) {
++    league_soccer_animation_snapshot::capture_requeue_rejected(
++        league_soccer_animation_snapshot::active_context, query, dataSet, requeueCandidateID);
++  }
++
 @@ -2246,5 +2256,12 @@
 -    return true;
 +    league_soccer_animation_snapshot::capture_selected(
