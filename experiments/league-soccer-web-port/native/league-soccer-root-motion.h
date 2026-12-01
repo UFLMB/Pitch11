@@ -22,11 +22,15 @@ typedef struct LSRootMotionInput {
   LSRootMotionVec2 movement_smuggle_offset;
   float start_angle_radians;
   uint32_t rotate_root_by_start_angle;
+  LSRootMotionVec2 action_smuggle_movement;
+  LSRootMotionVec2 movement_smuggle_movement;
+  LSRootMotionVec2 position_offset_movement;
 } LSRootMotionInput;
 
 typedef struct LSRootMotionOutput {
   LSRootMotionVec2 position;
   LSRootMotionVec2 actual_movement_mps;
+  LSRootMotionVec2 physics_movement_mps;
 } LSRootMotionOutput;
 
 /*
@@ -46,7 +50,10 @@ static inline int32_t ls_calculate_root_motion(const LSRootMotionInput* in,
     in->action_smuggle_offset.x, in->action_smuggle_offset.y,
     in->action_smuggle_sustain_offset.x, in->action_smuggle_sustain_offset.y,
     in->movement_smuggle_offset.x, in->movement_smuggle_offset.y,
-    in->start_angle_radians
+    in->start_angle_radians,
+    in->action_smuggle_movement.x, in->action_smuggle_movement.y,
+    in->movement_smuggle_movement.x, in->movement_smuggle_movement.y,
+    in->position_offset_movement.x, in->position_offset_movement.y
   };
   for (float v : values) if (!std::isfinite(v)) return -1;
 
@@ -72,6 +79,12 @@ static inline int32_t ls_calculate_root_motion(const LSRootMotionInput* in,
       (out->position.x - in->previous_position.x) * 100.0f;
   out->actual_movement_mps.y =
       (out->position.y - in->previous_position.y) * 100.0f;
+  out->physics_movement_mps.x = out->actual_movement_mps.x -
+      in->action_smuggle_movement.x - in->movement_smuggle_movement.x -
+      in->position_offset_movement.x * 0.5f;
+  out->physics_movement_mps.y = out->actual_movement_mps.y -
+      in->action_smuggle_movement.y - in->movement_smuggle_movement.y -
+      in->position_offset_movement.y * 0.5f;
   return 0;
 }
 
