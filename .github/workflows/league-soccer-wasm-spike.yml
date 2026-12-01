@@ -309,6 +309,9 @@ jobs:
             -sEXPORTED_RUNTIME_METHODS=cwrap \
             -o build-wasm/league-soccer-matchclock.js
 
+      - name: Test browser adapter for upstream MatchClock WASM
+        run: node --test pitch11/experiments/league-soccer-web-port/wasm/matchclock-browser-bridge.test.mjs
+
       - name: Smoke-test upstream MatchClock through WebAssembly C ABI
         run: |
           node pitch11/experiments/league-soccer-web-port/wasm/matchclock-wasm-smoke.cjs \
