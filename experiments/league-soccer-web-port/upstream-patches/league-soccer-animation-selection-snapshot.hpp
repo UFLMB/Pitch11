@@ -162,7 +162,7 @@ inline void capture_query(CaptureContext& context, const CrudeSelectionQuery& qu
   target.incoming_ball_direction = copy_vec2(query.incomingBallDirection);
   target.outgoing_ball_direction = copy_vec2(query.outgoingBallDirection);
 
-  const map_Properties* properties = query.properties.GetProperties();
+  const auto* properties = query.properties.GetProperties();
   if (!properties) return;
   for (const auto& entry : *properties) {
     if (context.snapshot.property_count >= LS_ANIMATION_SELECTION_MAX_PROPERTIES) {
