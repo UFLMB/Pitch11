@@ -364,3 +364,5 @@ jobs:
           name: league-soccer-upstream-physics-browser-demo
           path: pitch11/experiments/league-soccer-web-port/wasm/dist/
           if-no-files-found: error
+
+# Ball prediction parity gate tracks the pinned upstream implementation.
