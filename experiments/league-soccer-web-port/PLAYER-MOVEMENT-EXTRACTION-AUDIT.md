@@ -265,3 +265,17 @@ and document the narrower observable boundary instead.
 - This success validates the v1 ABI and current configured build/test suite only. It does not mean an animation-selection runtime hook exists: the applied upstream patch currently captures PlayerController data; it does not instrument `HumanoidBase::SelectAnim()`.
 - A source inventory against pinned `gamedefines.hpp`, `animcollection.hpp`, and `base/properties.hpp` found that v1 omits PlayerCommand presence/touch fields and most CrudeSelectionQuery flags/values. The v1 `filter_flags` is not yet a documented complete mapping, and the collection revision is only a placeholder until a generation source is added.
 - Next safe stage: complete the ABI schema from the exact upstream field inventory, add bounded typed property capture and stable target-player IDs (never raw pointers), then design a read-only selection observer that captures the actual command queue index and final ordered decision. Do not modify animation selection, physics-vector generation, frame progression, or assets.
+
+
+## Animation-selection snapshot schema v2 (2026-12-01)
+
+The snapshot ABI was expanded to v2 from the pinned upstream field inventory:
+
+- Complete `PlayerCommand` presence flags and values, including all `TouchInfo` scalar/vector fields; raw touch target pointers are represented by stable player IDs/sentinels only.
+- Named flags for all `CrudeSelectionQuery` enable/behavior fields, with the pickup-ball value represented separately.
+- Bounded ordered key/value capture for the upstream `Properties` map, including a truncation flag.
+- Additional ABI size/offset assertions and validation for flag masks, finite touch values, property bounds, string termination, map order, and truncation markers.
+
+Native contract tests for schema v2 passed in GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240), commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The full workflow completed successfully, including native patched League-Soccer compilation and the WASM/parity/browser contract steps.
+
+Runtime capture is still not implemented. The current upstream patch only captures PlayerController data. The animation-selection schema is now more complete, but there is no `HumanoidBase::SelectAnim()` observer, no verified animation-collection generation source, and no runtime test proving exact queue-index/candidate/outcome capture. Do not claim animation snapshot runtime parity until those pieces exist and are tested.
