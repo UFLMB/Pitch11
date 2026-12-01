@@ -104,6 +104,14 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-match-process-clock-contract"
           "$RUNNER_TEMP/league-soccer-match-process-clock-contract"
 
+      - name: Compile and run extracted pointer-free MentalImage history contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Ipitch11/experiments/league-soccer-web-port/native \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-mental-image-history-contract.cpp \
+            -o "$RUNNER_TEMP/league-soccer-mental-image-history-contract"
+          "$RUNNER_TEMP/league-soccer-mental-image-history-contract"
+
       - name: Compile and run animation selection snapshot ABI contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
