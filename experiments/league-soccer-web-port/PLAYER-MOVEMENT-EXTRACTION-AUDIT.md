@@ -165,3 +165,72 @@ The integration rule is **capability-first, not replacement-first**:
 
 The browser game is not yet a playable unified match. This policy does not
 change that status, and does not alter Pitch11 `main` or the live deployment.
+
+## Animation selection and transition lifecycle (upstream retained)
+
+Pinned source: `src/onthepitch/player/humanoid/humanoidbase.cpp`,
+`HumanoidBase::Process()` and `HumanoidBase::SelectAnim()`.
+
+The current browser extraction must not replace this logic with a simplified
+state machine. The source establishes the following order:
+
+1. `HumanoidBase::Process()` calculates the current spatial state before it
+   advances `currentAnim->frameNum` and `previousAnim->frameNum`.
+2. The current animation reaching its final frame schedules a switch
+   interruption. Existing interruption state is considered before any new
+   requeue decision.
+3. For an interruption, the humanoid requests a `PlayerCommandQueue` from the
+   player/controller (or constructs the trip command fallback). It tries
+   commands in queue order and stops at the first command for which
+   `SelectAnim()` succeeds.
+4. `SelectAnim()` first updates factual spatial state when required, then
+   builds a `CrudeSelectionQuery` filtered by function type, incoming velocity,
+   incoming body direction, outgoing special-state continuity, possession
+   retain-state continuity, optional special variables, and trip type.
+5. If a movement query has no candidate, the source falls back to the idle
+   movement animation. For non-movement function types, no candidates means
+   selection failure; it does not invent a substitute action.
+6. Candidate ranking is staged and stable: desired movement/body look-at
+   handling (including quadrant filtering for movement), idle-level similarity,
+   foot continuity, incoming body-direction similarity, incoming velocity
+   similarity, optional trip-direction similarity, and base-animation
+   similarity for non-movement actions. The ordering is meaningful because
+   stable sorts preserve earlier ranking when later predicates tie.
+7. For movement, trip, and special actions, the selected candidate is passed
+   through `CalculatePhysicsVector()`. This is not a cosmetic adjustment:
+   it consumes player attributes, maximum velocity, touch state, current
+   movement, animation metadata, original position cache, smuggle state and
+   gameplay configuration to produce the next animation's position samples
+   and rotation offset.
+8. A requeue can be rejected when it would repeat the same movement quadrant
+   (or nearly the same idle outgoing angle). A rejected requeue leaves the
+   current animation running.
+9. On success, the old animation is copied to `previousAnim`; the selected
+   League-Soccer animation becomes `currentAnim` at frame 0; touch metadata,
+   smuggle values, incoming/outgoing movement, original-cache-derived positions,
+   originating command and interrupt cause are stored. Body rotation smoothing
+   is derived from the previous relative body angle and the new animation's
+   incoming body angle.
+10. The next frame is then prepared using the selected animation's position
+    cache when present, or its keyframe fallback, while smuggle offsets and
+    rotation are applied. Rendering consumes the resulting animation apply
+    buffer separately from the authoritative simulation update.
+
+### Extraction boundary and why it is not being rewritten yet
+
+The selection path depends on the upstream animation database's crude query
+and quadrant tables, animation metadata conventions, player attributes,
+ball-retention state, command queue semantics, `CalculatePhysicsVector()`,
+and the original animation position cache. Porting only the ranking function
+would not preserve behavior: the query candidate set and the calculated
+per-frame root path are equally important.
+
+Accordingly, the current integration keeps the League-Soccer animation assets,
+database, candidate query, ranking order, frame progression, interruption /
+requeue behavior, and physics-vector generation as the authoritative
+implementation. The next safe extraction work is to expose the minimum
+read-only animation metadata and command/query inputs through explicit
+snapshots, then compare the selected animation ID, start frame, root samples,
+and rotation-smuggle values against the pinned native upstream reference.
+Only after those parity tests pass should any part be moved behind a browser
+boundary. No Pitch11 animation assets are substituted in this phase.
