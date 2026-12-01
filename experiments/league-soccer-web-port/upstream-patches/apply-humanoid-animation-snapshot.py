@@ -10,8 +10,7 @@ source_path = Path(sys.argv[1])
 source = source_path.read_text(encoding="utf-8")
 
 
-def 
-replace_once(old: str, new: str, label: str) -> None:
+def replace_once(old: str, new: str, label: str) -> None:
     global source
     count = source.count(old)
     if count != 1:
