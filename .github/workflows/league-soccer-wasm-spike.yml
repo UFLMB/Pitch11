@@ -32,9 +32,12 @@ jobs:
         run: |
           git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
           git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0001-capture-native-player-controller-frame.patch"
+          git -C upstream apply --check "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0002-add-animation-collection-revision.patch"
+          git -C upstream apply "$GITHUB_WORKSPACE/pitch11/experiments/league-soccer-web-port/upstream-patches/0002-add-animation-collection-revision.patch"
           cp pitch11/experiments/league-soccer-web-port/upstream-patches/league-soccer-controller-snapshot.hpp upstream/src/onthepitch/player/controller/
           cp pitch11/experiments/league-soccer-web-port/native/league-soccer-controller-snapshot.h upstream/src/onthepitch/player/controller/
           grep -F "league_soccer_web_snapshot::capture" upstream/src/onthepitch/player/controller/playercontroller.cpp
+          grep -F "uint64_t GetRevision() const" upstream/src/onthepitch/player/humanoid/animcollection.hpp
 
       - name: Compile and run native controller snapshot ABI contract
         run: |
