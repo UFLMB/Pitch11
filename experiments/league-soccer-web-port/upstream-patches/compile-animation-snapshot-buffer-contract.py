@@ -49,10 +49,15 @@ for argument in arguments:
             continue
     compiled.append(argument)
 
+math_library = directory / "libgf_mathlib.a"
+if not math_library.is_file():
+    raise SystemExit(f"required upstream math library not found: {math_library}")
+
 compiled.extend([
     "-I", str(observer_dir),
     "-pthread",
     str(test_source),
+    str(math_library),
     "-o", str(output),
 ])
 subprocess.run(compiled, cwd=directory, check=True)
