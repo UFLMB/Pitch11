@@ -114,6 +114,8 @@ replace_once(
 replace_once(
     """    if (Verbose())
       printf("no movement animations left (humanoid)\n");
+    if (league_soccer_animation_snapshot::active_context)
+      league_soccer_animation_snapshot::active_context->movement_idle_fallback = true;
     dataSet.push_back(""",
     """    if (Verbose())
       printf("no movement animations left (humanoid)\n");
