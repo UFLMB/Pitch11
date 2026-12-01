@@ -116,8 +116,23 @@ jobs:
 
       - name: Install native build tools and Boost headers
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libboost-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libgl-dev libopenal-dev libsqlite3-dev xvfb xauth
+          # GitHub-hosted runners can hit transient Ubuntu mirror/CDN failures.
+          # Retry both index refresh and package download; never skip dependencies.
+          sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          for attempt in 1 2 3; do
+            if sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 install -y \
+              cmake ninja-build libboost-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev \
+              libsdl2-gfx-dev libgl-dev libopenal-dev libsqlite3-dev xvfb xauth; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Package installation failed after 3 attempts." >&2
+              exit 1
+            fi
+            echo "Package mirror/network failure; retrying installation (attempt $((attempt + 1))/3)..."
+            sleep 15
+            sudo apt-get -o Acquire::Retries=5 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30 update
+          done
           mkdir -p "$RUNNER_TEMP/boost-headers"
           cp -a /usr/include/boost "$RUNNER_TEMP/boost-headers/"
 
