@@ -283,10 +283,10 @@ typedef struct LSSpatialStateOutput {
 /*
  * Source-derived continuation of HumanoidBase::CalculateSpatialState.
  * Upstream currently selects physicsMovement as SpatialState::movement.
- * The body direction supplied here must be built from the animation
- * "body" keyframe as Vector3(0,-1,0) rotated by
- * keyframe-Z + startAngle + rotationSmuggleOffset. The upstream quaternion
- * vector temporary is not used by the source function.
+ * body_direction_world is the animation "body" keyframe direction rotated
+ * by keyframe-Z + startAngle; this helper then applies the separate
+ * rotationSmuggleOffset. The upstream quaternion vector temporary is not
+ * used by the source function.
  *
  * The current upstream preference is preferCorrectVeloOverCorrectAngle=true:
  * sprint/walk angle limits therefore adjust facing, not velocity.
