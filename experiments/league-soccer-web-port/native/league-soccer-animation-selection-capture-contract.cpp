@@ -32,6 +32,19 @@ LSAnimationSelectionSnapshot read_only_record() {
   return records[0];
 }
 
+CrudeSelectionQuery make_query() {
+  CrudeSelectionQuery query;
+  query.functionType = static_cast<e_FunctionType>(0);
+  query.incomingVelocity = static_cast<e_Velocity>(0);
+  query.outgoingVelocity = static_cast<e_Velocity>(0);
+  query.tripType = 0;
+  query.lookAtVecRel = blunted::Vector3(0.0f, 0.0f, 0.0f);
+  query.incomingBodyDirection = blunted::Vector3(0.0f, 0.0f, 0.0f);
+  query.incomingBallDirection = blunted::Vector3(0.0f, 0.0f, 0.0f);
+  query.outgoingBallDirection = blunted::Vector3(0.0f, 0.0f, 0.0f);
+  return query;
+}
+
 struct FakeCollection {
   uint64_t GetRevision() const { return 73u; }
 };
@@ -73,7 +86,7 @@ void test_pre_query_rejections() {
 }
 
 void test_post_query_rejections() {
-  CrudeSelectionQuery query;
+  CrudeSelectionQuery query = make_query();
   DataSet candidates;
   candidates.push_back(12);
   candidates.push_back(18);
