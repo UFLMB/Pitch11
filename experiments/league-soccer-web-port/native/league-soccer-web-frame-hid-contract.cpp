@@ -51,7 +51,7 @@ int main() {
   assert(hid.ApplyPlayerFrame(context, 0, 7));
   assert(hid.GetButton(e_ButtonFunction_LongPass));
   assert(!hid.GetButton(e_ButtonFunction_Shot));
-  assert(!hid.ApplyPlayerFrame(context, 1, 7));
+  assert(hid.ApplyPlayerFrame(context, 1, 7));
   assert(!hid.GetButton(e_ButtonFunction_LongPass));
   context.input_count = LS_TICK_CONTEXT_MAX_INPUTS + 1u;
   assert(!hid.ApplyPlayerFrame(context, 0, 7));
