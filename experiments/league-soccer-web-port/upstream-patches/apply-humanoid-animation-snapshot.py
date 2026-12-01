@@ -83,7 +83,7 @@ replace_once(
 )
 
 replace_once(
-    """                     anims->GetAnim(selectedAnimID)->GetOutgoingAngle()))) < 0.06f * pi))) {
+    """                    anims->GetAnim(selectedAnimID)->GetOutgoingAngle()))) < 0.06f * pi))) {
       selectedAnimID = -1;""",
     """                     anims->GetAnim(selectedAnimID)->GetOutgoingAngle()))) < 0.06f * pi))) {
       rejectedAnimID = selectedAnimID;
