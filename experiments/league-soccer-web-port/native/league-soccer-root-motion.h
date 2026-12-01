@@ -1,0 +1,78 @@
+#ifndef PITCH11_LEAGUE_SOCCER_ROOT_MOTION_H
+#define PITCH11_LEAGUE_SOCCER_ROOT_MOTION_H
+
+#include <cmath>
+#include <cstdint>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct LSRootMotionVec2 {
+  float x;
+  float y;
+} LSRootMotionVec2;
+
+typedef struct LSRootMotionInput {
+  LSRootMotionVec2 start_position;
+  LSRootMotionVec2 previous_position;
+  LSRootMotionVec2 animation_root_position;
+  LSRootMotionVec2 action_smuggle_offset;
+  LSRootMotionVec2 action_smuggle_sustain_offset;
+  LSRootMotionVec2 movement_smuggle_offset;
+  float start_angle_radians;
+} LSRootMotionInput;
+
+typedef struct LSRootMotionOutput {
+  LSRootMotionVec2 position;
+  LSRootMotionVec2 actual_movement_mps;
+} LSRootMotionOutput;
+
+/*
+ * Extracted from HumanoidBase::CalculateSpatialState at the pinned upstream
+ * revision. The upstream engine reports movement in metres/second by
+ * multiplying the per-frame position delta by 100 for its 10ms tick.
+ * This helper covers only root-position composition, not animation choice,
+ * collisions, AI, velocity classification, or body orientation.
+ */
+static inline int32_t ls_calculate_root_motion(const LSRootMotionInput* in,
+                                               LSRootMotionOutput* out) {
+  if (!in || !out) return -1;
+  const float values[] = {
+    in->start_position.x, in->start_position.y,
+    in->previous_position.x, in->previous_position.y,
+    in->animation_root_position.x, in->animation_root_position.y,
+    in->action_smuggle_offset.x, in->action_smuggle_offset.y,
+    in->action_smuggle_sustain_offset.x, in->action_smuggle_sustain_offset.y,
+    in->movement_smuggle_offset.x, in->movement_smuggle_offset.y,
+    in->start_angle_radians
+  };
+  for (float v : values) if (!std::isfinite(v)) return -1;
+
+  const float c = std::cos(in->start_angle_radians);
+  const float s = std::sin(in->start_angle_radians);
+  const float rx = in->animation_root_position.x * c -
+                   in->animation_root_position.y * s;
+  const float ry = in->animation_root_position.y * c +
+                   in->animation_root_position.x * s;
+
+  out->position.x = in->start_position.x + rx +
+                    in->action_smuggle_offset.x +
+                    in->action_smuggle_sustain_offset.x +
+                    in->movement_smuggle_offset.x;
+  out->position.y = in->start_position.y + ry +
+                    in->action_smuggle_offset.y +
+                    in->action_smuggle_sustain_offset.y +
+                    in->movement_smuggle_offset.y;
+  out->actual_movement_mps.x =
+      (out->position.x - in->previous_position.x) * 100.0f;
+  out->actual_movement_mps.y =
+      (out->position.y - in->previous_position.y) * 100.0f;
+  return 0;
+}
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
