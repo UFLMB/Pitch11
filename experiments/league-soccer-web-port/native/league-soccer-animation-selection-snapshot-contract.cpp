@@ -57,7 +57,7 @@ static LSAnimationSelectionSnapshot valid_selected_snapshot() {
   s.selected_frame_count = 32;
   s.animation_name_length = 9;
   std::memcpy(s.animation_name, "run_cycle", 10);
-  s.original_position_sample_count = 120;
+  s.generated_position_sample_count = 120;
   s.captured_sample_count = 3;
   s.samples[0] = {0, {0.0f, 0.0f}};
   s.samples[1] = {60, {0.25f, 0.5f}};
@@ -183,7 +183,7 @@ int main() {
   failed.selected_command_index = UINT32_MAX;
   assert(ls_animation_selection_snapshot_validate(&failed) == 0);
 
-  /* Zero captured samples is valid even when the source cache is larger. */
+  /* Zero captured samples is valid even when the generated position array is larger. */
   s.captured_sample_count = 0;
   assert(ls_animation_selection_snapshot_validate(&s) == 0);
 
