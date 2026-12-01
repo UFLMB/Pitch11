@@ -83,6 +83,7 @@ capture_block = r"""
           ballPredictions[i].coords[2]};
     }
 
+    league_soccer_mental_image_upstream::Snapshot() = LSMentalImageSnapshot{};
     league_soccer_mental_image::Capture(
         league_soccer_mental_image_upstream::Snapshot(),
         static_cast<uint32_t>(match->GetIterations() + 1),
