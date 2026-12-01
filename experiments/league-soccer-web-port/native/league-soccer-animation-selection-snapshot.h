@@ -19,7 +19,7 @@ extern "C" {
 #define LS_ANIMATION_SELECTION_NONE (-1)
 #define LS_ANIMATION_SELECTION_PLAYER_NONE (-1)
 
-/* PlayerCommand.flags: presence/behavior bits, not value fields. */
+/* PlayerCommand presence/behavior bits. */
 #define LS_ANIM_COMMAND_USE_DESIRED_MOVEMENT (1u << 0)
 #define LS_ANIM_COMMAND_USE_DESIRED_LOOK_AT (1u << 1)
 #define LS_ANIM_COMMAND_USE_TOUCH_INFO (1u << 2)
@@ -30,7 +30,7 @@ extern "C" {
 #define LS_ANIM_COMMAND_USE_SPECIAL_VAR2 (1u << 7)
 #define LS_ANIM_COMMAND_KNOWN_FLAGS ((1u << 8) - 1u)
 
-/* CrudeSelectionQuery.filter_flags: exact upstream query enable/behavior bits. */
+/* CrudeSelectionQuery enable/behavior bits, matching the pinned upstream fields. */
 #define LS_ANIM_QUERY_BY_FUNCTION_TYPE (1u << 0)
 #define LS_ANIM_QUERY_BY_FOOT (1u << 1)
 #define LS_ANIM_QUERY_HEED_FORCED_FOOT (1u << 2)
@@ -78,6 +78,16 @@ typedef struct LSAnimationSelectionCommand {
   LSAnimationSelectionVec2 desired_trip_direction;
   int32_t special_var1;
   int32_t special_var2;
+
+  /* TouchInfo values; pointer targets are represented only by stable IDs. */
+  LSAnimationSelectionVec2 touch_input_direction;
+  float touch_input_power;
+  float touch_auto_direction_bias;
+  float touch_auto_power_bias;
+  LSAnimationSelectionVec2 touch_desired_direction;
+  float touch_desired_power;
+  int32_t touch_target_player_id;
+  int32_t touch_forced_target_player_id;
 } LSAnimationSelectionCommand;
 
 typedef struct LSAnimationSelectionQuery {
@@ -89,6 +99,7 @@ typedef struct LSAnimationSelectionQuery {
   int32_t incoming_velocity;
   int32_t outgoing_velocity;
   int32_t trip_type;
+  int32_t pickup_ball;
   LSAnimationSelectionVec2 look_at_relative;
   LSAnimationSelectionVec2 incoming_body_direction;
   LSAnimationSelectionVec2 incoming_ball_direction;
@@ -99,6 +110,13 @@ typedef struct LSAnimationSelectionSample {
   uint32_t sample_index;
   LSAnimationSelectionVec2 position;
 } LSAnimationSelectionSample;
+
+typedef struct LSAnimationSelectionProperty {
+  uint32_t key_length;
+  char key[LS_ANIMATION_SELECTION_PROPERTY_CAPACITY];
+  uint32_t value_length;
+  char value[LS_ANIMATION_SELECTION_PROPERTY_CAPACITY];
+} LSAnimationSelectionProperty;
 
 typedef struct LSAnimationSelectionSnapshot {
   uint32_t schema_version;
@@ -115,6 +133,10 @@ typedef struct LSAnimationSelectionSnapshot {
   LSAnimationSelectionCommand commands[LS_ANIMATION_SELECTION_MAX_COMMANDS];
 
   LSAnimationSelectionQuery query;
+  uint32_t property_count;
+  uint32_t properties_truncated;
+  LSAnimationSelectionProperty properties[LS_ANIMATION_SELECTION_MAX_PROPERTIES];
+
   uint32_t candidate_count;
   uint32_t candidates_truncated;
   uint64_t animation_collection_revision;
@@ -125,6 +147,7 @@ typedef struct LSAnimationSelectionSnapshot {
   uint32_t selected_start_frame;
   uint32_t selected_frame_count;
   uint32_t animation_name_length;
+  uint32_t animation_name_truncated;
   char animation_name[LS_ANIMATION_SELECTION_NAME_CAPACITY];
 
   uint32_t original_position_sample_count;
@@ -144,7 +167,9 @@ typedef struct LSAnimationSelectionSnapshot {
 #ifdef __cplusplus
 static_assert(sizeof(LSAnimationSelectionVec2) == 8, "Animation snapshot Vec2 ABI changed");
 static_assert(sizeof(LSAnimationSelectionCommand) == 96, "Animation command ABI changed");
+static_assert(sizeof(LSAnimationSelectionQuery) == 68, "Animation query ABI changed");
 static_assert(sizeof(LSAnimationSelectionSample) == 12, "Animation sample ABI changed");
+static_assert(sizeof(LSAnimationSelectionProperty) == 136, "Animation property ABI changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
               "Animation snapshot command offset changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, query) ==
@@ -159,20 +184,29 @@ static inline int32_t ls_animation_selection_snapshot_validate(
       s->valid != 1u || s->outcome < LS_ANIM_SELECTION_OUTCOME_SELECTED ||
       s->outcome > LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED)
     return -1;
+
   if (s->command_count > LS_ANIMATION_SELECTION_MAX_COMMANDS ||
       s->candidate_count > LS_ANIMATION_SELECTION_MAX_CANDIDATES ||
       s->captured_sample_count > LS_ANIMATION_SELECTION_MAX_SAMPLES ||
-      s->candidates_truncated > 1u)
+      s->property_count > LS_ANIMATION_SELECTION_MAX_PROPERTIES ||
+      s->properties_truncated > 1u || s->candidates_truncated > 1u ||
+      s->animation_name_truncated > 1u ||
+      (s->query.filter_flags & ~LS_ANIM_QUERY_KNOWN_FLAGS) != 0u)
     return -1;
+
   if (s->command_count == 0u) {
     if (s->selected_command_index != UINT32_MAX) return -1;
   } else if (s->selected_command_index != UINT32_MAX &&
              s->selected_command_index >= s->command_count) {
     return -1;
   }
-  if (s->animation_name_length >= LS_ANIMATION_SELECTION_NAME_CAPACITY) return -1;
-  if (s->animation_name[s->animation_name_length] != '\0') return -1;
-  if (s->captured_sample_count > s->original_position_sample_count) return -1;
+
+  if (s->animation_name_length >= LS_ANIMATION_SELECTION_NAME_CAPACITY ||
+      s->animation_name[s->animation_name_length] != '\0' ||
+      s->captured_sample_count > s->original_position_sample_count ||
+      (s->query.pickup_ball != 0 && s->query.pickup_ball != 1))
+    return -1;
+
   if (!isfinite(s->incoming_movement.x) || !isfinite(s->incoming_movement.y) ||
       !isfinite(s->outgoing_movement.x) || !isfinite(s->outgoing_movement.y) ||
       !isfinite(s->rotation_smuggle_offset_radians) ||
@@ -187,13 +221,35 @@ static inline int32_t ls_animation_selection_snapshot_validate(
 
   for (uint32_t i = 0; i < s->command_count; ++i) {
     const LSAnimationSelectionCommand* c = &s->commands[i];
-    if (!isfinite(c->desired_direction.x) || !isfinite(c->desired_direction.y) ||
+    if ((c->flags & ~LS_ANIM_COMMAND_KNOWN_FLAGS) != 0u ||
+        !isfinite(c->desired_direction.x) || !isfinite(c->desired_direction.y) ||
         !isfinite(c->desired_velocity) || !isfinite(c->desired_look_at.x) ||
         !isfinite(c->desired_look_at.y) || !isfinite(c->desired_trip_direction.x) ||
-        !isfinite(c->desired_trip_direction.y))
+        !isfinite(c->desired_trip_direction.y) ||
+        !isfinite(c->touch_input_direction.x) || !isfinite(c->touch_input_direction.y) ||
+        !isfinite(c->touch_input_power) || !isfinite(c->touch_auto_direction_bias) ||
+        !isfinite(c->touch_auto_power_bias) || !isfinite(c->touch_desired_direction.x) ||
+        !isfinite(c->touch_desired_direction.y) || !isfinite(c->touch_desired_power))
       return -1;
   }
-  for (uint32_t i = 0; i < s->property_count; ++i) {\n    const LSAnimationSelectionProperty* p = &s->properties[i];\n    if (p->key_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||\n        p->value_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||\n        p->key[p->key_length] != '\\0' || p->value[p->value_length] != '\\0')\n      return -1;\n    if (i > 0) {\n      const LSAnimationSelectionProperty* previous = &s->properties[i - 1];\n      uint32_t common = p->key_length < previous->key_length ? p->key_length : previous->key_length;\n      int order = 0;\n      for (uint32_t j = 0; j < common && order == 0; ++j)\n        order = (unsigned char)previous->key[j] - (unsigned char)p->key[j];\n      if (order > 0 || (order == 0 && previous->key_length >= p->key_length)) return -1;\n    }\n  }\n  for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
+
+  for (uint32_t i = 0; i < s->property_count; ++i) {
+    const LSAnimationSelectionProperty* p = &s->properties[i];
+    if (p->key_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||
+        p->value_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||
+        p->key[p->key_length] != '\0' || p->value[p->value_length] != '\0')
+      return -1;
+    if (i > 0) {
+      const LSAnimationSelectionProperty* previous = &s->properties[i - 1];
+      uint32_t common = p->key_length < previous->key_length ? p->key_length : previous->key_length;
+      int order = 0;
+      for (uint32_t j = 0; j < common && order == 0; ++j)
+        order = (unsigned char)previous->key[j] - (unsigned char)p->key[j];
+      if (order > 0 || (order == 0 && previous->key_length >= p->key_length)) return -1;
+    }
+  }
+
+  for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
     const LSAnimationSelectionSample* sample = &s->samples[i];
     if (sample->sample_index >= s->original_position_sample_count ||
         !isfinite(sample->position.x) || !isfinite(sample->position.y))
