@@ -49,14 +49,20 @@ for argument in arguments:
             continue
     compiled.append(argument)
 
+base_library = directory / "libblunted2.a"
 math_library = directory / "libgf_mathlib.a"
-if not math_library.is_file():
-    raise SystemExit(f"required upstream math library not found: {math_library}")
+for library in (base_library, math_library):
+    if not library.is_file():
+        raise SystemExit(f"required upstream library not found: {library}")
 
 compiled.extend([
+    # compile_commands.json comes from a Release build and defines NDEBUG.
+    # Contract tests rely on assert(), so explicitly re-enable assertions.
+    "-UNDEBUG",
     "-I", str(observer_dir),
     "-pthread",
     str(test_source),
+    str(base_library),
     str(math_library),
     "-o", str(output),
 ])
