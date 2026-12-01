@@ -266,7 +266,7 @@ specific outcome instrumentation.
 - The initial v1 ABI and validator were a transport skeleton. The schema has since advanced to v3 with complete bounded `PlayerCommand`/touch/query/property records, stable target-player IDs, collection revision, ordered candidate IDs, selected/rejected identifiers, and bounded animation samples.
 - The active-player dispatch audit confirmed that match players use `Humanoid::Process()` and its derived `Humanoid::SelectAnim()`, not the `HumanoidBase` selector path.
 - The runtime observer now captures the exact queue index and selected/no-candidate/suitability/generic-failure outcomes. It is installed only in the experiment build and does not replace or reorder the upstream selector.
-- Remaining parity gaps: pre-query ball-distance/ball-motion/requeue guards are recorded as `PRE_QUERY_REJECTED/UNCLASSIFIED` rather than with their exact reason, and same-quadrant requeue rejection remains a generic selection failure. Browser animation playback/migration is not implemented.
+- Remaining parity gap: pre-query ball-distance/ball-motion/requeue guards are recorded as `PRE_QUERY_REJECTED/UNCLASSIFIED` rather than with their exact reason. Same-quadrant requeue rejection is now captured separately. Browser animation playback/migration is not implemented.
 
 
 ## Animation-selection snapshot schema v2 (2026-12-01)
@@ -320,8 +320,10 @@ following steps completed successfully:
 - extracted upstream humanoid root-motion contract;
 - patched native League-Soccer controller/game-library compilation.
 
-The complete configured workflow subsequently passed in the same run
-(28/28 steps), including WASM physics build/smoke test, parity checks, browser
-bridge/fixed-step/frame contracts, and demo packaging. This checkpoint still
+The complete configured workflow subsequently passed in runs
+[46593140045](https://github.com/UFLMB/Pitch11/actions/runs/46593140045) and
+[46594149131](https://github.com/UFLMB/Pitch11/actions/runs/46594149131)
+(28/28 steps each), including WASM physics build/smoke test, parity checks,
+browser bridge/fixed-step/frame contracts, and demo packaging. This checkpoint still
 does not close the animation milestone: no browser-side Humanoid animation
 playback or native-vs-browser animation-decision parity test exists yet.
