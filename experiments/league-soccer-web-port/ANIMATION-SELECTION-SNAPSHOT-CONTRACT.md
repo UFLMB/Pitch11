@@ -369,3 +369,12 @@ verified until that run completes successfully.
 A native microbenchmark now compares the cost of constructing the per-player capture context (including copying an eight-command queue) with the same operation plus publishing a pre-query rejection into the mutex-protected fixed buffer. It runs 2,000 simulated ticks with 22 player records per tick and verifies that the final tick stores all 22 records without drops. CI prints baseline, observed, and incremental nanoseconds per attempt.
 
 This is an isolated microbenchmark, not a live-match performance claim. It does not model renderer contention, real selector candidate ranking, successful-selection sample copying, or worst-case simultaneous readers. Use its result as an initial observer-cost baseline only; full performance acceptance still requires profiling an actual match workload.
+
+
+## Live full-match Humanoid runtime smoke gate (2026-12-01)
+
+The next validation layer now uses the pinned upstream's existing full-match smoke scenario (data/menu_smoke_gamepad_match.config). CI builds the complete patched gameplayfootball executable, runs a real match under a virtual X server with the scripted gamepad, and waits for the normal full-time smoke completion marker.
+
+The observer now keeps cumulative, mutex-protected outcome totals in addition to its bounded per-tick diagnostic snapshot buffer. At full time the smoke runner reports total decision records and outcome counts, and emits [animation-runtime-smoke] PASS only when the live match produced at least one decision record and at least one successful animation selection. The native capture contract also checks the cumulative outcome counters against its known synthetic fixture totals.
+
+This gate is intended to prove that the patched active Humanoid::Process() queue loop and derived Humanoid::SelectAnim() path actually execute and publish records in a full match. It is not yet a native-vs-browser animation parity test, nor does it prove every selector branch was hit. The full-match runtime result must be confirmed by CI before treating this gate as verified.
