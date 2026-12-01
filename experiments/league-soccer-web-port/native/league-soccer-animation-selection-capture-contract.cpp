@@ -187,5 +187,14 @@ int main() {
   test_pre_query_rejections();
   test_post_query_rejections();
   test_selected_animation_capture();
+
+  const RuntimeTotals totals = get_runtime_totals();
+  assert(totals.total_decisions == 20u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED] == 14u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE] == 1u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED] == 1u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED] == 2u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED] == 1u);
+  assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTED] == 1u);
   return 0;
 }
