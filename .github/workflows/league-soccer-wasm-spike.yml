@@ -141,18 +141,18 @@ jobs:
           cp upstream/build-wasm/league-soccer-physics.wasm pitch11/experiments/league-soccer-web-port/wasm/dist/
           cp pitch11/experiments/league-soccer-web-port/wasm/demo.html pitch11/experiments/league-soccer-web-port/wasm/dist/
           cp pitch11/experiments/league-soccer-web-port/wasm/league-soccer-physics-bridge.mjs pitch11/experiments/league-soccer-web-port/wasm/dist/
-          cat > pitch11/experiments/league-soccer-web-port/wasm/dist/README.txt <<'EOF'
-League-Soccer upstream WASM physics browser demo (isolated; does not modify Pitch11 live game).
-
-Run a local HTTP server in this folder:
-  python3 -m http.server 8000
-
-Then open:
-  http://localhost:8000/demo.html
-
-Keep demo.html, league-soccer-physics.js, league-soccer-physics.wasm,
-and league-soccer-physics-bridge.mjs together in the same folder.
-EOF
+          printf '%s\n' \
+            'League-Soccer upstream WASM physics browser demo (isolated; does not modify Pitch11 live game).' \
+            '' \
+            'Run a local HTTP server in this folder:' \
+            '  python3 -m http.server 8000' \
+            '' \
+            'Then open:' \
+            '  http://localhost:8000/demo.html' \
+            '' \
+            'Keep demo.html, league-soccer-physics.js, league-soccer-physics.wasm,' \
+            'and league-soccer-physics-bridge.mjs together in the same folder.' \
+            > pitch11/experiments/league-soccer-web-port/wasm/dist/README.txt
 
       - name: Upload runnable browser physics demo
         uses: actions/upload-artifact@v4
