@@ -15,6 +15,7 @@ permissions:
 jobs:
   compile-upstream-physics:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout Pitch11 experiment branch
         uses: actions/checkout@v4
@@ -156,6 +157,7 @@ jobs:
         run: cmake --build build-native --target gameplayfootball --parallel 2
 
       - name: Run full match and require live Humanoid animation decisions
+        timeout-minutes: 8
         env:
           SDL_AUDIODRIVER: dummy
           ALSOFT_DRIVERS: null
