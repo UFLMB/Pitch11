@@ -82,6 +82,14 @@ jobs:
             -o "$RUNNER_TEMP/league-soccer-headless-core-contract"
           "$RUNNER_TEMP/league-soccer-headless-core-contract"
 
+      - name: Compile and run pinned upstream match-clock contract
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -Iupstream/src \
+            pitch11/experiments/league-soccer-web-port/native/league-soccer-match-clock-contract.cpp \
+            -o "$RUNNER_TEMP/league-soccer-match-clock-contract"
+          "$RUNNER_TEMP/league-soccer-match-clock-contract"
+
       - name: Compile and run animation selection snapshot ABI contract
         run: |
           g++ -std=c++17 -Wall -Wextra -Werror \
