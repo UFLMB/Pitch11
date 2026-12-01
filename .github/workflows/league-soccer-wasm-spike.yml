@@ -47,9 +47,23 @@ jobs:
       - name: Install native build tools and Boost headers
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libboost-dev
+          sudo apt-get install -y cmake ninja-build libboost-dev libsdl2-dev libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libgl-dev libopenal-dev libsqlite3-dev
           mkdir -p "$RUNNER_TEMP/boost-headers"
           cp -a /usr/include/boost "$RUNNER_TEMP/boost-headers/"
+
+      - name: Configure pinned native game libraries with snapshot hooks
+        working-directory: upstream
+        run: |
+          cmake -S . -B build-native -G Ninja \\
+            -DGAMEPLAYFOOTBALL_BUILD_GAME=ON \\
+            -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \\
+            -DGF_BOOST_HEADER_DIR=/usr/include \\
+            -DBUILD_TESTING=OFF \\
+            -DCMAKE_BUILD_TYPE=Release
+
+      - name: Compile patched native League-Soccer controller and game library
+        working-directory: upstream
+        run: cmake --build build-native --target leaguelib --parallel 2
 
       - name: Install Emscripten SDK
         uses: mymindstorm/setup-emsdk@v14
