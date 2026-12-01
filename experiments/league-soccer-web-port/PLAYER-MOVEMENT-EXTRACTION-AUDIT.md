@@ -1,0 +1,34 @@
+# League-Soccer player movement extraction audit
+
+Pinned upstream: `awest813/League-Soccer` commit `087414cde936c3e26ed0b8c244d9d85425ec5657`.
+
+This document records the source-level movement path before porting it. It is intentionally an audit, not a replacement movement implementation.
+
+## Confirmed update order
+
+- `src/onthepitch/player/player.cpp`, `Player::Process()`: process controller (or external controller), then capture the humanoid position before/after `CastHumanoid()->Process()`; use the resulting displacement for fatigue accounting.
+- `src/onthepitch/player/playerbase.cpp`, `PlayerBase::Process()`: controller `Process()` followed by humanoid `Process()`.
+- `src/onthepitch/player/humanoid/humanoidbase.cpp`, `HumanoidBase::Process()`: refresh gameplay configuration factors; decay offsets/difficulty; obtain the current mental image; calculate spatial state; advance current/previous animation frame counters; handle animation interruption/requeue; ask the player/controller for a command queue; select an applicable animation; establish animation start position/angle and predicted situation; then apply animation state and update motion buffers.
+- `src/onthepitch/player/humanoid/humanoid.cpp`, `Humanoid::Process()`: specialized humanoid/player animation processing layered on the base humanoid state and match-dependent ball/player queries.
+
+## Important conclusion
+
+Upstream movement is **not** a direct `input axis × speed × delta` integrator. Player commands request a function/action, desired direction and velocity, strict-movement behavior, and optional touch/trip metadata. The humanoid chooses and advances an animation. Root displacement, animation movement, movement/action smuggle offsets, body orientation, current spatial state and gameplay configuration all contribute to the resulting world movement.
+
+Therefore, the current `league-soccer-headless-core.h` is only a contract-test stub and must not be used as the real player movement implementation. Its constant input speed is deliberately not authoritative.
+
+## Safe extraction sequence
+
+1. **Freeze the authoritative command order.** Preserve controller → command queue → humanoid command selection → spatial update. Do not invent a new AI or reorder phases.
+2. **Separate render-only animation data from root-motion data.** Identify the smallest animation fields needed for position, velocity, facing, and animation frame progression. Keep skeleton pose, mesh skinning, debug pilons, and renderer buffers outside the headless target.
+3. **Port the deterministic root-motion calculation.** Start with the upstream spatial-state and root displacement calculations, retaining upstream float precision and configuration factors. Use source-derived test vectors and compare against a native reference harness.
+4. **Expose explicit dependencies.** Replace hidden Match/Team/Player/configuration lookups with immutable per-tick snapshots and narrow query interfaces. Keep ball/nearby-player queries explicit; do not silently substitute zero or synthetic values.
+5. **Validate parity before wiring.** For identical command, initial spatial state, animation root-motion sample, config, and tick duration, compare native upstream and extracted core position, velocity, heading, and frame index. Cover idle, acceleration, turns, sprint, stop, possession/touch transitions, interruption/requeue, and pause.
+6. **Only then replace the demo core.** Feed actual upstream controller commands and extracted root motion into the headless match frame. Keep the old constant-speed contract test as a boundary test only, renamed/documented so it cannot be mistaken for gameplay.
+
+## Current limitations
+
+- No authoritative player movement has been ported into the browser yet.
+- The snapshot and command DTOs are transport contracts; they do not themselves execute controller or humanoid logic.
+- The ball WASM artifact and successful native build do not establish a playable browser match.
+- No changes are made to Pitch11 `main` or the live deployment.
