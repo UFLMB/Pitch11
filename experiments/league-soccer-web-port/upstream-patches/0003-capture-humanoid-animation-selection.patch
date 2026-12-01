@@ -62,7 +62,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
    int selectedAnimID = -1;
 +  int rejectedAnimID = -1;
    std::vector<Vector3> positions_tmp;
-@@ -2042,7 +2062,9 @@
+@@ -2042,6 +2062,8 @@
    if (dataSet.size() == 0 && command.desiredFunctionType == e_FunctionType_Movement) {
      if (Verbose())
        printf("no movement animations left (humanoid)\n");
