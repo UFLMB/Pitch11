@@ -234,3 +234,25 @@ snapshots, then compare the selected animation ID, start frame, root samples,
 and rotation-smuggle values against the pinned native upstream reference.
 Only after those parity tests pass should any part be moved behind a browser
 boundary. No Pitch11 animation assets are substituted in this phase.
+
+
+## Read-only animation decision snapshot contract
+
+The pinned upstream source structures and their ownership boundaries have now
+been inspected. The concrete schema proposal, ABI validation rules, exact
+capture seam, outcome instrumentation requirements, and parity gate are
+specified in `ANIMATION-SELECTION-SNAPSHOT-CONTRACT.md`.
+
+Important boundary: the existing controller snapshot is taken before the
+humanoid's animation selection. It cannot be used to claim which animation
+was ultimately selected or which root samples were generated. Those values
+must be observed inside the real `HumanoidBase::SelectAnim()` success path;
+failed/rejected requeues must be recorded at their actual decision points.
+No runtime hook or selector rewrite is claimed by this documentation step.
+
+The next implementation step is to add the bounded C ABI decision record and
+native contract tests, then instrument the upstream seam without changing
+selection behavior. The full candidate list should only be copied at the
+point where its actual ordered contents are available. If this cannot be
+done without affecting upstream behavior, preserve the upstream implementation
+and document the narrower observable boundary instead.
