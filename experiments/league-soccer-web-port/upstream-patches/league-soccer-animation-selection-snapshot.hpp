@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <string>
 
 #include "league-soccer-animation-selection-snapshot.h"
@@ -22,6 +23,7 @@ struct CaptureContext {
 };
 
 inline std::array<LSAnimationSelectionSnapshot, kMaxRecordsPerTick> records{};
+inline std::mutex records_mutex;
 inline uint32_t record_count = 0;
 inline uint32_t dropped_record_count = 0;
 inline uint64_t current_tick = UINT64_MAX;
@@ -106,6 +108,7 @@ inline void begin_context(CaptureContext& context, uint64_t tick, int32_t team_i
 
 inline void publish(CaptureContext& context) {
   if (context.published) return;
+  std::lock_guard<std::mutex> lock(records_mutex);
   LSAnimationSelectionSnapshot& s = context.snapshot;
   s.capture_sequence = next_capture_sequence++;
   if (s.simulation_tick != current_tick) {
@@ -312,15 +315,28 @@ inline void capture_fallback_after_return(CaptureContext& context, bool selected
   publish(context);
 }
 
-inline const LSAnimationSelectionSnapshot* data() { return records.data(); }
-inline uint32_t count() { return record_count; }
-inline uint32_t dropped() { return dropped_record_count; }
+inline uint32_t copy(LSAnimationSelectionSnapshot* destination, uint32_t capacity) {
+  if (!destination || capacity == 0u) return 0u;
+  std::lock_guard<std::mutex> lock(records_mutex);
+  const uint32_t copied = std::min(record_count, capacity);
+  for (uint32_t i = 0; i < copied; ++i) destination[i] = records[i];
+  return copied;
+}
+inline uint32_t count() {
+  std::lock_guard<std::mutex> lock(records_mutex);
+  return record_count;
+}
+inline uint32_t dropped() {
+  std::lock_guard<std::mutex> lock(records_mutex);
+  return dropped_record_count;
+}
 
 }  // namespace league_soccer_animation_snapshot
 
 extern "C" {
-inline const LSAnimationSelectionSnapshot* league_soccer_get_animation_selection_snapshots() {
-  return league_soccer_animation_snapshot::data();
+inline uint32_t league_soccer_copy_animation_selection_snapshots(
+    LSAnimationSelectionSnapshot* destination, uint32_t capacity) {
+  return league_soccer_animation_snapshot::copy(destination, capacity);
 }
 inline uint32_t league_soccer_get_animation_selection_snapshot_count() {
   return league_soccer_animation_snapshot::count();
