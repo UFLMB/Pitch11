@@ -7,9 +7,11 @@ Pinned upstream: `awest813/League-Soccer`
 
 ## Authority and non-goals
 
-The upstream `HumanoidBase::SelectAnim()`, `AnimCollection::CrudeSelection()`,
+The active upstream `Humanoid::SelectAnim()` path, `AnimCollection::CrudeSelection()`,
 candidate filtering/ranking, `CalculatePhysicsVector()`, interruption and
-requeue lifecycle, and animation frame progression remain authoritative.
+requeue lifecycle, and animation frame progression remain authoritative. The
+base-class selector remains upstream code but is not the active match-player
+dispatch path.
 This boundary is observational only: it must not change candidate ordering,
 command queue order, selected animation, physics samples, smuggle values,
 timing, or animation assets.
@@ -94,11 +96,12 @@ commands are possible, so capture the actual queue position.
 
 The existing controller snapshot is captured in `PlayerController::Process()`,
 before the humanoid's later animation decision. It cannot truthfully report
-the chosen animation or the final generated root samples. The new decision
-record therefore belongs inside the successful `HumanoidBase::SelectAnim()`
-path, with the candidate list captured only where its exact ordered contents
-are still available. Requeue rejection and failed selection need separate
-outcome instrumentation at their actual decision points.
+the chosen animation or the final generated root samples. The new decision record is captured through the active `Humanoid::Process()`
+queue call site and the derived `Humanoid::SelectAnim()` path. The candidate
+list is copied after the upstream filtering/ranking stages, where its ordered
+contents are available. Current instrumentation distinguishes selected,
+no-candidate, movement-suitability, and generic failure outcomes; early
+pre-query and same-quadrant requeue rejection still need separate stages.
 
 Do not add a second, approximate selector in the browser. Do not serialize
 the entire animation database or the full `Animation` object graph. If the
