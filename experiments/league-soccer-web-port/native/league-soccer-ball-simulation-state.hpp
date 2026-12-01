@@ -38,8 +38,7 @@ struct BallPredictionFrame {
 
 inline void ResetBallSimulationState(BallSimulationState& state,
                                      const blunted::Vector3& focusPosition,
-                                     std::size_t predictionSampleCount,
-                                     std::size_t historyCapacity) {
+                                     std::size_t predictionSampleCount) {
   const blunted::Vector3 initialPosition =
       focusPosition + blunted::Vector3(0, 0, state.physics.ballRadius);
   state.position = initialPosition;
@@ -52,7 +51,6 @@ inline void ResetBallSimulationState(BallSimulationState& state,
   state.previousMomentum = state.momentum;
   state.previousPosition = initialPosition;
   state.touchesNet = false;
-  (void)historyCapacity;  // Capacity is applied when committing a simulation tick.
 }
 
 inline bool CommitBallPrediction(BallSimulationState& state,
