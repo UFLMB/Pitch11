@@ -32,3 +32,17 @@ Therefore, the current `league-soccer-headless-core.h` is only a contract-test s
 - The snapshot and command DTOs are transport contracts; they do not themselves execute controller or humanoid logic.
 - The ball WASM artifact and successful native build do not establish a playable browser match.
 - No changes are made to Pitch11 `main` or the live deployment.
+
+
+## Root-motion extraction progress
+
+The first native helper now preserves both branches of upstream position reconstruction:
+
+- cached per-frame positions are added directly to `startPos`;
+- fallback player keyframe positions are rotated by `startAngle` before being added.
+
+It also reproduces the upstream separation between actual displacement and physics movement:
+
+`physicsMovement = actualMovement - actionSmuggleMovement - movementSmuggleMovement - positionOffsetMovement * 0.5`
+
+This remains a narrow mathematical extraction. It does not yet include `CalculateMovementAtFrame` animation-cache sampling, body quaternion extraction, allowed body-direction quantization, velocity enum thresholds, or animation state progression. Those dependencies must be extracted separately before this can replace upstream `HumanoidBase::Process()`.
