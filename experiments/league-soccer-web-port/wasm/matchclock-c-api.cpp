@@ -54,6 +54,9 @@ void league_soccer_match_clock_start_second_extra_time(void* h) {
 void league_soccer_match_clock_start_penalties(void* h) {
   if (h) static_cast<MatchClock*>(h)->startPenalties();
 }
+void league_soccer_match_clock_start_penalties(void* h) {
+  if (h) static_cast<MatchClock*>(h)->startPenalties();
+}
 void league_soccer_match_clock_conclude_penalties(void* h) {
   if (h) static_cast<MatchClock*>(h)->concludePenalties();
 }
