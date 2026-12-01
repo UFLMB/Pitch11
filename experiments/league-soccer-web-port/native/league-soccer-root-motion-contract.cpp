@@ -132,5 +132,40 @@ int main() {
   LSRootMotionVec2 invalidCache[] = {{0.0f, 0.0f}, {NAN, 1.0f}};
   assert(ls_calculate_animation_movement(invalidCache, 2, 0, 1, &animMovement) == -1);
 
+
+  /* CalculateSpatialState composition: original cache is rotated by startAngle. */
+  LSSpatialMotionInput spatialIn{};
+  LSSpatialMotionOutput spatialOut{};
+  spatialIn.root_motion.start_position = {5.0f, 7.0f};
+  spatialIn.root_motion.previous_position = {5.0f, 7.0f};
+  spatialIn.root_motion.animation_root_position = {0.02f, 0.0f};
+  spatialIn.root_motion.start_angle_radians = 0.5f * 3.14159265358979323846f;
+  spatialIn.root_motion.rotate_root_by_start_angle = 1;
+  spatialIn.original_animation_positions = cache;
+  spatialIn.original_animation_position_count = 5;
+  spatialIn.frame_num = 2;
+  spatialIn.smooth_frames = 1;
+  assert(ls_calculate_spatial_motion(&spatialIn, &spatialOut) == 0);
+  assert(near(spatialOut.root_motion.position.x, 5.0f));
+  assert(near(spatialOut.root_motion.position.y, 7.02f));
+  assert(near(spatialOut.animation_movement_mps.x, 0.0f));
+  assert(near(spatialOut.animation_movement_mps.y, 2.0f));
+
+  /* No original position cache: upstream falls back to physicsMovement. */
+  spatialIn.original_animation_positions = nullptr;
+  spatialIn.original_animation_position_count = 0;
+  spatialIn.root_motion.action_smuggle_movement = {0.5f, 0.25f};
+  assert(ls_calculate_spatial_motion(&spatialIn, &spatialOut) == 0);
+  assert(near(spatialOut.animation_movement_mps.x,
+              spatialOut.root_motion.physics_movement_mps.x));
+  assert(near(spatialOut.animation_movement_mps.y,
+              spatialOut.root_motion.physics_movement_mps.y));
+  spatialIn.original_animation_positions = cache;
+  spatialIn.original_animation_position_count = 0;
+  assert(ls_calculate_spatial_motion(&spatialIn, &spatialOut) == -1);
+  spatialIn.original_animation_positions = nullptr;
+  spatialIn.original_animation_position_count = 5;
+  assert(ls_calculate_spatial_motion(&spatialIn, &spatialOut) == -1);
+
   return 0;
 }
