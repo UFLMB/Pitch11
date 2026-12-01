@@ -99,12 +99,12 @@ if capture_block.strip() not in cpp:
     cpp = cpp.replace(anchor, anchor + capture_block, 1)
 
 export_definition = (
-    'extern "C" const LSMentalImageSnapshot* league_soccer_get_mental_image_snapshot() {\\n'
-    '  return league_soccer_mental_image_upstream::Data();\\n'
+    'extern "C" const LSMentalImageSnapshot* league_soccer_get_mental_image_snapshot() {\n'
+    '  return league_soccer_mental_image_upstream::Data();\n'
     '}'
 )
 if export_definition not in cpp:
-    cpp = cpp.rstrip() + "\\n\\n" + export_definition + "\\n"
+    cpp = cpp.rstrip() + "\n\n" + export_definition + "\n"
 
 if cpp.count(include_line) != 1 or cpp.count("league_soccer_mental_image::Capture(") != 1 or cpp.count("league_soccer_get_mental_image_snapshot()") != 1:
     raise SystemExit("upstream MentalImage capture patch missing or duplicated")
