@@ -28,7 +28,7 @@
   </div>
   <div id="telemetry">Waiting for physics module…</div>
   <script type="module">
-    import { createLeagueSoccerPhysicsBridge } from "./league-soccer-physics-bridge.mjs";
+    import { createLeagueSoccerPhysicsBridge, stepDemoBall } from "./league-soccer-physics-bridge.mjs";
 
     const canvas = document.querySelector("#pitch");
     const ctx = canvas.getContext("2d");
@@ -73,7 +73,7 @@
       if (running) {
         accumulator += elapsed;
         while (accumulator >= fixedStep) {
-          bridge.step(ball, fixedStep);
+          stepDemoBall(bridge, ball, fixedStep);
           accumulator -= fixedStep;
         }
       }
