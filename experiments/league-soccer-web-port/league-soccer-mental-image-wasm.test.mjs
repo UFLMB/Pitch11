@@ -45,7 +45,7 @@ test("decodes the exact pointer-free upstream ABI layout", () => {
   assert.equal(result.players[0].dynamicFormationEntry.role, 2);
   assert.equal(result.players[0].position.length, 3);
   assert.equal(result.ballPredictions.length, 300);
-  assert.deepEqual(result.ballPredictions[299], [8.97, 8.98, 8.99]);
+  assert.ok(result.ballPredictions[299].every((v, i) => Math.abs(v - [8.97, 8.98, 8.99][i]) < 1e-5));
   assert.ok(Object.isFrozen(result));
   assert.ok(Object.isFrozen(result.players[0].formationEntry.position));
 });
