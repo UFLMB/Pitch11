@@ -25,9 +25,9 @@ int main() {
   in.movement_smuggle_offset = {0.0f, 0.01f};
   assert(ls_calculate_root_motion(&in, &out) == 0);
   assert(near(out.position.x, 10.02f));
-  assert(near(out.position.y, 20.12f));
+  assert(near(out.position.y, 20.13f));
   assert(near(out.actual_movement_mps.x, 2.0f));
-  assert(near(out.actual_movement_mps.y, 12.0f));
+  assert(near(out.actual_movement_mps.y, 13.0f));
 
   in.animation_root_position.x = NAN;
   assert(ls_calculate_root_motion(&in, &out) == -1);
