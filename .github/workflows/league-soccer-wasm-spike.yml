@@ -54,11 +54,11 @@ jobs:
       - name: Configure pinned native game libraries with snapshot hooks
         working-directory: upstream
         run: |
-          cmake -S . -B build-native -G Ninja \\
-            -DGAMEPLAYFOOTBALL_BUILD_GAME=ON \\
-            -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \\
-            -DGF_BOOST_HEADER_DIR=/usr/include \\
-            -DBUILD_TESTING=OFF \\
+          cmake -S . -B build-native -G Ninja \
+            -DGAMEPLAYFOOTBALL_BUILD_GAME=ON \
+            -DGAMEPLAYFOOTBALL_BUILD_DOCS=OFF \
+            -DGF_BOOST_HEADER_DIR=/usr/include \
+            -DBUILD_TESTING=OFF \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Compile patched native League-Soccer controller and game library
