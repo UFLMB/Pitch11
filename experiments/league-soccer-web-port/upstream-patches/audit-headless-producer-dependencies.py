@@ -37,9 +37,14 @@ def require(name, fragments):
     if absent:
         raise SystemExit(f"{name}: expected source anchors missing: {absent}")
 
-def ordered(name, fragments):
+def ordered(name, function_signature, fragments):
     source = text[name]
-    offsets = [source.find(fragment) for fragment in fragments]
+    start = source.find(function_signature)
+    if start < 0:
+        raise SystemExit(f"{name}: missing function {function_signature}")
+    end = source.find("\\nvoid Match::", start + len(function_signature))
+    body = source[start:] if end < 0 else source[start:end]
+    offsets = [body.find(fragment) for fragment in fragments]
     if any(offset < 0 for offset in offsets):
         raise SystemExit(f"{name}: missing tick-order anchor in {fragments}")
     if offsets != sorted(offsets):
@@ -58,7 +63,7 @@ require("match_cpp", [
     'EnvironmentManager::GetInstance().GetTime_ms()',
     'UserEventManager::GetInstance().GetKeyboardState',
 ])
-ordered("match_cpp", [
+ordered("match_cpp", 'void Match::Process()', [
     'void Match::Process()',
     'CheckBallCollisions();',
     'referee->Process();',
