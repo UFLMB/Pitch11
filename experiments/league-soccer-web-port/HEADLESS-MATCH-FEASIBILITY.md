@@ -38,6 +38,12 @@ The first extraction should preserve the current `Match::Process()` order and mo
 5. **Headless constructor:** separate simulation-owned ball/team/player/referee/official state from Scene3D nodes, loaders, stadium render meshes, audio and GUI construction.
 6. **Harness then WASM:** build a native fixed-tick harness first, verify deterministic state and full match lifecycle, then compile that same harness to WASM.
 
+## Current implementation boundary
+
+The `league-soccer-headless-core.h` / `league-soccer-headless-core-contract.cpp` pair is a **synthetic contract fixture only**. It applies constant-speed movement to a tiny owned state so CI can validate fixed-tick sequencing, pause gating, and deterministic state ownership without scene dependencies. It does not call upstream player, team, ball, referee, official, collision, or match-clock logic. Its green test is not a gameplay milestone and must never be used as the browser game's simulation.
+
+The actual extraction has not yet started at the level of authoritative upstream match behavior. The next code milestone is to isolate a real upstream state-only operation or service boundary from `Match::Process()`, retain the native implementation, and prove parity against the upstream native reference before moving on.
+
 ## Recommended next implementation sequence
 
 1. **Native dependency inventory and seams:** map each authoritative tick call to the services/data it reads or mutates; distinguish simulation state from presentation side effects.
@@ -49,5 +55,6 @@ The first extraction should preserve the current `Match::Process()` order and mo
 ## Current status
 
 - Verified: pinned native libraries and controller compile; WASM upstream ball physics; browser ball integration/fixed-step driver; native parity tests for reaction-time and travel-time helpers.
+- Verified contract only: synthetic headless tick fixture; fixed-tick validation and pause gating.
 - Not yet verified: headless construction of `Match`; full native `Match::Process()` in WASM; native player AI/officials/goal/referee loop in browser; playable browser match.
 - No changes to `main`; no merge or deploy.

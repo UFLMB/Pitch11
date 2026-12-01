@@ -9,6 +9,19 @@
 #define LS_HEADLESS_CORE_MAX_PLAYERS LS_TICK_CONTEXT_MAX_INPUTS
 #define LS_HEADLESS_CORE_INPUT_SPEED_MPS 5.0f
 
+/*
+ * CONTRACT FIXTURE ONLY — NOT THE UPSTREAM LEAGUE-SOCCER GAMEPLAY CORE.
+ *
+ * This tiny deterministic integrator exists solely to test the fixed-tick
+ * context, pause gate, and state-ownership contract without scene services.
+ * Its constant-speed movement is deliberately synthetic. Do not connect it
+ * to the browser game, use it as player movement/AI, or treat its passing
+ * tests as evidence that Match::Process() has been extracted or ported.
+ *
+ * The real headless match must call extracted upstream simulation code and
+ * preserve Match::Process()'s authoritative update order and collision rules.
+ */
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -29,7 +42,7 @@ typedef struct LSHeadlessCoreState {
   LSHeadlessPlayerState players[LS_HEADLESS_CORE_MAX_PLAYERS];
 } LSHeadlessCoreState;
 
-/* Advances only this owned, scene-independent state. Returns 0 on success. */
+/* Advances only this owned test-fixture state. Returns 0 on success. */
 int32_t ls_headless_core_tick(const LSTickContext* context,
                               LSHeadlessCoreState* state);
 
