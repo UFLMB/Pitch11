@@ -72,8 +72,11 @@ def remove_block(text: str, marker: str) -> str:
     return text[:pos] + "      if (woodwork) result.events.woodwork = true;" + text[close + 1:]
 
 # Replace only the presentation side effects; preserve the upstream collision decision.
-body = remove_block(body, "      if (woodwork) {")
-# The removed block was the sound, excitement and controller-rumble adapter.
+# Keep upstream woodwork collision response intact; strip only presentation side effects.
+body = body.replace("      if (woodwork) {", "      if (woodwork) { result.events.woodwork = true;")
+body = re.sub(r"\s*goalpostsound->SetPosition\(nextPos\);\s*goalpostsound->SetGain\(.*?;\s*goalpostsound->Poke\(e_SystemType_Audio\);", "", body, flags=re.S)
+body = re.sub(r"\s*match->AddExcitementBoost\(.*?;\s*", "\n", body, flags=re.S)
+body = re.sub(r"\s*const float rumbleIntensity = .*?;\s*match->RumblePlayingPads\(.*?;\s*", "\n", body, flags=re.S)
 body = body.replace(
     "BallPhysicsConfig physicsConfig;\n"
     "  physicsConfig.bounce = bounce;\n"
@@ -121,8 +124,10 @@ for token in required:
     if token not in body:
         raise SystemExit(f"reference extraction did not produce required token: {token}")
 code_only = re.sub(r"/\*.*?\*/|//[^\n]*", "", body, flags=re.S)
-if "match->" in code_only or "goalpostsound" in code_only or "predictions[" in code_only:
-    raise SystemExit("host-owned dependency remained in extracted reference")
+unresolved = [token for token in ("match->", "goalpostsound", "predictions[") if token in code_only]
+if unresolved:
+    excerpts = [line.strip() for line in code_only.splitlines() if any(token in line for token in unresolved)]
+    raise SystemExit("host-owned dependency remained in extracted reference: " + " | ".join(excerpts))
 
 header = """// Generated from pinned upstream src/onthepitch/ball.cpp by
 // upstream-patches/extract-ball-prediction-reference.py. Do not edit by hand.
