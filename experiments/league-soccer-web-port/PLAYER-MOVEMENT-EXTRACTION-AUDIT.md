@@ -166,10 +166,14 @@ The integration rule is **capability-first, not replacement-first**:
 The browser game is not yet a playable unified match. This policy does not
 change that status, and does not alter Pitch11 `main` or the live deployment.
 
-## Animation selection and transition lifecycle (upstream retained)
+## Base-class animation lifecycle reference (not active player dispatch)
 
-Pinned source: `src/onthepitch/player/humanoid/humanoidbase.cpp`,
+Pinned reference source: `src/onthepitch/player/humanoid/humanoidbase.cpp`,
 `HumanoidBase::Process()` and `HumanoidBase::SelectAnim()`.
+
+Important: this section describes the base-class lifecycle only. Active match
+players use the derived `Humanoid::Process()` and `Humanoid::SelectAnim()`
+path documented in the later dispatch-correction section.
 
 The current browser extraction must not replace this logic with a simplified
 state machine. The source establishes the following order:
@@ -275,6 +279,8 @@ The snapshot ABI was expanded to v2 from the pinned upstream field inventory:
 - Additional ABI size/offset assertions and validation for flag masks, finite touch values, property bounds, string termination, map order, and truncation markers.
 
 Native contract tests for schema v2 passed in GitHub Actions run [46589312240](https://github.com/UFLMB/Pitch11/actions/runs/46589312240), commit `18055bfcc8d9be81dbead70e27d427bfc26ac314`. The full workflow completed successfully, including native patched League-Soccer compilation and the WASM/parity/browser contract steps.
+
+### Later runtime-observer update (schema v3)
 
 Runtime capture is now implemented as an isolated observer on the active `Humanoid::Process()` queue loop and derived `Humanoid::SelectAnim()` path. It preserves the queue index and captures selected animation metadata and bounded samples, with explicit no-candidate/suitability/generic-failure outcomes. The collection revision source is also present. Full parity is not yet established: pre-query guard outcomes and same-quadrant requeue rejection remain coarse, and the complete WASM/browser workflow must pass.
 
