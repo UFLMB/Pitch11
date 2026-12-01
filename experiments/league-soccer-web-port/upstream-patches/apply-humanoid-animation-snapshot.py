@@ -10,7 +10,45 @@ source_path = Path(sys.argv[1])
 source = source_path.read_text(encoding="utf-8")
 
 
-def replace_once(old: str, new: str, label: str) -> None:
+def 
+# Instrument every early return before CrudeSelectionQuery construction. The first
+# three are the audited ball guards; the remaining eleven are requeue guards.
+selector_start = source.index("bool Humanoid::SelectAnim(")
+query_start = source.index(
+    "  if (localInterruptAnim != e_InterruptAnim_ReQueue || currentAnim->frameNum > 12)",
+    selector_start,
+)
+selector_prefix = source[selector_start:query_start]
+guard_lines = selector_prefix.splitlines(keepends=True)
+stages = [
+    "LS_ANIM_REJECTION_STAGE_BALL_DISTANCE",
+    "LS_ANIM_REJECTION_STAGE_BALL_MOVING_AWAY",
+    "LS_ANIM_REJECTION_STAGE_BALL_PREDICTION_DIVERGENCE",
+] + ["LS_ANIM_REJECTION_STAGE_REQUEUE_GUARD"] * 11
+guard_index = 0
+instrumented_lines = []
+for line in guard_lines:
+    if line.strip() == "return false;":
+        if guard_index >= len(stages):
+            raise SystemExit("pre-query guard count exceeded audited expectation")
+        indent = line[: len(line) - len(line.lstrip())]
+        instrumented_lines.append(
+            indent
+            + "league_soccer_animation_snapshot::capture_pre_query_rejection(\\n"
+            + indent
+            + "    league_soccer_animation_snapshot::active_context, "
+            + stages[guard_index]
+            + ");\\n"
+        )
+        guard_index += 1
+    instrumented_lines.append(line)
+if guard_index != len(stages):
+    raise SystemExit(
+        f"pre-query guard count changed: expected {len(stages)}, found {guard_index}"
+    )
+source = source[:selector_start] + "".join(instrumented_lines) + source[query_start:]
+
+replace_once(old: str, new: str, label: str) -> None:
     global source
     count = source.count(old)
     if count != 1:
