@@ -316,3 +316,33 @@ prove full animation playback parity: the bounded samples are diagnostic
 summaries, and deterministic live-match fixtures are still needed to compare
 all relevant frame values, selection outcomes, and root-motion/SpatialState
 results.
+
+
+## Animation-selection observer schema v6 — NeedTouch gate
+
+The active `Humanoid::SelectAnim()` BallControl path now records the
+`NeedTouch()` gate explicitly. If `NeedTouch()` returns false, no
+`GetBestCheatableAnimID()` search is attempted and the command ends in
+selection failure. The observer records this as
+`SELECTION_FAILED / NEED_TOUCH`, distinct from an empty crude candidate set,
+movement-suitability rejection, same-quadrant requeue rejection, and generic
+selection failure.
+
+Schema v6 validator tests allow `NEED_TOUCH` only with
+`SELECTION_FAILED`; other outcomes retain their own required rejection-stage
+rules. The exact-source patcher instruments the actual BallControl branch and
+fails closed if the source anchor changes.
+
+GitHub Actions run [46598539375](https://github.com/UFLMB/Pitch11/actions/runs/46598539375)
+completed successfully on commit
+`9e55304112b26f78c5cffe5aba2becf371827d6e`. It passed the v6 snapshot
+contract, exact-source Humanoid patch application, frame-step and root-motion
+contracts, patched native League-Soccer library compilation, WASM build and
+smoke test, native-vs-JavaScript parity checks, and browser frame contracts.
+
+The observer now distinguishes the audited pre-query guards, NeedTouch gate,
+no-candidate, movement-idle fallback, movement-suitability rejection,
+same-quadrant requeue rejection, successful selection, and generic failure.
+This is source-level/runtime-hook coverage plus build verification; live
+deterministic match fixtures and measured observer overhead are still needed
+before claiming full animation-decision parity.
