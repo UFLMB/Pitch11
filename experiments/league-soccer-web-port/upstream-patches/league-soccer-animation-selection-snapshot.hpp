@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <mutex>
@@ -24,6 +25,9 @@ struct CaptureContext {
 
 struct RuntimeTotals {
   uint64_t total_decisions = 0;
+  uint64_t total_published = 0;
+  uint64_t total_selected = 0;
+  uint64_t total_dropped = 0;
   std::array<uint64_t, 8> outcomes{};
 };
 
@@ -118,6 +122,10 @@ inline void publish(CaptureContext& context) {
   LSAnimationSelectionSnapshot& s = context.snapshot;
   s.capture_sequence = next_capture_sequence++;
   ++cumulative_runtime_totals.total_decisions;
+  ++cumulative_runtime_totals.total_published;
+  if (s.outcome == LS_ANIM_SELECTION_OUTCOME_SELECTED ||
+      s.outcome == LS_ANIM_SELECTION_OUTCOME_MOVEMENT_IDLE_FALLBACK)
+    ++cumulative_runtime_totals.total_selected;
   if (s.outcome < cumulative_runtime_totals.outcomes.size())
     ++cumulative_runtime_totals.outcomes[s.outcome];
   if (s.simulation_tick != current_tick) {
@@ -129,6 +137,7 @@ inline void publish(CaptureContext& context) {
     records[record_count++] = s;
   } else {
     ++dropped_record_count;
+    ++cumulative_runtime_totals.total_dropped;
   }
   context.published = true;
 }
@@ -362,6 +371,27 @@ inline uint32_t dropped() {
 inline RuntimeTotals get_runtime_totals() {
   std::lock_guard<std::mutex> lock(records_mutex);
   return cumulative_runtime_totals;
+}
+
+inline bool emit_runtime_smoke_result() {
+  const RuntimeTotals totals = get_runtime_totals();
+  const bool passed = totals.total_published > 0u && totals.total_selected > 0u &&
+                      totals.total_dropped == 0u;
+  if (passed) {
+    std::printf(
+        "[animation-runtime-smoke] PASS decisions=%llu selected=%llu dropped=%llu\\n",
+        static_cast<unsigned long long>(totals.total_decisions),
+        static_cast<unsigned long long>(totals.total_selected),
+        static_cast<unsigned long long>(totals.total_dropped));
+  } else {
+    std::printf(
+        "[animation-runtime-smoke] FAIL decisions=%llu selected=%llu dropped=%llu\\n",
+        static_cast<unsigned long long>(totals.total_decisions),
+        static_cast<unsigned long long>(totals.total_selected),
+        static_cast<unsigned long long>(totals.total_dropped));
+  }
+  std::fflush(stdout);
+  return passed;
 }
 
 }  // namespace league_soccer_animation_snapshot
