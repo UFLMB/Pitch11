@@ -1,6 +1,7 @@
 #ifndef PITCH11_LEAGUE_SOCCER_TICK_CONTEXT_H
 #define PITCH11_LEAGUE_SOCCER_TICK_CONTEXT_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
