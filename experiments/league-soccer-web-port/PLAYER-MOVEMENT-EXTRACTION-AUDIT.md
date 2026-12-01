@@ -256,3 +256,12 @@ selection behavior. The full candidate list should only be copied at the
 point where its actual ordered contents are available. If this cannot be
 done without affecting upstream behavior, preserve the upstream implementation
 and document the narrower observable boundary instead.
+
+
+## Animation-selection snapshot implementation status (2026-12-01)
+
+- The version-1 C ABI header and standalone native validator contract are implemented. The workflow compiles and executes that contract with `-Wall -Wextra -Werror`.
+- GitHub Actions run [46588594061](https://github.com/UFLMB/Pitch11/actions/runs/46588594061) completed with conclusion `success` on experiment-branch commit `a361fa4f2dca7f48f13f6da0d441663aa9c9b084`. The same run compiled the patched native League-Soccer library, built the upstream physics WASM module, and passed the other configured parity/contract tests.
+- This success validates the v1 ABI and current configured build/test suite only. It does not mean an animation-selection runtime hook exists: the applied upstream patch currently captures PlayerController data; it does not instrument `HumanoidBase::SelectAnim()`.
+- A source inventory against pinned `gamedefines.hpp`, `animcollection.hpp`, and `base/properties.hpp` found that v1 omits PlayerCommand presence/touch fields and most CrudeSelectionQuery flags/values. The v1 `filter_flags` is not yet a documented complete mapping, and the collection revision is only a placeholder until a generation source is added.
+- Next safe stage: complete the ABI schema from the exact upstream field inventory, add bounded typed property capture and stable target-player IDs (never raw pointers), then design a read-only selection observer that captures the actual command queue index and final ordered decision. Do not modify animation selection, physics-vector generation, frame progression, or assets.
