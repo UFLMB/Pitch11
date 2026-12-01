@@ -31,10 +31,6 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +              league_soccer_animation_snapshot::active_context, query, dataSet);
            return false;
          }
-@@ -2033,2 +2039,3 @@
-   int selectedAnimID = -1;
-+  int rejectedAnimID = -1;
-   std::vector<Vector3> positions_tmp;
 @@ -2042,7 +2049,9 @@
    if (dataSet.size() == 0 && command.desiredFunctionType == e_FunctionType_Movement) {
      if (Verbose())
@@ -45,10 +41,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
                                     // at an impossible body angle, after a trip of whatever)
-@@ -2150,1 +2150,2 @@
-+      rejectedAnimID = selectedAnimID;
-       selectedAnimID = -1;
-@@ -2246,5 +2256,17 @@
+@@ -2246,5 +2256,12 @@
 -    return true;
 +    league_soccer_animation_snapshot::capture_selected(
 +        league_soccer_animation_snapshot::active_context, query, dataSet, *anims,
@@ -58,12 +51,7 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
 +    return true;
    }
  
-+  if (rejectedAnimID != -1) {
-+    league_soccer_animation_snapshot::capture_requeue_rejected(
-+        league_soccer_animation_snapshot::active_context, query, dataSet, rejectedAnimID);
-+  } else {
-+    league_soccer_animation_snapshot::capture_selection_failed(
-+        league_soccer_animation_snapshot::active_context, query, dataSet);
-+  }
++  league_soccer_animation_snapshot::capture_selection_failed(
++      league_soccer_animation_snapshot::active_context, query, dataSet);
    return false;
  }
