@@ -45,10 +45,9 @@ diff --git a/src/onthepitch/player/humanoid/humanoid.cpp b/src/onthepitch/player
          GetIdleMovementAnimID());  // do with idle anim (should not happen too often, only after
                                     // weird bumps when there's for example a need for a sprint anim
                                     // at an impossible body angle, after a trip of whatever)
-@@ -2150,2 +2150,3 @@
+@@ -2150,1 +2150,2 @@
 +      rejectedAnimID = selectedAnimID;
        selectedAnimID = -1;
-       if (player->GetDebug() && !IsReleaseVersion())
 @@ -2246,5 +2256,17 @@
 -    return true;
 +    league_soccer_animation_snapshot::capture_selected(
