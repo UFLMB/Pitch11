@@ -244,7 +244,8 @@ template <typename CandidateSet>
 inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery& query,
                              const CandidateSet& candidates, const AnimCollection& collection,
                              const Animation& animation, int32_t animation_id,
-                             int32_t function_type, const std::vector<Vector3>& positions,
+                             int32_t function_type, uint32_t start_frame,
+                             const std::vector<Vector3>& positions,
                              const Vector3& incoming_movement, const Vector3& outgoing_movement,
                              float rotation_smuggle_offset) {
   if (!context) return;
@@ -258,7 +259,7 @@ inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery&
   s.selected_animation_id = animation_id;
   s.rejected_animation_id = LS_ANIMATION_SELECTION_NONE;
   s.selected_function_type = function_type;
-  s.selected_start_frame = 0u;
+  s.selected_start_frame = start_frame;
   s.selected_frame_count = static_cast<uint32_t>(std::max(0, animation.GetFrameCount()));
   s.animation_collection_revision = collection.GetRevision();
   copy_bounded_string(s.animation_name, LS_ANIMATION_SELECTION_NAME_CAPACITY,
