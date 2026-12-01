@@ -76,3 +76,10 @@ Do not reorder these stages. In particular, woodwork modifies the same sample's 
 3. Compare every 10 ms position plus first-sample momentum, rotation, orientation, and net-contact flag against a reference implementation built from the pinned upstream source.
 4. Require native parity before compiling the same kernel to WASM.
 5. Keep the existing browser physics demo isolated; do not connect it to the live Pitch11 game until parity is established.
+
+## Extraction implementation status (2026-12-01)
+
+- Added `native/league-soccer-ball-prediction-kernel.hpp` with the complete ordered prediction loop, explicit geometry and `ballIsInGoal` inputs, and typed woodwork/net event flags.
+- Added `native/league-soccer-ball-prediction-kernel-contract.cpp` covering the 300-position default horizon, finite rolling trajectory, first-sample net event behavior, and fixed 10 ms step validation.
+- Added the native kernel contract to the experiment CI workflow.
+- This is an extraction implementation and smoke contract, **not yet a proof of bit-for-bit or trajectory parity** with the upstream `Ball::CalculatePrediction()`. Native CI compilation is pending. Golden per-sample parity fixtures and the WASM adapter remain outstanding.
