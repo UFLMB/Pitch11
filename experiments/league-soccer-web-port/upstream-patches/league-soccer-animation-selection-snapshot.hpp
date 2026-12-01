@@ -219,6 +219,18 @@ inline void capture_suitability_rejection(CaptureContext* context,
 }
 
 template <typename CandidateSet>
+inline void capture_need_touch_rejection(CaptureContext* context,
+                                         const CrudeSelectionQuery& query,
+                                         const CandidateSet& candidates) {
+  if (!context) return;
+  capture_query(*context, query);
+  capture_candidates(*context, candidates);
+  context->snapshot.outcome = LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED;
+  context->snapshot.rejection_stage = LS_ANIM_REJECTION_STAGE_NEED_TOUCH;
+  publish(*context);
+}
+
+template <typename CandidateSet>
 inline void capture_selection_failed(CaptureContext* context,
                                      const CrudeSelectionQuery& query,
                                      const CandidateSet& candidates) {
