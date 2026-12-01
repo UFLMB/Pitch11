@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Patch the pinned upstream smoke-only ScriptedGamepad to use frame-based HID state."""
+"""Patch the pinned upstream smoke-only ScriptedGamepad with query-stable input."""
 from pathlib import Path
 import sys
 
@@ -25,10 +25,9 @@ def main() -> None:
   int idleTimer = 0;    // input reads remaining in the idle gap in between
 """,
         """  unsigned long queryCount = 0;
-  unsigned long frameCount = 0;
-  bool started = false;
-  bool passButton = false;
-  bool previousPassButton = false;
+  unsigned long buttonQueryCount = 0;
+  int actionTimer = 0;  // GetDirection reads remaining in the pass window
+  int idleTimer = 0;    // GetDirection reads remaining in the release window
 """,
     )
 
@@ -52,35 +51,27 @@ constexpr int kIdleGapReads = 55;
 """,
         """namespace {
 
-// HIDGamepad updates current/previous button states once per Process() frame.
-// Keep the smoke device on the same contract: eight frames pressed, then a
-// long release interval. This is deliberately frame-based, not getter-based,
-// because GetDirection() may be queried multiple times during one player tick.
-constexpr unsigned long kPassPeriodFrames = 120;
-constexpr unsigned long kPassHoldFrames = 8;
+// The scripted HID is not driven through the real gamepad Process() path in
+// this headless menu smoke. Keep the pass state stable across many direction
+// reads so repeated GetDirection() calls cannot consume a one-frame press
+// before HumanController samples the button.
+constexpr int kActionHoldReads = 1024;
+constexpr int kIdleGapReads = 1024;
 
 }  // namespace
 """,
     )
 
-    replace_once(cpp, "void ScriptedGamepad::Process() {}\n", """void ScriptedGamepad::Process() {
-  previousPassButton = passButton;
-  if (!started) {
-    passButton = false;
-    return;
-  }
-
-  ++frameCount;
-  const unsigned long phase = (frameCount - 1) % kPassPeriodFrames;
-  passButton = phase < kPassHoldFrames;
-
-  if (passButton && !previousPassButton) {
-    printf("[menu-smoke] scripted gamepad: short-pass pressed at frame %lu\\n", frameCount);
-  } else if (!passButton && previousPassButton) {
-    printf("[menu-smoke] scripted gamepad: short-pass released at frame %lu\\n", frameCount);
-  }
+    replace_once(
+        cpp,
+        """void ScriptedGamepad::Process() {}
+""",
+        """void ScriptedGamepad::Process() {
+  // The smoke harness does not call this method for the scripted device.
+  // Input timing therefore intentionally lives in GetDirection().
 }
-""")
+""",
+    )
 
     replace_once(
         cpp,
@@ -93,8 +84,14 @@ constexpr unsigned long kPassHoldFrames = 8;
 }
 """,
         """float ScriptedGamepad::GetButtonValue(e_ButtonFunction buttonFunction) {
-  if (buttonFunction == e_ButtonFunction_ShortPass)
-    return passButton ? 1.0f : 0.0f;
+  if (buttonFunction == e_ButtonFunction_ShortPass) {
+    ++buttonQueryCount;
+    if (buttonQueryCount <= 12) {
+      printf("[menu-smoke] scripted gamepad: short-pass sample=%lu held=%d reads_left=%d\\n",
+             buttonQueryCount, actionTimer > 0 ? 1 : 0, actionTimer);
+    }
+    return (actionTimer > 0) ? 1.0f : 0.0f;
+  }
   return 0.0f;
 }
 """,
@@ -106,8 +103,10 @@ constexpr unsigned long kPassHoldFrames = 8;
   return false;
 }
 """,
-        """bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction buttonFunction) {
-  return buttonFunction == e_ButtonFunction_ShortPass && previousPassButton;
+        """bool ScriptedGamepad::GetPreviousButtonState(e_ButtonFunction) {
+  // The scripted device has no per-frame HID Process() callback. Returning
+  // false preserves a detectable press while the stable read-window is active.
+  return false;
 }
 """,
     )
@@ -146,7 +145,22 @@ constexpr unsigned long kPassHoldFrames = 8;
     printf(
         "[menu-smoke] scripted gamepad: input sampled, driving a human player in a live match\\n");
   }
-  started = true;
+
+  if (actionTimer > 0) {
+    --actionTimer;
+  } else if (idleTimer > 0) {
+    --idleTimer;
+  } else {
+    actionTimer = kActionHoldReads;
+    idleTimer = kIdleGapReads;
+    printf("[menu-smoke] scripted gamepad: short-pass window opened at direction_read=%lu\\n",
+           queryCount);
+  }
+
+  if (queryCount % 256 == 0) {
+    printf("[menu-smoke] scripted gamepad: direction_reads=%lu pass_reads_left=%d idle_reads_left=%d\\n",
+           queryCount, actionTimer, idleTimer);
+  }
 
   // Keep moving along the pitch length (X axis, never toward touchline Y) so
   // the human-selected player stays in play for the duration of the simulated match.
@@ -155,15 +169,14 @@ constexpr unsigned long kPassHoldFrames = 8;
 """,
     )
 
-    # Fail closed if any getter-based scheduler survived the transformation.
     cpp_text = cpp.read_text(encoding="utf-8")
     hpp_text = hpp.read_text(encoding="utf-8")
-    if "actionTimer" in cpp_text or "idleTimer" in cpp_text or "actionTimer" in hpp_text:
-        raise SystemExit("legacy getter-driven scheduler remains after patch")
-    for marker in ("kPassPeriodFrames", "previousPassButton", "short-pass pressed"):
-        if marker not in cpp_text and marker not in hpp_text:
+    for marker in ("kActionHoldReads = 1024", "short-pass sample=", "short-pass window opened"):
+        if marker not in cpp_text:
             raise SystemExit(f"patched ScriptedGamepad is missing marker: {marker}")
-    print("[scripted-gamepad-patch] PASS: frame-based current/previous button state installed")
+    if "buttonQueryCount" not in hpp_text or "actionTimer" not in cpp_text:
+        raise SystemExit("query-stable ScriptedGamepad state is incomplete")
+    print("[scripted-gamepad-patch] PASS: stable query-window input and button diagnostics installed")
 
 
 if __name__ == "__main__":
