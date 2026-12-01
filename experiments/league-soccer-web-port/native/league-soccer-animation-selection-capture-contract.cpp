@@ -190,11 +190,27 @@ int main() {
 
   const RuntimeTotals totals = get_runtime_totals();
   assert(totals.total_decisions == 20u);
+  assert(totals.total_published == 20u);
+  assert(totals.total_selected == 1u);
+  assert(totals.total_dropped == 0u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_PRE_QUERY_REJECTED] == 14u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_NO_CANDIDATE] == 1u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SUITABILITY_REJECTED] == 1u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTION_FAILED] == 2u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_REQUEUE_REJECTED] == 1u);
   assert(totals.outcomes[LS_ANIM_SELECTION_OUTCOME_SELECTED] == 1u);
+
+  // Overflow is counted cumulatively and remains visible after the per-tick
+  // record buffer rolls over to a later simulation tick.
+  for (uint32_t i = 0; i < kMaxRecordsPerTick + 1u; ++i) {
+    CaptureContext overflow = make_context(400u);
+    capture_pre_query_rejection(&overflow, LS_ANIM_REJECTION_STAGE_REQUEUE_GUARD);
+  }
+  CaptureContext next_tick = make_context(401u);
+  capture_pre_query_rejection(&next_tick, LS_ANIM_REJECTION_STAGE_BALL_DISTANCE);
+  const RuntimeTotals after_overflow = get_runtime_totals();
+  assert(after_overflow.total_dropped == 1u);
+  assert(after_overflow.total_selected == 1u);
+  assert(after_overflow.total_published == 278u);
   return 0;
 }
