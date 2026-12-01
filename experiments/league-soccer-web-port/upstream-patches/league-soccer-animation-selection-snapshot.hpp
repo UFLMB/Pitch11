@@ -255,10 +255,10 @@ inline void capture_requeue_rejected(CaptureContext* context,
   publish(*context);
 }
 
-template <typename CandidateSet>
+template <typename CandidateSet, typename CollectionType, typename AnimationType>
 inline void capture_selected(CaptureContext* context, const CrudeSelectionQuery& query,
-                             const CandidateSet& candidates, const AnimCollection& collection,
-                             const Animation& animation, int32_t animation_id,
+                             const CandidateSet& candidates, const CollectionType& collection,
+                             const AnimationType& animation, int32_t animation_id,
                              int32_t function_type, uint32_t start_frame,
                              const std::vector<Vector3>& generated_positions,
                              const std::vector<Vector3>& source_animation_positions,
