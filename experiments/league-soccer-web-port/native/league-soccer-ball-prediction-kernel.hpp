@@ -1,7 +1,6 @@
 #pragma once
 
 #include "league-soccer-ball-simulation-state.hpp"
-#include "gamedefines.hpp"
 #include "base/math/bluntmath.hpp"
 
 #include <cmath>
@@ -97,8 +96,8 @@ inline BallPredictionResult CalculateBallPrediction(
                       Vector3(-g.pitchHalfLength, -g.goalHalfWidth, 0))
                          .GetNormalized(Vector3(1, 0, 0));
             const float z = nextPos.coords[2];
-            nextPos = Vector3(-g.pitchHalfLength, -g.goalHalfWidth, 0) *
-                          1.0f + normal * (g.postRadius + ballRadius);
+            nextPos = Vector3(-g.pitchHalfLength, -g.goalHalfWidth, 0) +
+                      normal * (g.postRadius + ballRadius);
             nextPos.coords[2] = z;
             woodwork = true;
           } else {
