@@ -9,12 +9,47 @@
 extern "C" {
 #endif
 
-#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 1u
+#define LS_ANIMATION_SELECTION_SCHEMA_VERSION 2u
 #define LS_ANIMATION_SELECTION_MAX_COMMANDS 16u
 #define LS_ANIMATION_SELECTION_MAX_CANDIDATES 128u
 #define LS_ANIMATION_SELECTION_MAX_SAMPLES 8u
+#define LS_ANIMATION_SELECTION_MAX_PROPERTIES 16u
+#define LS_ANIMATION_SELECTION_PROPERTY_CAPACITY 64u
 #define LS_ANIMATION_SELECTION_NAME_CAPACITY 64u
 #define LS_ANIMATION_SELECTION_NONE (-1)
+#define LS_ANIMATION_SELECTION_PLAYER_NONE (-1)
+
+/* PlayerCommand.flags: presence/behavior bits, not value fields. */
+#define LS_ANIM_COMMAND_USE_DESIRED_MOVEMENT (1u << 0)
+#define LS_ANIM_COMMAND_USE_DESIRED_LOOK_AT (1u << 1)
+#define LS_ANIM_COMMAND_USE_TOUCH_INFO (1u << 2)
+#define LS_ANIM_COMMAND_ONLY_DEFLECT_PICKUP (1u << 3)
+#define LS_ANIM_COMMAND_USE_TRIP_TYPE (1u << 4)
+#define LS_ANIM_COMMAND_USE_TRIP_DIRECTION (1u << 5)
+#define LS_ANIM_COMMAND_USE_SPECIAL_VAR1 (1u << 6)
+#define LS_ANIM_COMMAND_USE_SPECIAL_VAR2 (1u << 7)
+#define LS_ANIM_COMMAND_KNOWN_FLAGS ((1u << 8) - 1u)
+
+/* CrudeSelectionQuery.filter_flags: exact upstream query enable/behavior bits. */
+#define LS_ANIM_QUERY_BY_FUNCTION_TYPE (1u << 0)
+#define LS_ANIM_QUERY_BY_FOOT (1u << 1)
+#define LS_ANIM_QUERY_HEED_FORCED_FOOT (1u << 2)
+#define LS_ANIM_QUERY_BY_SIDE (1u << 3)
+#define LS_ANIM_QUERY_ALLOW_LAST_DITCH (1u << 4)
+#define LS_ANIM_QUERY_BY_INCOMING_VELOCITY (1u << 5)
+#define LS_ANIM_QUERY_INCOMING_VELOCITY_STRICT (1u << 6)
+#define LS_ANIM_QUERY_NO_DRIBBLE_TO_IDLE (1u << 7)
+#define LS_ANIM_QUERY_NO_DRIBBLE_TO_SPRINT (1u << 8)
+#define LS_ANIM_QUERY_INCOMING_VELOCITY_LINEAR (1u << 9)
+#define LS_ANIM_QUERY_BY_OUTGOING_VELOCITY (1u << 10)
+#define LS_ANIM_QUERY_BY_PICKUP_BALL (1u << 11)
+#define LS_ANIM_QUERY_BY_INCOMING_BODY_DIRECTION (1u << 12)
+#define LS_ANIM_QUERY_INCOMING_BODY_STRICT (1u << 13)
+#define LS_ANIM_QUERY_INCOMING_BODY_LINEAR (1u << 14)
+#define LS_ANIM_QUERY_BY_INCOMING_BALL_DIRECTION (1u << 15)
+#define LS_ANIM_QUERY_BY_OUTGOING_BALL_DIRECTION (1u << 16)
+#define LS_ANIM_QUERY_BY_TRIP_TYPE (1u << 17)
+#define LS_ANIM_QUERY_KNOWN_FLAGS ((1u << 18) - 1u)
 
 enum LSAnimationSelectionOutcome {
   LS_ANIM_SELECTION_OUTCOME_NONE = 0,
@@ -108,7 +143,7 @@ typedef struct LSAnimationSelectionSnapshot {
 
 #ifdef __cplusplus
 static_assert(sizeof(LSAnimationSelectionVec2) == 8, "Animation snapshot Vec2 ABI changed");
-static_assert(sizeof(LSAnimationSelectionCommand) == 56, "Animation command ABI changed");
+static_assert(sizeof(LSAnimationSelectionCommand) == 96, "Animation command ABI changed");
 static_assert(sizeof(LSAnimationSelectionSample) == 12, "Animation sample ABI changed");
 static_assert(offsetof(LSAnimationSelectionSnapshot, commands) == 48,
               "Animation snapshot command offset changed");
@@ -158,7 +193,7 @@ static inline int32_t ls_animation_selection_snapshot_validate(
         !isfinite(c->desired_trip_direction.y))
       return -1;
   }
-  for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
+  for (uint32_t i = 0; i < s->property_count; ++i) {\n    const LSAnimationSelectionProperty* p = &s->properties[i];\n    if (p->key_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||\n        p->value_length >= LS_ANIMATION_SELECTION_PROPERTY_CAPACITY ||\n        p->key[p->key_length] != '\\0' || p->value[p->value_length] != '\\0')\n      return -1;\n    if (i > 0) {\n      const LSAnimationSelectionProperty* previous = &s->properties[i - 1];\n      uint32_t common = p->key_length < previous->key_length ? p->key_length : previous->key_length;\n      int order = 0;\n      for (uint32_t j = 0; j < common && order == 0; ++j)\n        order = (unsigned char)previous->key[j] - (unsigned char)p->key[j];\n      if (order > 0 || (order == 0 && previous->key_length >= p->key_length)) return -1;\n    }\n  }\n  for (uint32_t i = 0; i < s->captured_sample_count; ++i) {
     const LSAnimationSelectionSample* sample = &s->samples[i];
     if (sample->sample_index >= s->original_position_sample_count ||
         !isfinite(sample->position.x) || !isfinite(sample->position.y))
