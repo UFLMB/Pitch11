@@ -100,7 +100,7 @@ int main() {
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.candidate_count = LS_ANIMATION_SELECTION_MAX_CANDIDATES + 1;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
-  invalid = s; invalid.captured_sample_count = LS_ANIMATION_SELECTION_MAX_SAMPLES + 1;
+  invalid = s; invalid.generated_captured_sample_count = LS_ANIMATION_SELECTION_MAX_SAMPLES + 1;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.command_queue_count = 1;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
@@ -135,7 +135,7 @@ int main() {
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.source_animation_samples[1].sample_index = 80;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
-  invalid = s; invalid.samples[1].sample_index = 120;
+  invalid = s; invalid.generated_samples[1].sample_index = 120;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
   invalid = s; invalid.samples[2].sample_index = 60;
   assert(ls_animation_selection_snapshot_validate(&invalid) == -1);
