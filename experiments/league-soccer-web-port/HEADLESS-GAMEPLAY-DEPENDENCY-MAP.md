@@ -130,3 +130,17 @@ The capture boundary now has a pointer-free ABI:
 - The native capture contract is added to the WASM spike workflow.
 
 Important boundary: the contract fixture proves the ABI and copy/validation behavior, not that upstream `MentalImage::TakeSnapshot()` is already wired to this capture function. The next integration step must patch the actual upstream producer to copy its real `PlayerImage` values and `Ball::GetPredictionArray()` into this DTO, then compare the emitted buffer with the existing JS MentalImage decoder. No fake live match data is introduced.
+
+
+## Extraction progress update — live upstream MentalImage producer hook
+
+The previous pointer-free ABI is now connected to the pinned upstream producer by an exact-anchor patcher:
+- `upstream-patches/apply-mental-image-snapshot-capture.py` installs the ABI/capture headers beside upstream `mentalimage.cpp`, inserts the capture immediately after the real `UpdateBallPredictions()` call in `MentalImage::TakeSnapshot()`, and refuses unexpected source drift.
+- It copies each actual upstream `PlayerImage` field, including both formation entries, into the pointer-free DTO. The native `Player*` back-reference is deliberately not copied.
+- It copies the real `ballPredictions[300]` array produced by `Ball::GetPredictionArray()`.
+- The snapshot is stamped with the upstream match iteration plus one (the current `Match::Process()` tick, whose iteration counter increments later in the tick) and the current `GetActualTime_ms()` value at the snapshot point.
+- The exported C accessor `league_soccer_get_mental_image_snapshot()` is defined in the same upstream translation unit as the producer, so it returns the same owned snapshot buffer rather than a second header-local copy.
+- The patcher clears the exported buffer before capture, so invalid input cannot leave a previous tick's data looking current.
+- The workflow applies the patch twice to verify idempotence, checks the producer and accessor are present, and compiles the patched native gameplay libraries. This is native producer integration; it does not yet mean the accessor is exported from a WASM module or consumed by the browser.
+
+The existing native capture contract still tests the ABI's 22-player copy and rejection rules. The full pinned native library build is the compile check for the real producer patch. A live Match tick, WASM export list, and browser-side read of this snapshot remain separate acceptance gates.
