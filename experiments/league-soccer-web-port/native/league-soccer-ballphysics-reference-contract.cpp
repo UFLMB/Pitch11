@@ -61,6 +61,7 @@ int main() {
   // Ground impact and bounce.
   BallPhysicsConfig bounce = defaults;
   bounce.gravity = 0.0f;
+  bounce.drag = 0.0f; // isolate restitution from the upstream drag step
   if (!step_case(blunted::Vector3(0, 0, 0.05f), blunted::Vector3(0, 0, -10),
                  bounce, 0.1f, blunted::Vector3(0, 0, 6.35f), 9.5f / 12.0f, 1.0f)) return 7;
 
