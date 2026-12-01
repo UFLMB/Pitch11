@@ -337,8 +337,11 @@ GitHub Actions run [46598539375](https://github.com/UFLMB/Pitch11/actions/runs/4
 completed successfully on commit
 `9e55304112b26f78c5cffe5aba2becf371827d6e`. It passed the v6 snapshot
 contract, exact-source Humanoid patch application, frame-step and root-motion
-contracts, patched native League-Soccer library compilation, WASM build and
-smoke test, native-vs-JavaScript parity checks, and browser frame contracts.
+contracts, WASM build and smoke test, native-vs-JavaScript parity checks, and
+browser frame contracts. A subsequent build-target audit found that this run
+compiled `leaguelib` but did not compile the `gamelib` target containing
+`Humanoid::SelectAnim()`; it therefore did not yet prove the modified Humanoid
+translation unit compiled.
 
 The observer now distinguishes the audited pre-query guards, NeedTouch gate,
 no-candidate, movement-idle fallback, movement-suitability rejection,
@@ -346,3 +349,16 @@ same-quadrant requeue rejection, successful selection, and generic failure.
 This is source-level/runtime-hook coverage plus build verification; live
 deterministic match fixtures and measured observer overhead are still needed
 before claiming full animation-decision parity.
+
+
+## Follow-up native build and observer-buffer concurrency gate
+
+The workflow has been corrected to copy the schema header into the upstream
+Humanoid include directory and build both `gamelib` and `leaguelib`, ensuring
+the actual patched `humanoid.cpp` is compiled. A dedicated native concurrency
+contract now exercises parallel publishers and a concurrent snapshot reader,
+sequence uniqueness, per-tick reset, bounded capacity/drop accounting, and the
+mutex-protected C ABI copy function. This gate is being verified in the
+follow-up Actions run [46599207258](https://github.com/UFLMB/Pitch11/actions/runs/46599207258);
+do not treat the Humanoid translation unit or buffer concurrency test as
+verified until that run completes successfully.
