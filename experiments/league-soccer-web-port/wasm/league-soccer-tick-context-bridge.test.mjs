@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  LS_INPUT_BUTTON,
+  LS_INPUT_BUTTON_MASK,
   LS_TICK_CONTEXT_BYTES,
   LS_TICK_CONTEXT_HEADER_BYTES,
   LS_TICK_PLAYER_INPUT_BYTES,
@@ -25,7 +27,7 @@ test("writes schema v1 packed native tick context and player controls", () => {
     paused: false,
     inputs: [
       { teamId: 0, playerId: 7, buttons: 0x14, axisX: 0.25, axisY: -0.5 },
-      { teamId: 1, playerId: 19, buttons: 0xffffffff, axisX: -1, axisY: 1 }
+      { teamId: 1, playerId: 19, buttons: LS_INPUT_BUTTON_MASK, axisX: -1, axisY: 1 }
     ]
   });
   assert.equal(written, LS_TICK_CONTEXT_BYTES);
@@ -47,7 +49,7 @@ test("writes schema v1 packed native tick context and player controls", () => {
   const second = first + LS_TICK_PLAYER_INPUT_BYTES;
   assert.equal(view.getInt32(second, true), 1);
   assert.equal(view.getInt32(second + 4, true), 19);
-  assert.equal(view.getUint32(second + 8, true), 0xffffffff);
+  assert.equal(view.getUint32(second + 8, true), LS_INPUT_BUTTON_MASK);
   assert.equal(view.getFloat32(second + 16, true), -1);
   assert.equal(view.getFloat32(second + 20, true), 1);
 });
@@ -70,7 +72,8 @@ test("rejects malformed frames before writing", () => {
     [{ tickIndex: 1, deltaMs: 10, inputs: Array(23).fill({ teamId: 0, playerId: 1 }) }, RangeError],
     [{ tickIndex: 1, deltaMs: 10, inputs: [{ teamId: 0, playerId: 1, axisX: 1.01 }] }, RangeError],
     [{ tickIndex: 1, deltaMs: 10, inputs: [{ teamId: 0, playerId: 1 }, { teamId: 0, playerId: 1 }] }, RangeError],
-    [{ tickIndex: 1, deltaMs: 10, inputs: [{ teamId: 0, playerId: 1, buttons: -1 }] }, RangeError]
+    [{ tickIndex: 1, deltaMs: 10, inputs: [{ teamId: 0, playerId: 1, buttons: -1 }] }, RangeError],
+    [{ tickIndex: 1, deltaMs: 10, inputs: [{ teamId: 0, playerId: 1, buttons: 1 << 18 }] }, RangeError]
   ];
   for (const [frame, error] of cases) {
     Module.HEAPU8.fill(0xaa, ptr, ptr + LS_TICK_CONTEXT_BYTES);
@@ -83,4 +86,14 @@ test("rejects invalid pointer or insufficient WASM memory", () => {
   const Module = fakeModule(1024);
   assert.throws(() => writeLeagueSoccerTickContext(Module, 0, { tickIndex: 0, deltaMs: 10 }), RangeError);
   assert.throws(() => writeLeagueSoccerTickContext(Module, 900, { tickIndex: 0, deltaMs: 10 }), RangeError);
+});
+
+
+test("button bits follow upstream HID enum order", () => {
+  assert.equal(LS_INPUT_BUTTON.UP, 1 << 0);
+  assert.equal(LS_INPUT_BUTTON.SHORT_PASS, 1 << 6);
+  assert.equal(LS_INPUT_BUTTON.SHOT, 1 << 7);
+  assert.equal(LS_INPUT_BUTTON.SPRINT, 1 << 14);
+  assert.equal(LS_INPUT_BUTTON.START, 1 << 17);
+  assert.equal(LS_INPUT_BUTTON_MASK, 0x3ffff);
 });
