@@ -217,3 +217,8 @@ The capture intentionally avoids reading `PlayerCommand::useTouchInfo`: the pinn
 The packed ABI now appends a 136-byte movement-command record. The JS decoder exposes it as `frame.movementCommand`; it is the authoritative native output for the movement tick. The existing JS `createElizaToBallPlayerCommand()` remains a tested DTO bridge, but it must not overwrite this native command when the full upstream controller is running.
 
 **Validation boundary:** CI applies both capture hooks and tests ABI size/layout plus JS decoding. It still does not compile the patched full `playercontroller.cpp` translation unit or run a complete native `Match`; the native snapshot adapter's full runtime compilation remains the next integration validation gate.
+
+
+## WASM physics substep inside a match frame
+
+`wasm/league-soccer-wasm-frame-step.mjs` now connects the versioned renderer-facing `match-frame-contract.mjs` snapshot to the upstream WASM ball-physics bridge. It validates the frame schema before passing ball state to WASM, then applies the upstream momentum-to-position integration and returns a newly validated immutable frame. Match tick, match clock, phase, score, and player snapshots are preserved exactly: this operation is a physics substep, not a fabricated `Match::Process()` tick or a full match simulation. The integration contract is tested in CI alongside the real WASM C ABI smoke test. The native headless match-core and live PlayerController snapshot producer remain separate, not yet integrated.
