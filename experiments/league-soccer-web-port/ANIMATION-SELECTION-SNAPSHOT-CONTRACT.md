@@ -171,7 +171,7 @@ The experiment now instruments the active derived path rather than the unused ba
 
 The observer currently records the selected animation and its ID/name/frame count, collection revision, bounded original-position samples, incoming/outgoing movement, and rotation-smuggle offset. It distinguishes initial no-candidate, movement-suitability rejection, same-quadrant requeue rejection, and generic selection failure. The selected candidate list is copied after the upstream filtering/ranking stages.
 
-The remaining coverage gap is precise reason classification for early ball-distance/ball-motion/requeue guards. These are recorded as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage. Do not claim full outcome parity until these pre-query paths are classified and tested.
+The 14 pre-query returns are now classified at their source sites: ball distance, ball moving away, ball prediction divergence, and eleven requeue guards. The patcher fails closed unless the audited source contains exactly fourteen such returns before query construction. This classification has passed patch application and native compilation in CI; dedicated runtime fixture coverage for each guard is still outstanding.
 
 
 ## Schema v2 implementation update
@@ -225,4 +225,20 @@ The active selection path is therefore:
 
 The runtime observer is now installed at the `Humanoid::Process()` queue call site and inside the derived `Humanoid::SelectAnim()` decision path. It preserves queue order and the exact command index, and observes selected/no-candidate/suitability/same-quadrant-requeue/generic-failure outcomes without changing selector behavior. The schema is v3.
 
-The derived selector still has early-return paths before query construction. These are currently captured as `PRE_QUERY_REJECTED` with an `UNCLASSIFIED` stage through the per-call fallback; they are not yet classified as ball-distance, ball-motion, or requeue-guard rejections. Same-quadrant requeue rejection is also not yet separately captured. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
+The derived selector still has early-return paths before query construction. All fourteen are now captured as `PRE_QUERY_REJECTED` with explicit stages: ball-distance, ball-moving-away, ball-prediction-divergence, or requeue-guard. Same-quadrant requeue rejection is captured separately after candidate ranking. Do not label these as “no candidate”, and do not claim full outcome parity until they are explicitly instrumented.
+
+
+## Animation-selection observer checkpoint — 2026-12-01, run 46596487137
+
+The exact-source patcher now instruments all fourteen pre-query rejection returns with explicit stage values. The first three correspond to the audited ball-distance, ball-moving-away, and ball-prediction-divergence checks; the remaining eleven are requeue guards. The patcher requires the exact expected count and aborts if the pinned source changes.
+
+GitHub Actions run [46596487137](https://github.com/UFLMB/Pitch11/actions/runs/46596487137) completed successfully on experiment commit `f5bcd1a89fe02a68a9f2fb03b75d81a5b890c356`. It passed:
+- exact-source runtime observer patch application;
+- all five native contract/root-motion test steps;
+- patched native League-Soccer controller/game-library compilation;
+- upstream math and ball-physics WASM build;
+- native-vs-JavaScript controller reaction and travel-time parity checks;
+- browser WASM bridge, fixed-step/frame integration, match-clock contract, and C ABI smoke test;
+- isolated browser physics demo packaging.
+
+This establishes that the instrumented native library and the existing physics/browser contracts build and pass in CI. It does **not** establish full animation-decision parity or browser animation playback. Remaining work includes exercising each outcome against deterministic runtime fixtures, verifying observer buffer access under the actual simulation/render threading model, measuring capture overhead, and checking that captured candidate/query/selected fields match the native decision path. The observer currently uses a shared fixed-size record buffer and counters; concurrent publication/read access must not be assumed safe without an explicit threading guarantee or synchronization.
