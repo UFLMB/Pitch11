@@ -221,13 +221,22 @@ heartbeat_anchor = """    actualTime_ms += 10;
 heartbeat_replacement = """    actualTime_ms += 10;
     if (actualTime_ms % 5000UL == 0UL) {
       const Vector3 smokeBallPosition = ball->Predict(0);
+      const RefereeBuffer& smokeRestart = referee->GetBuffer();
+      Player* smokeTaker = smokeRestart.taker;
       std::printf(
           "[match-runtime-smoke] actual_ms=%lu match_ms=%lu phase=%d in_play=%d "
-          "in_set_piece=%d ball_x=%.2f ball_y=%.2f score=%d-%d\\n",
+          "in_set_piece=%d ball_x=%.2f ball_y=%.2f score=%d-%d "
+          "restart_active=%d restart_type=%d restart_team=%d prepare_ms=%lu start_ms=%lu "
+          "taker=%d taker_touch=%d taker_pending=%d taker_function=%d\\n",
           actualTime_ms, matchTime_ms, static_cast<int>(matchPhase),
           IsInPlay() ? 1 : 0, IsInSetPiece() ? 1 : 0,
           smokeBallPosition.coords[0], smokeBallPosition.coords[1],
-          GetScore(0), GetScore(1));
+          GetScore(0), GetScore(1), smokeRestart.active ? 1 : 0,
+          static_cast<int>(smokeRestart.desiredSetPiece), smokeRestart.teamID,
+          smokeRestart.prepareTime, smokeRestart.startTime, smokeTaker ? 1 : 0,
+          smokeTaker && smokeTaker->TouchAnim() ? 1 : 0,
+          smokeTaker && smokeTaker->TouchPending() ? 1 : 0,
+          smokeTaker ? static_cast<int>(smokeTaker->GetCurrentFunctionType()) : -1);
       std::fflush(stdout);
     }
     if (IsGoalScored())"""
