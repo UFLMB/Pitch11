@@ -498,7 +498,8 @@ function integrate(p){
   let max=(p.gk?58:RUN)*(p.gk?0.94+0.12*p.st.pace:0.9+0.2*p.st.pace)*(p.sp&&!p.winded?SPRINT:1)*(ball.owner===p?0.9+0.06*p.st.drib:1)*(p.stun>0?0.25:1)*(1-0.18*p.fat)*(0.8+0.2*Math.min(1,p.stam*4))*(p.limp?0.55:1);
   let tx=0,ty=0;
   if(moving){const m=Math.min(1,mag)/mag;tx=p.ix*m*max;ty=p.iy*m*max;}
-  const a=Math.min(1,DT*(moving?7:10));
+  let a=Math.min(1,DT*(moving?7:10));
+  if(moving&&p.stun<=0){const sv=Math.hypot(p.vx,p.vy);if(sv>max*0.6&&(tx*p.vx+ty*p.vy)<0)a*=p.sp?0.5:0.7;}   // momentum: reversing at speed (worst when sprinting) takes longer
   p.vx+=(tx-p.vx)*a;p.vy+=(ty-p.vy)*a;
   if(p.sp&&moving&&p.stun<=0&&!p.winded)p.stam=Math.max(0,p.stam-DT*0.075*(1.7-p.st.stam)*(1+0.5*p.fat));   // sprint drain: low stamina stat and tiredness drain faster
   else p.stam=Math.min(1,p.stam+DT*0.06*(0.55+0.9*p.st.stam)*(moving?0.7:1.5)*(1-0.4*p.fat));
@@ -723,7 +724,7 @@ function gkReact(p){                                       // save only a genuin
   const sx=b.px,sy=b.py,ex=b.x-sx,ey=b.y-sy,L=ex*ex+ey*ey,u=L>0?clamp(((p.x-sx)*ex+(p.y-sy)*ey)/L,0,1):1,cx=sx+ex*u,cy=sy+ey*u;
   const dx=cx-p.x,dy=cy-p.y,dd=Math.hypot(dx,dy);if(dd>reach)return;
   const sp=Math.hypot(b.vx,b.vy),hd=0.8+0.4*p.st.def,q=dd/reach;
-  if(sp>340&&q>0.5&&Math.random()<0.35*(2-p.st.def))return;
+  if(sp>320&&q>0.6&&Math.random()<0.4*(1.6-p.st.def))return;   // only fierce shots at the edge of reach beat a keeper who gets there
   b.x=cx;b.y=cy;
   const hold=sp<(175-q*52)*hd||(sp<(335-q*95)*hd&&Math.random()<0.36*hd);
   if(hold&&!(sp>160&&Math.random()<0.1*(1.5-hd))){take(p,true);p.dive=0;p.vx=p.vy=0;p.freeze=0.2;}
@@ -851,15 +852,36 @@ function offBall(p){                                       // pick a run: forwar
   }
   goTo(p,p.rx,p.ry,run>0.5&&p.stam>0.3&&Math.hypot(p.rx-p.x,p.ry-p.y)>70);
 }
+function shotQuality(p){                                   // 0..1: open goal angle, distance, blockers in the shooting cone, pressure
+  const d=dirOf(p.team),gx=d>0?PX1:PX0,dx=Math.abs(gx-p.x);
+  if(dx>320||dx<2)return 0;
+  const dist=Math.hypot(dx,p.y-CY),open=Math.abs(Math.atan2(CY+GOALH-p.y,dx)-Math.atan2(CY-GOALH-p.y,dx));
+  let q=clamp(open/0.55,0,1)*0.6+clamp(1-dist/300,0,1)*0.4;
+  const o=1-p.team,lx=gx-p.x,ly=CY-p.y,L=lx*lx+ly*ly||1;
+  for(let i=o*11;i<o*11+11;i++){
+    const b=P[i];if(b.out||b.gk)continue;
+    const u=((b.x-p.x)*lx+(b.y-p.y)*ly)/L;if(u<0.04||u>0.97)continue;
+    const off=Math.abs((b.x-p.x)*ly-(b.y-p.y)*lx)/Math.sqrt(L);
+    if(off<GOALH*u+8)q-=0.22;                              // body in the cone between ball and goal
+  }
+  if(nearestOpp(p)<20)q-=0.1;
+  return clamp(q*(0.75+0.35*((p.st&&p.st.shoot)||0.6)),0,1);
+}
 const BP={t:null,s:-9};
 function bestAiPass(p){
-  BP.t=null;BP.s=-9;const d=dirOf(p.team);
+  BP.t=null;BP.s=-9;BP.m=null;const d=dirOf(p.team);
   for(let i=p.team*11;i<p.team*11+11;i++){
     const t=P[i];if(t===p)continue;
     const dx=t.x-p.x,dy=t.y-p.y,dist=Math.hypot(dx,dy);
     if(dist<45||dist>380||(t.gk&&dist>220))continue;
     const s=dx*d*0.007-dist*0.0014+Math.min(nearestOpp(t),80)*0.013-laneBlock(p,t)*1.6-(t.gk?0.9:0)-(nearestOpp(t)<15?0.4:0)-(t.line>=2&&t.x*d>TI[p.team].off+2?1.6:0)+(Math.abs(t.y-p.y)>40&&dx*d>-20?0.12:0);
-    if(s>BP.s){BP.s=s;BP.t=t;}
+    let sc=s+(dx*d>-30&&!t.gk?shotQuality(t)*0.9:0),m=null;  // square / cut back to a team-mate in a better shooting spot
+    const off=TI[p.team].off;
+    if(t.line>=2&&dx*d>60&&t.x*d<=off+2&&t.x*d>off-45){      // runner on the last line: is there grass behind the defence?
+      const sx=clamp(t.x+d*90,PX0+20,PX1-20),sp=Math.min(nearestOpp({x:sx,y:t.y,team:p.team}),120);
+      if(sp>55){sc+=0.35+(sp-55)*0.008+(t.vx*d>20?0.2:0);m='thru';}
+    }
+    if(sc>BP.s){BP.s=sc;BP.t=t;BP.m=m;}
   }
   return BP;
 }
@@ -909,9 +931,11 @@ function aiCarrier(p){
   if(!p.force&&toGoal>330&&toGoal<650&&Math.abs(p.y-CY)<340&&p.poss>1.2&&Math.random()<0.4){
     const dd=dirOf(p.team);p.ix=dd;p.iy=clamp((CY-p.y)*0.02,-0.6,0.6);return;   // drive forward into the final third
   }
-  if(!p.force&&toGoal<250&&Math.abs(p.y-CY)<190&&Math.random()<(toGoal<150?0.5:0.22)){aiShoot(p);return;}
+  const sq=p.force?0:shotQuality(p);                       // shoot on real chances, not on a dice roll
+  if(sq>0.62||(sq>0.35&&Math.random()<sq*0.7)){aiShoot(p);return;}
   const o=bestAiPass(p),press=nd<44;
-  if(toGoal<200&&Math.abs(p.y-CY)<190&&!p.force&&Math.random()<0.25){aiShoot(p);return;}
+  if(sq>0.22&&press&&(!o.t||o.s<0.2)&&Math.random()<0.5){aiShoot(p);return;}   // pressed with no outlet: take the half-chance
+  if(o.t&&o.m==='thru'&&!p.force&&o.s>0.6&&Math.random()<0.75){doPass(p,o.t,laneBlock(p,o.t)?'lob':'thru');return;}   // play the runner in behind
   if(o.t&&(p.force||(press&&o.s>0.05)||(o.s>0.85&&Math.random()<0.5)||p.poss>2.2-0.9*TC[p.team].tempo))aiPass(p,o.t);
   else if(p.force)doPass(p,{x:p.x+d*140,y:p.y,vx:0,vy:0},'pass');
 }
@@ -945,14 +969,14 @@ function aiGK(p){
     if(p.dive===0){p.vx=p.vy=0;p.diveTx=p.diveTy=null;}
     return;
   }
-  if(!o&&b.last&&b.last.team!==p.team&&-d*b.vx>140){       // incoming: predict where it crosses the goal line
+  if(!o&&b.last&&b.last!==p&&(b.last.team!==p.team||b.pmode==='shot')&&-d*b.vx>140){       // incoming (also deflections off a team-mate): predict where it crosses the goal line
     const D=gx-b.x,k=b.z>2?KA:KG,r=D*k/b.vx;
     if(r>0&&r<0.97){
       const tt=-Math.log(1-r)/k,yp=b.y+b.vy/b.vx*D,zp=b.z+b.vz*tt-0.5*BALL_GRAV*tt*tt;
       if(Math.abs(yp-CY)<GOALH+BR+5&&tt<1&&zp>=-8&&zp<GOALZ+BR+8){
         if(p.seenShot!==b.shotId){                         // handling stat: better keepers react faster and misjudge less
           p.seenShot=b.shotId;p.react=(b.pen?rnd(0,0.08):rnd(GK_REACT[0],GK_REACT[1]))*(1.5-st.def)*(p.team?DIF[G.diff].gk:1);
-          p.err=rnd(-GK_ERR,GK_ERR)*(b.pen?1.6:1)*(1.6-st.def)*(p.team?DIF[G.diff].gk:1);
+          p.err=(rnd(-1,1)+rnd(-1,1))*0.5*GK_ERR*(b.pen?0.9:0.65)*(1.6-st.def)*(p.team?DIF[G.diff].gk:1);   // triangular: usually close, occasionally badly wrong
         }
         if(p.react>0)return;                               // reaction delay: keeper is frozen
         if(p.divedShot!==b.shotId){
@@ -1341,7 +1365,7 @@ function doSub(p,bn){
   if(eligibility.consumesWindow){S.subWindows[t]++;S.subWindowUsed[t]=true;}
   S.subs[t]++;BENCH[t].splice(BENCH[t].indexOf(bn),1);
   for(const e of S.subExits)e.elapsed=0;
-  S.subExits.push({player:p,bench:bn,position,target:exit,elapsed:0,team:t,exitSeconds});
+  S.subExits.push({player:p,bench:bn,position,target:exit,elapsed:0,team:t});
   p.inj=p.down=p.limp=false;p.substitutionExiting=true;p.vx=p.vy=p.ix=p.iy=0;p.sp=false;
   msg('SUBSTITUTION','Player leaving at nearest touchline',1.2);
   return true;
@@ -5507,7 +5531,7 @@ aiGK=function(p){
       const tx=gx+d*4,ty=clamp(yp+p.err,CY-GOALH+BR,CY+GOALH-BR);
       const dist=Math.hypot(tx-p.x,ty-p.y),travel=p.dive*Math.hypot(p.vx,p.vy);
       if(dist<6){p.dive=0;p.vx=p.vy=0;}
-      else if(dist>travel+4){p.dive=0;p.vx=p.vy=0;goTo(p,tx,ty,false);}
+      else if(dist>travel+4){const sp=GK_DIVE*(0.85+0.3*p.st.pace)*(GOALH/36.6)*1.15;p.vx=(tx-p.x)/dist*sp;p.vy=(ty-p.y)/dist*sp;}   // out of reach: full-stretch dive anyway (fingertips can still get there)
     }
   }
 };
@@ -5524,7 +5548,7 @@ aiGK=function(p){
   const wasDiving=p.dive>0;
   _aiGKPostDiveRecovery(p);
   if(wasDiving&&p.dive<=0){
-    p.diveRecover=0.68;
+    p.diveRecover=0.4;
     p.ix=p.iy=0;
     p.vx=p.vy=0;
   }
@@ -6804,13 +6828,35 @@ requestAnimationFrame(tick);})();
     txt('GAME MENU',left+H*.025,top+H*(mobile?.133:.154),H*(mobile?.012:.013),'rgba(230,238,230,.58)',750);
     const liveX=left+panelW+W*.035;
     const infoX=liveX,infoY=top+H*.012,infoW=Math.max(0,W-infoX-W*.025),infoH=H*(mobile?.115:.105);
-    if(infoW>H*.42){
-      glass(infoX,infoY,infoW,infoH,infoH*.2,{top:'rgba(8,17,21,.34)',bot:'rgba(4,10,14,.22)',hl:.035,bd:'rgba(225,238,226,.2)'});
-      txt('MATCH INFORMATION',infoX+infoW*.04,infoY+infoH*.27,infoH*.17,'rgba(226,237,226,.82)',800);
-      fit(clockStr(),infoX+infoW*.7,infoY+infoH*.29,infoW*.26,infoH*.19,'#b9ef73','right');
-      fit(KIT[0].name,infoX+infoW*.04,infoY+infoH*.72,infoW*.30,infoH*.34,'#f7faf5','left');
-      txt(S.score[0]+'  -  '+S.score[1],infoX+infoW*.5,infoY+infoH*.73,infoH*.42,'#ffffff',900);
-      fit(KIT[1].name,infoX+infoW*.66,infoY+infoH*.72,infoW*.30,infoH*.34,'#f7faf5','right');
+    if(infoW>H*.42){                                            // FC-style broadcast scorebug + live match facts
+      const sbW=Math.min(infoW,H*.95),sbH=H*(mobile?.1:.085),sbX=infoX+(infoW-sbW)/2,sbY=infoY;
+      glass(sbX,sbY,sbW,sbH,sbH*.18,{top:'rgba(10,16,22,.78)',bot:'rgba(4,8,12,.70)',hl:.05,bd:'rgba(230,240,232,.22)'});
+      const sw=sbW*.035,cw=sbW*.2,cx=sbX+sbW/2;
+      for(const t of[0,1]){                                     // kit-colour team badges and names
+        const bx=t?sbX+sbW-sw-sbW*.02:sbX+sbW*.02;
+        ctx.fillStyle=KIT[t].shirt;rr(bx,sbY+sbH*.18,sw,sbH*.64,sw*.25);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;rr(bx,sbY+sbH*.18,sw,sbH*.64,sw*.25);ctx.stroke();
+        fit(KIT[t].name,t?bx-sbW*.02:bx+sw+sbW*.02,sbY+sbH*.52,sbW*.26,sbH*.38,'#f7faf5',t?'right':'left');
+      }
+      ctx.fillStyle='rgba(245,248,242,.95)';rr(cx-cw/2,sbY+sbH*.12,cw,sbH*.76,sbH*.1);ctx.fill();
+      fit(S.score[0]+' - '+S.score[1],cx,sbY+sbH*.52,cw*.86,sbH*.5,'#0b1210');
+      fit(clockStr(),cx,sbY+sbH+H*.022,sbW*.3,H*.026,'#b9ef73');
+      const tp=(ST.pos[0]+ST.pos[1])||1,poss=Math.round(ST.pos[0]/tp*100);
+      const facts=[['POSSESSION',poss+'%',(100-poss)+'%',poss,100-poss],['SHOTS',ST.sh[0],ST.sh[1]],['ON TARGET',ST.sot[0],ST.sot[1]],
+        ['EXPECTED GOALS',ST.xg[0].toFixed(1),ST.xg[1].toFixed(1),ST.xg[0],ST.xg[1]],['PASSES',ST.pa[0],ST.pa[1]],['FOULS',ST.fl[0],ST.fl[1]]];
+      const fX=sbX,fW=sbW,fY=sbY+sbH+H*.05,fH=Math.max(0,bottom-(mobile?44:Math.max(44,H*.062))-fY-H*(mobile?.01:.1)),rowF=fH/(facts.length+1.15);
+      if(rowF>H*.045){
+        glass(fX,fY,fW,fH,H*.02,{top:'rgba(8,15,20,.62)',bot:'rgba(4,9,13,.52)',hl:.035,bd:'rgba(225,238,226,.16)'});
+        txt('MATCH FACTS',fX+fW/2,fY+rowF*.42,rowF*.26,'rgba(190,239,125,.9)',850);
+        facts.forEach((r,k)=>{
+          const y=fY+rowF*(k+1.05),a=+(r[3]??r[1])||0,b=+(r[4]??r[2])||0,sum=a+b||1,bw=fW*.84,bx=fX+fW*.08,bh=Math.max(3,rowF*.1);
+          txt(r[0],fX+fW/2,y+rowF*.22,rowF*.22,'rgba(226,237,226,.78)',750);
+          fit(String(r[1]),bx,y+rowF*.22,fW*.2,rowF*.3,'#f7faf5','left');fit(String(r[2]),bx+bw,y+rowF*.22,fW*.2,rowF*.3,'#f7faf5','right');
+          ctx.fillStyle='rgba(255,255,255,.12)';rr(bx,y+rowF*.5,bw,bh,bh/2);ctx.fill();
+          if(a+b>0){ctx.fillStyle=KIT[0].shirt;rr(bx,y+rowF*.5,bw*a/sum-1,bh,bh/2);ctx.fill();
+            ctx.fillStyle=KIT[1].shirt;rr(bx+bw*a/sum+1,y+rowF*.5,bw*b/sum-1,bh,bh/2);ctx.fill();}
+        });
+      }
     }
 
     const gap=H*(mobile?.007:.008);
