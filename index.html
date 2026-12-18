@@ -6828,13 +6828,35 @@ requestAnimationFrame(tick);})();
     txt('GAME MENU',left+H*.025,top+H*(mobile?.133:.154),H*(mobile?.012:.013),'rgba(230,238,230,.58)',750);
     const liveX=left+panelW+W*.035;
     const infoX=liveX,infoY=top+H*.012,infoW=Math.max(0,W-infoX-W*.025),infoH=H*(mobile?.115:.105);
-    if(infoW>H*.42){
-      glass(infoX,infoY,infoW,infoH,infoH*.2,{top:'rgba(8,17,21,.34)',bot:'rgba(4,10,14,.22)',hl:.035,bd:'rgba(225,238,226,.2)'});
-      txt('MATCH INFORMATION',infoX+infoW*.04,infoY+infoH*.27,infoH*.17,'rgba(226,237,226,.82)',800);
-      fit(clockStr(),infoX+infoW*.7,infoY+infoH*.29,infoW*.26,infoH*.19,'#b9ef73','right');
-      fit(KIT[0].name,infoX+infoW*.04,infoY+infoH*.72,infoW*.30,infoH*.34,'#f7faf5','left');
-      txt(S.score[0]+'  -  '+S.score[1],infoX+infoW*.5,infoY+infoH*.73,infoH*.42,'#ffffff',900);
-      fit(KIT[1].name,infoX+infoW*.66,infoY+infoH*.72,infoW*.30,infoH*.34,'#f7faf5','right');
+    if(infoW>H*.42){                                            // FC-style broadcast scorebug + live match facts
+      const sbW=Math.min(infoW,H*.95),sbH=H*(mobile?.1:.085),sbX=infoX+(infoW-sbW)/2,sbY=infoY;
+      glass(sbX,sbY,sbW,sbH,sbH*.18,{top:'rgba(10,16,22,.78)',bot:'rgba(4,8,12,.70)',hl:.05,bd:'rgba(230,240,232,.22)'});
+      const sw=sbW*.035,cw=sbW*.2,cx=sbX+sbW/2;
+      for(const t of[0,1]){                                     // kit-colour team badges and names
+        const bx=t?sbX+sbW-sw-sbW*.02:sbX+sbW*.02;
+        ctx.fillStyle=KIT[t].shirt;rr(bx,sbY+sbH*.18,sw,sbH*.64,sw*.25);ctx.fill();
+        ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;rr(bx,sbY+sbH*.18,sw,sbH*.64,sw*.25);ctx.stroke();
+        fit(KIT[t].name,t?bx-sbW*.02:bx+sw+sbW*.02,sbY+sbH*.52,sbW*.26,sbH*.38,'#f7faf5',t?'right':'left');
+      }
+      ctx.fillStyle='rgba(245,248,242,.95)';rr(cx-cw/2,sbY+sbH*.12,cw,sbH*.76,sbH*.1);ctx.fill();
+      fit(S.score[0]+' - '+S.score[1],cx,sbY+sbH*.52,cw*.86,sbH*.5,'#0b1210');
+      fit(clockStr(),cx,sbY+sbH+H*.022,sbW*.3,H*.026,'#b9ef73');
+      const tp=(ST.pos[0]+ST.pos[1])||1,poss=Math.round(ST.pos[0]/tp*100);
+      const facts=[['POSSESSION',poss+'%',(100-poss)+'%',poss,100-poss],['SHOTS',ST.sh[0],ST.sh[1]],['ON TARGET',ST.sot[0],ST.sot[1]],
+        ['EXPECTED GOALS',ST.xg[0].toFixed(1),ST.xg[1].toFixed(1),ST.xg[0],ST.xg[1]],['PASSES',ST.pa[0],ST.pa[1]],['FOULS',ST.fl[0],ST.fl[1]]];
+      const fX=sbX,fW=sbW,fY=sbY+sbH+H*.05,fH=Math.max(0,bottom-(mobile?44:Math.max(44,H*.062))-fY-H*(mobile?.01:.1)),rowF=fH/(facts.length+1.15);
+      if(rowF>H*.045){
+        glass(fX,fY,fW,fH,H*.02,{top:'rgba(8,15,20,.62)',bot:'rgba(4,9,13,.52)',hl:.035,bd:'rgba(225,238,226,.16)'});
+        txt('MATCH FACTS',fX+fW/2,fY+rowF*.42,rowF*.26,'rgba(190,239,125,.9)',850);
+        facts.forEach((r,k)=>{
+          const y=fY+rowF*(k+1.05),a=+(r[3]??r[1])||0,b=+(r[4]??r[2])||0,sum=a+b||1,bw=fW*.84,bx=fX+fW*.08,bh=Math.max(3,rowF*.1);
+          txt(r[0],fX+fW/2,y+rowF*.22,rowF*.22,'rgba(226,237,226,.78)',750);
+          fit(String(r[1]),bx,y+rowF*.22,fW*.2,rowF*.3,'#f7faf5','left');fit(String(r[2]),bx+bw,y+rowF*.22,fW*.2,rowF*.3,'#f7faf5','right');
+          ctx.fillStyle='rgba(255,255,255,.12)';rr(bx,y+rowF*.5,bw,bh,bh/2);ctx.fill();
+          if(a+b>0){ctx.fillStyle=KIT[0].shirt;rr(bx,y+rowF*.5,bw*a/sum-1,bh,bh/2);ctx.fill();
+            ctx.fillStyle=KIT[1].shirt;rr(bx+bw*a/sum+1,y+rowF*.5,bw*b/sum-1,bh,bh/2);ctx.fill();}
+        });
+      }
     }
 
     const gap=H*(mobile?.007:.008);
