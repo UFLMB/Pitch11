@@ -724,7 +724,7 @@ function gkReact(p){                                       // save only a genuin
   const sx=b.px,sy=b.py,ex=b.x-sx,ey=b.y-sy,L=ex*ex+ey*ey,u=L>0?clamp(((p.x-sx)*ex+(p.y-sy)*ey)/L,0,1):1,cx=sx+ex*u,cy=sy+ey*u;
   const dx=cx-p.x,dy=cy-p.y,dd=Math.hypot(dx,dy);if(dd>reach)return;
   const sp=Math.hypot(b.vx,b.vy),hd=0.8+0.4*p.st.def,q=dd/reach;
-  if(sp>340&&q>0.5&&Math.random()<0.35*(2-p.st.def))return;
+  if(sp>320&&q>0.6&&Math.random()<0.4*(1.6-p.st.def))return;   // only fierce shots at the edge of reach beat a keeper who gets there
   b.x=cx;b.y=cy;
   const hold=sp<(175-q*52)*hd||(sp<(335-q*95)*hd&&Math.random()<0.36*hd);
   if(hold&&!(sp>160&&Math.random()<0.1*(1.5-hd))){take(p,true);p.dive=0;p.vx=p.vy=0;p.freeze=0.2;}
@@ -969,14 +969,14 @@ function aiGK(p){
     if(p.dive===0){p.vx=p.vy=0;p.diveTx=p.diveTy=null;}
     return;
   }
-  if(!o&&b.last&&b.last.team!==p.team&&-d*b.vx>140){       // incoming: predict where it crosses the goal line
+  if(!o&&b.last&&b.last!==p&&(b.last.team!==p.team||b.pmode==='shot')&&-d*b.vx>140){       // incoming (also deflections off a team-mate): predict where it crosses the goal line
     const D=gx-b.x,k=b.z>2?KA:KG,r=D*k/b.vx;
     if(r>0&&r<0.97){
       const tt=-Math.log(1-r)/k,yp=b.y+b.vy/b.vx*D,zp=b.z+b.vz*tt-0.5*BALL_GRAV*tt*tt;
       if(Math.abs(yp-CY)<GOALH+BR+5&&tt<1&&zp>=-8&&zp<GOALZ+BR+8){
         if(p.seenShot!==b.shotId){                         // handling stat: better keepers react faster and misjudge less
           p.seenShot=b.shotId;p.react=(b.pen?rnd(0,0.08):rnd(GK_REACT[0],GK_REACT[1]))*(1.5-st.def)*(p.team?DIF[G.diff].gk:1);
-          p.err=rnd(-GK_ERR,GK_ERR)*(b.pen?1.6:1)*(1.6-st.def)*(p.team?DIF[G.diff].gk:1);
+          p.err=(rnd(-1,1)+rnd(-1,1))*0.5*GK_ERR*(b.pen?0.9:0.65)*(1.6-st.def)*(p.team?DIF[G.diff].gk:1);   // triangular: usually close, occasionally badly wrong
         }
         if(p.react>0)return;                               // reaction delay: keeper is frozen
         if(p.divedShot!==b.shotId){
@@ -5531,7 +5531,7 @@ aiGK=function(p){
       const tx=gx+d*4,ty=clamp(yp+p.err,CY-GOALH+BR,CY+GOALH-BR);
       const dist=Math.hypot(tx-p.x,ty-p.y),travel=p.dive*Math.hypot(p.vx,p.vy);
       if(dist<6){p.dive=0;p.vx=p.vy=0;}
-      else if(dist>travel+4){p.dive=0;p.vx=p.vy=0;goTo(p,tx,ty,false);}
+      else if(dist>travel+4){const sp=GK_DIVE*(0.85+0.3*p.st.pace)*(GOALH/36.6)*1.15;p.vx=(tx-p.x)/dist*sp;p.vy=(ty-p.y)/dist*sp;}   // out of reach: full-stretch dive anyway (fingertips can still get there)
     }
   }
 };
@@ -5548,7 +5548,7 @@ aiGK=function(p){
   const wasDiving=p.dive>0;
   _aiGKPostDiveRecovery(p);
   if(wasDiving&&p.dive<=0){
-    p.diveRecover=0.68;
+    p.diveRecover=0.4;
     p.ix=p.iy=0;
     p.vx=p.vy=0;
   }
