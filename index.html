@@ -851,6 +851,21 @@ function offBall(p){                                       // pick a run: forwar
   }
   goTo(p,p.rx,p.ry,run>0.5&&p.stam>0.3&&Math.hypot(p.rx-p.x,p.ry-p.y)>70);
 }
+function shotQuality(p){                                   // 0..1: open goal angle, distance, blockers in the shooting cone, pressure
+  const d=dirOf(p.team),gx=d>0?PX1:PX0,dx=Math.abs(gx-p.x);
+  if(dx>320||dx<2)return 0;
+  const dist=Math.hypot(dx,p.y-CY),open=Math.abs(Math.atan2(CY+GOALH-p.y,dx)-Math.atan2(CY-GOALH-p.y,dx));
+  let q=clamp(open/0.55,0,1)*0.6+clamp(1-dist/300,0,1)*0.4;
+  const o=1-p.team,lx=gx-p.x,ly=CY-p.y,L=lx*lx+ly*ly||1;
+  for(let i=o*11;i<o*11+11;i++){
+    const b=P[i];if(b.out||b.gk)continue;
+    const u=((b.x-p.x)*lx+(b.y-p.y)*ly)/L;if(u<0.04||u>0.97)continue;
+    const off=Math.abs((b.x-p.x)*ly-(b.y-p.y)*lx)/Math.sqrt(L);
+    if(off<GOALH*u+8)q-=0.22;                              // body in the cone between ball and goal
+  }
+  if(nearestOpp(p)<20)q-=0.1;
+  return clamp(q*(0.75+0.35*((p.st&&p.st.shoot)||0.6)),0,1);
+}
 const BP={t:null,s:-9};
 function bestAiPass(p){
   BP.t=null;BP.s=-9;const d=dirOf(p.team);
@@ -859,7 +874,8 @@ function bestAiPass(p){
     const dx=t.x-p.x,dy=t.y-p.y,dist=Math.hypot(dx,dy);
     if(dist<45||dist>380||(t.gk&&dist>220))continue;
     const s=dx*d*0.007-dist*0.0014+Math.min(nearestOpp(t),80)*0.013-laneBlock(p,t)*1.6-(t.gk?0.9:0)-(nearestOpp(t)<15?0.4:0)-(t.line>=2&&t.x*d>TI[p.team].off+2?1.6:0)+(Math.abs(t.y-p.y)>40&&dx*d>-20?0.12:0);
-    if(s>BP.s){BP.s=s;BP.t=t;}
+    const sc=s+(dx*d>-30&&!t.gk?shotQuality(t)*0.9:0);      // square / cut back to a team-mate in a better shooting spot
+    if(sc>BP.s){BP.s=sc;BP.t=t;}
   }
   return BP;
 }
@@ -909,9 +925,10 @@ function aiCarrier(p){
   if(!p.force&&toGoal>330&&toGoal<650&&Math.abs(p.y-CY)<340&&p.poss>1.2&&Math.random()<0.4){
     const dd=dirOf(p.team);p.ix=dd;p.iy=clamp((CY-p.y)*0.02,-0.6,0.6);return;   // drive forward into the final third
   }
-  if(!p.force&&toGoal<250&&Math.abs(p.y-CY)<190&&Math.random()<(toGoal<150?0.5:0.22)){aiShoot(p);return;}
+  const sq=p.force?0:shotQuality(p);                       // shoot on real chances, not on a dice roll
+  if(sq>0.62||(sq>0.35&&Math.random()<sq*0.7)){aiShoot(p);return;}
   const o=bestAiPass(p),press=nd<44;
-  if(toGoal<200&&Math.abs(p.y-CY)<190&&!p.force&&Math.random()<0.25){aiShoot(p);return;}
+  if(sq>0.22&&press&&(!o.t||o.s<0.2)&&Math.random()<0.5){aiShoot(p);return;}   // pressed with no outlet: take the half-chance
   if(o.t&&(p.force||(press&&o.s>0.05)||(o.s>0.85&&Math.random()<0.5)||p.poss>2.2-0.9*TC[p.team].tempo))aiPass(p,o.t);
   else if(p.force)doPass(p,{x:p.x+d*140,y:p.y,vx:0,vy:0},'pass');
 }
