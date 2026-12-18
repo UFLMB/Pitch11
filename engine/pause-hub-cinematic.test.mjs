@@ -68,10 +68,10 @@ test("FC-style scorebug and live match facts are displayed above the live 3D vie
   assert.match(pause, /const liveX=left\+panelW\+W\*\.035/);
   assert.match(pause, /const infoX=liveX,infoY=top\+H\*\.012/);
   assert.match(pause, /txt\('MATCH FACTS'/);
-  assert.match(pause, /'POSSESSION'.*'SHOTS'.*'ON TARGET'.*'EXPECTED GOALS'/);
-  assert.match(pause, /KIT\[0\]\.name/);
+  assert.match(pause, /'POSSESSION'[\s\S]*'SHOTS'[\s\S]*'ON TARGET'[\s\S]*'EXPECTED GOALS'/);
+  assert.match(pause, /fit\(KIT\[t\]\.name/);
+  assert.match(pause, /KIT\[t\]\.shirt/);
   assert.match(pause, /S\.score\[0\].*S\.score\[1\]/);
-  assert.match(pause, /KIT\[1\]\.name/);
   assert.match(pause, /fit\(clockStr\(\)/);
 });
 
