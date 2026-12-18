@@ -365,22 +365,31 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y assimp-utils
           mkdir -p assets
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://www.innerscene.com/api/library/football-stadium-f7b93967/download" --output assets/football-stadium.glb
+          # External hosts change without notice: if a download is missing or not a glTF binary,
+          # fall back to the copy that is already live on this repository's GitHub Pages site.
+          fetch_asset() {
+            curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "$1" --output "$2" || true
+            if [ ! -s "$2" ] || [ "$(stat -c%s "$2")" -le "$3" ] || [ "$(head -c 4 "$2")" != "glTF" ]; then
+              echo "::warning::$1 did not return a valid glTF; using the deployed copy of $2"
+              curl --fail --location --retry 3 --retry-delay 2 "https://uflmb.github.io/Pitch11/$2" --output "$2"
+            fi
+          }
+          fetch_asset "https://www.innerscene.com/api/library/football-stadium-f7b93967/download" assets/football-stadium.glb 1000000
           test "$(stat -c%s assets/football-stadium.glb)" -gt 1000000
           test "$(head -c 4 assets/football-stadium.glb)" = "glTF"
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://cdn.3dassets.dev/assets/19110/v1/model.glb" --output assets/team-dugout.glb
+          fetch_asset "https://cdn.3dassets.dev/assets/19110/v1/model.glb" assets/team-dugout.glb 10000
           test "$(stat -c%s assets/team-dugout.glb)" -gt 10000
           test "$(head -c 4 assets/team-dugout.glb)" = "glTF"
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://cdn.3dassets.dev/assets/19077/v1/model.glb" --output assets/corner-flag.glb
+          fetch_asset "https://cdn.3dassets.dev/assets/19077/v1/model.glb" assets/corner-flag.glb 3000
           test "$(stat -c%s assets/corner-flag.glb)" -gt 3000
           test "$(head -c 4 assets/corner-flag.glb)" = "glTF"
           mkdir -p assets/players
           # Use the committed canonical player model; do not overwrite it from an external URL.
           test -s assets/players/player.glb
           test "$(head -c 4 assets/players/player.glb)" = "glTF"
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://models.codelove.in/animations/m_idle_neutral_01.glb" --output assets/players/idle.glb
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://models.codelove.in/animations/m_walk_neutral_01.glb" --output assets/players/walk.glb
-          curl --fail --location --retry 3 --retry-delay 2 --user-agent "PITCH-11-GitHub-Actions" "https://models.codelove.in/animations/m_run_neutral_01.glb" --output assets/players/run.glb
+          fetch_asset "https://models.codelove.in/animations/m_idle_neutral_01.glb" assets/players/idle.glb 1000
+          fetch_asset "https://models.codelove.in/animations/m_walk_neutral_01.glb" assets/players/walk.glb 1000
+          fetch_asset "https://models.codelove.in/animations/m_run_neutral_01.glb" assets/players/run.glb 1000
           for asset in assets/players/player.glb assets/players/idle.glb assets/players/walk.glb assets/players/run.glb; do
             test "$(stat -c%s "$asset")" -gt 1000
             test "$(head -c 4 "$asset")" = "glTF"
