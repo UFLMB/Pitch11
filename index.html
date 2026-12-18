@@ -1555,7 +1555,7 @@ function update(){
     endEdges();return;
   }
   for(const p of P){
-    if(p.kcd>0)p.kcd-=DT;if(p.tcd>0)p.tcd-=DT;if(p.stun>0)p.stun-=DT;if(p.react>0)p.react-=DT;if(p.skill>0)p.skill-=DT;if(p.jump>0)p.jump-=DT;
+    if(p.kcd>0)p.kcd-=DT;if(p.tcd>0)p.tcd-=DT;if(p.stun>0)p.stun-=DT;if(p.react>0)p.react-=DT;if(p.rcvT>0)p.rcvT-=DT;if(p.skill>0)p.skill-=DT;if(p.jump>0)p.jump-=DT;
     if(ball.owner===p)p.poss+=DT;
   }
   if(S.swCd>0)S.swCd-=DT;
@@ -5534,6 +5534,12 @@ aiGK=function(p){
       else if(dist>travel+4){const sp=GK_DIVE*(0.85+0.3*p.st.pace)*(GOALH/36.6)*1.15;p.vx=(tx-p.x)/dist*sp;p.vy=(ty-p.y)/dist*sp;}   // out of reach: full-stretch dive anyway (fingertips can still get there)
     }
   }
+};
+/* First-touch animation: a controlled team-mate pass plays the receive clip briefly. */
+const _takeRcv=take;take=function(p,byHand=false){
+  const b=ball,pass=!byHand&&!p.gk&&b.receiver===p&&!!b.last&&b.last!==p&&b.last.team===p.team&&(b.pmode==='pass'||b.pmode==='thru'||b.pmode==='lob');
+  _takeRcv(p,byHand);
+  if(pass&&ball.owner===p)p.rcvT=0.45;
 };
 /* Goalkeeper post-dive recovery: keep the saved position while the keeper gets back to their feet. */
 const _aiGKPostDiveRecovery=aiGK;

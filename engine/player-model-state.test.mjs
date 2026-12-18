@@ -129,3 +129,11 @@ test("does not replace skill-move burst animation selection", () => {
   assert.equal(state.action, "idle");
   assert.equal(resolvePlayerAnimationState(state, state.speed), "sprint");
 });
+
+test("a controlled team-mate pass plays the receive clip only while slow", () => {
+  const p = { team: 0, role: 7, x: 500, y: 400, vx: 10, vy: 0, face: 0, rcvT: 0.3 };
+  assert.equal(mapLegacyPlayerState(p, 0, 1, null, p).action, "receive");
+  assert.equal(resolvePlayerAnimationState({ role: 7, action: "receive" }, 1), "receive");
+  assert.equal(mapLegacyPlayerState({ ...p, vx: 60 }, 0, 1, null, p).action === "receive", false);
+  assert.equal(mapLegacyPlayerState({ ...p, rcvT: 0 }, 0, 1, null, p).action === "receive", false);
+});

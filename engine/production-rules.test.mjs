@@ -172,7 +172,7 @@ test("substitutions are limited to five players and three stoppage windows, with
 test("goalkeeper hand control shows the final five-second countdown and awards a corner only after eight seconds", () => {
   assert.ok(source.includes("PITCH11Law.goalkeeperHandControlDecision(true,b.gkHold)==='corner'"));
   assert.doesNotMatch(source, /take=function\(p\)\{/ , "later wrappers must not discard the hand-control argument");
-  assert.equal((source.match(/take=function\(p,byHand=false\)/g)||[]).length, 7, "all seven possession wrappers must accept the hand-control flag");
+  assert.equal((source.match(/take=function\(p,byHand=false\)/g)||[]).length, 8, "all eight possession wrappers must accept the hand-control flag");
   for (const wrapper of ["_take(p,byHand)", "_tk8(p,byHand)", "_tk10(p,byHand)", "_tk19(p,byHand)", "_tk23(p,byHand)", "_tkA(p,byHand)"]) {
     assert.ok(source.includes(wrapper), "hand-control state must pass through " + wrapper);
   }
