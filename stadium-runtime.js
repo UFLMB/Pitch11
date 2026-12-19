@@ -625,7 +625,7 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
   albedo.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
   return{albedo,canvas,baseCanvas};
  }
- function enhancePitchGrass(stadium){
+ function enhancePitchGrass(stadium){let uvMapping={mode:'unchanged',vertices:0};
   stadium.updateMatrixWorld(true);
   const textures=createPitchGrassTextures();pitchTextureCanvas=textures.canvas;pitchGrassBaseCanvas=textures.baseCanvas;pitchTexture=textures.albedo;pitchSettings={pitch:Math.max(0,Math.min(4,window.P11PitchSettings?.pitch??0)),mowing:Math.max(0,Math.min(3,window.P11PitchSettings?.mowing??0))};activePitchKey='';updatePreviewPitch(pitchSettings.pitch,pitchSettings.mowing);boot.pitch={state:'loading',progress:0};pitchTextureStatus='procedural-hd-pending';loadMeshyPitchGrass();let changed=0,meshCount=0,surfaceCandidates=0;
   const largest=[],candidateSamples=[];
@@ -653,7 +653,7 @@ scene.background=new THREE.Color(0x15263a);scene.fog=new THREE.Fog(0x15263a,260,
    // surface. Rebuild UVs from world-space X/Z so the grass image spans the
    // complete playing field continuously, independent of the model's atlas.
    const position=o.geometry?.getAttribute('position');
-   let uvMapping={mode:'unchanged',vertices:0};
+   uvMapping={mode:'unchanged',vertices:0};
    if(position&&size.x>1&&size.z>1){
     const geometry=o.geometry.clone(),uv=new Float32Array(position.count*2),point=new THREE.Vector3();
     for(let i=0;i<position.count;i++){
@@ -844,7 +844,7 @@ function finishStadiumLoad(gltf){
   });
  }
  loadStadium();
- function setCamera(V,w,h){const ch=V.yw?V.ch:0,sh=V.yw?V.sh:-1,cx=V.yw?V.ex:V.cx,cy=V.yw?V.ey:V.Cy,fy=V.fy,fz=V.fz,hz=V.hz;const pos=new THREE.Vector3((cx-585)*.1,hz*.1,(cy-400)*.1);forward.set(ch*fy,-fz,sh*fy).normalize();up.set(ch*fz,fy,sh*fz).normalize();camera.position.copy(pos);camera.up.copy(up);camera.lookAt(pos.clone().add(forward));const focal=V.K||h*.95;camera.fov=2*Math.atan(h/(2*focal))*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
+ function setCamera(V,w,h){const ch=V.yw?V.ch:0,sh=V.yw?V.sh:-1,cx=V.yw?V.ex:V.cx,cy=V.yw?V.ey:V.Cy,fy=V.fy,fz=V.fz,hz=V.hz;const pos=new THREE.Vector3((cx-585)*.1,hz*.1,(cy-400)*.1);if(pos.y<21.5&&Math.abs(pos.z)>44.5)pos.z=Math.sign(pos.z)*44.5;/* below the roof, stay in the camera lane in front of the stands (seats start at |Z|=47) */forward.set(ch*fy,-fz,sh*fy).normalize();up.set(ch*fz,fy,sh*fz).normalize();camera.position.copy(pos);camera.up.copy(up);camera.lookAt(pos.clone().add(forward));const focal=V.K||h*.95;camera.fov=2*Math.atan(h/(2*focal))*180/Math.PI;camera.aspect=w/h;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);}
  function project(x,y,z){v3.set((x-585)*.1,z*.1,(y-400)*.1).project(camera);const sx=(v3.x*.5+.5)*viewportWidth,sy=(-v3.y*.5+.5)*viewportHeight;v4.set((x+1-585)*.1,z*.1,(y-400)*.1).project(camera);const sx2=(v4.x*.5+.5)*viewportWidth,sy2=(-v4.y*.5+.5)*viewportHeight;return{x:sx,y:sy,s:Math.max(.001,Math.hypot(sx2-sx,sy2-sy))};}
  function render(V,w,h,options={}){applyStadiumTimeOfDay(options.timeOfDay);setCamera(V,w,h);boot.playerModel={state:playerRenderer.status,source:playerRenderer.modelSource,animationState:playerRenderer.animationLoadState||'unknown',players:playerRenderer.count,expected:playerRenderer.expectedCount,error:playerRenderer.error||playerRenderer.mixamoError||''};const now=performance.now();if(!options.paused){flagMeshes.forEach(f=>f.rotation.z=Math.sin(now*.0015+f.userData.phase)*.08);updateSecurity(now);updateStaff(now);updateCrowd(now);}if(now-lastRender>=(mobile?33:16)){if(!options.paused){playerRenderer.update(options.players,options.selectedPlayer,options.alpha,options.delta,options);syncMatchBall(options.ball,options.alpha);}renderer.render(scene,camera);lastRender=now;}}
  function renderTopDown(cx,cy,vw,vh,w,h,options={}){applyStadiumTimeOfDay(options.timeOfDay);boot.playerModel={state:playerRenderer.status,source:playerRenderer.modelSource,animationState:playerRenderer.animationLoadState||'unknown',players:playerRenderer.count,expected:playerRenderer.expectedCount,error:playerRenderer.error||playerRenderer.mixamoError||''};const width=Math.max(1,vw*.1),height=Math.max(1,vh*.1),x=(cx-585)*.1,z=(cy-400)*.1;topCamera.left=-width/2;topCamera.right=width/2;topCamera.top=height/2;topCamera.bottom=-height/2;topCamera.position.set(x,220,z);topCamera.up.set(0,0,-1);topCamera.lookAt(x,0,z);topCamera.updateProjectionMatrix();topCamera.updateMatrixWorld(true);const now=performance.now();if(!options.paused){flagMeshes.forEach(f=>f.rotation.z=Math.sin(now*.0015+f.userData.phase)*.08);updateSecurity(now);updateStaff(now);updateCrowd(now);}if(now-lastRender>=(mobile?33:16)){if(!options.paused){playerRenderer.update(options.players,options.selectedPlayer,options.alpha,options.delta,options);syncMatchBall(options.ball,options.alpha);}renderer.render(scene,topCamera);lastRender=now;}}
