@@ -1,6 +1,7 @@
 import * as THREE from "../vendor/three/build/three.module.js";
 import { getGeneratedPlayerKit } from "./team-kit-template.mjs";
 import { FBXLoader } from "../vendor/three/examples/jsm/loaders/FBXLoader.js";
+import { GLTFLoader } from "../vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "../vendor/three/examples/jsm/utils/SkeletonUtils.js";
 import { resolvePlayerAnimationState, resolvePlayerClip, isOneShotAnimationState, stabilizeLocomotionAnimationState } from "./player-animation-map.mjs";
 import { resolveMixamoClipCandidates, isMixamoClipFile } from "./mixamo-animation-catalog.mjs";
@@ -150,6 +151,8 @@ export class MatchPlayerRenderer {
   constructor(scene, {
     mobile = false,
     modelUrl = new URL("../input/player-model-candidate/character.fbx", import.meta.url).href,
+    // Phones load an 8.6 MB GLB (1024px JPEG maps) instead of the 52 MB FBX; the FBX stays the fallback.
+    mobileModelUrl = new URL("../input/player-model-candidate/character-mobile.glb", import.meta.url).href,
     modelLoadTimeoutMs = 0,
     castShadows = false,
     onProgress = null
@@ -158,6 +161,7 @@ export class MatchPlayerRenderer {
     this.mobile = !!mobile;
     this.groundHeight = 0;
     this.modelUrl = modelUrl;
+    this.mobileModelUrl = mobileModelUrl;
     this.modelLoadTimeoutMs = Math.max(0, Number(modelLoadTimeoutMs) || 0);
     this.onProgress = typeof onProgress === 'function' ? onProgress : null;
     this.castShadows = !!castShadows;
@@ -200,6 +204,13 @@ export class MatchPlayerRenderer {
   async load() {
     this.status = "loading-mixamo-model";
     this.error = "";
+    if (this.mobile && this.mobileModelUrl) {
+      try {
+        return this.adoptTemplate(await this.loadMobileGlb(), "mixamo-glb-mobile");
+      } catch (error) {
+        this.mobileModelError = error?.message || String(error);   // fall through to the full FBX
+      }
+    }
     try {
       const fbxRequest = this.fbxLoader.loadAsync(this.modelUrl, event => {
         if (this.onProgress) this.onProgress({ loaded: Number(event.loaded) || 0, total: Number(event.total) || 0, lengthComputable: !!event.lengthComputable });
@@ -223,12 +234,39 @@ export class MatchPlayerRenderer {
         fbx = await fbxRequest;
       }
       fbx.updateMatrixWorld(true);
+      return this.adoptTemplate(fbx, "mixamo-fbx");
+    } catch (error) {
+      return this.failModel(error);
+    }
+  }
+
+  async loadMobileGlb() {
+    const gltf = await new GLTFLoader().loadAsync(this.mobileModelUrl, event => {
+      if (this.onProgress) this.onProgress({ loaded: Number(event.loaded) || 0, total: Number(event.total) || 0, lengthComputable: !!event.lengthComputable });
+    });
+    const root = gltf.scene;
+    root.traverse(node => {
+      if (!node.isMesh) return;
+      for (const material of [].concat(node.material)) {
+        if (!material) continue;
+        if ("metalness" in material) material.metalness = 0;   // exported from Phong: keep it matte, not metallic
+        if ("roughness" in material) material.roughness = 0.82;
+      }
+    });
+    root.updateMatrixWorld(true);
+    const stats = inspectSkinnedModel(root);
+    if (!stats.skinnedMeshes || !stats.boneNames.size) throw new Error("mobile GLB has no skinned mesh");
+    return root;
+  }
+
+  adoptTemplate(fbx, source) {
+    try {
       const stats = inspectSkinnedModel(fbx);
       if (!stats.skinnedMeshes) throw new Error("Mixamo character FBX contains no skinned mesh");
       if (!stats.boneNames.size) throw new Error("Mixamo character FBX contains no named bones");
       this.template = fbx;
       this.downscaleTemplateTextures();
-      this.modelSource = "mixamo-fbx";
+      this.modelSource = source;
       this.modelTriangleCount = stats.triangleCount;
       this.modelDiagnostics = inspectModelGeometry(fbx);
       this.boneNames = stats.boneNames;
@@ -249,6 +287,12 @@ export class MatchPlayerRenderer {
         });
       return;
     } catch (error) {
+      return this.failModel(error);
+    }
+  }
+
+  failModel(error) {
+    {
       this.mixamoError = error?.message || String(error || "Mixamo character unavailable");
       this.template = null;
       this.animations = [];
