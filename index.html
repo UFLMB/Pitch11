@@ -1519,6 +1519,8 @@ function camUpdate(){
   const b=ball,sp=Math.hypot(b.vx,b.vy);
   let tx=b.x+b.vx*0.28,ty=b.y+b.vy*0.2;
   if(ctrl&&!ctrl.out){tx=(tx+ctrl.x)/2;ty=(ty+ctrl.y)/2;}   // keep the controlled player and ball in view
+  const own=b.owner&&!b.owner.out?b.owner:null,lw=own&&S.mode==='play'?dirOf(own.team)*PW*0.07:0;   // broadcast look-ahead: show the space the attack is heading into
+  cam.ld=(cam.ld||0)+(lw-(cam.ld||0))*0.02;tx+=cam.ld;
   if(S.mode==='goal'&&S.t>0.7&&S.scorer){tx=S.scorer.x;ty=S.scorer.y;}
   cam.tx=cam.tx===undefined?tx:cam.tx+(tx-cam.tx)*0.25;cam.ty=cam.ty===undefined?ty:cam.ty+(ty-cam.ty)*0.25;   // low-pass the target so kicks and tackles don't jerk the camera
   const dist=Math.hypot(cam.tx-cam.x,cam.ty-cam.y),k=0.07+Math.min(0.15,Math.max(0,dist-100)/1200);             // catch up faster after long passes / restarts, glide when close
