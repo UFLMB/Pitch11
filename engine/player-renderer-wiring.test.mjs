@@ -17,7 +17,7 @@ test("production stadium renderer owns the skinned player runtime", () => {
   assert.ok(index.includes("players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT"));
   assert.ok(!renderer.includes("player.glb"), "the character FBX is the only supported player model");
   assert.ok(renderer.includes("../input/player-model-candidate/character.fbx"));
-  assert.ok(renderer.includes("new FBXLoader()"));
+  assert.ok(renderer.includes("new FBXLoader(manager)"));
   assert.ok(renderer.includes("validateDirectMixamoClip"));
   assert.ok(renderer.includes("resolveMixamoClipCandidates"));
   assert.ok(renderer.includes("context.ballOwner"));

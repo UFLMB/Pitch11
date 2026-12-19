@@ -161,7 +161,13 @@ export class MatchPlayerRenderer {
     this.modelLoadTimeoutMs = Math.max(0, Number(modelLoadTimeoutMs) || 0);
     this.onProgress = typeof onProgress === 'function' ? onProgress : null;
     this.castShadows = !!castShadows;
-    this.fbxLoader = new FBXLoader();
+    // The character ships 4096px/2048px maps (~300 MB of GPU memory once mip-mapped). Phones get them
+    // downscaled as soon as the FBX's embedded textures finish decoding; desktop keeps up to 2048px.
+    this.maxTextureSize = this.mobile ? 1024 : 2048;
+    this.textureDownscales = 0;
+    const manager = new THREE.LoadingManager();
+    manager.onLoad = () => this.downscaleTemplateTextures();
+    this.fbxLoader = new FBXLoader(manager);
     this.template = null;
     this.animations = [];
     this.players = new Map();
@@ -221,6 +227,7 @@ export class MatchPlayerRenderer {
       if (!stats.skinnedMeshes) throw new Error("Mixamo character FBX contains no skinned mesh");
       if (!stats.boneNames.size) throw new Error("Mixamo character FBX contains no named bones");
       this.template = fbx;
+      this.downscaleTemplateTextures();
       this.modelSource = "mixamo-fbx";
       this.modelTriangleCount = stats.triangleCount;
       this.modelDiagnostics = inspectModelGeometry(fbx);
@@ -252,6 +259,31 @@ export class MatchPlayerRenderer {
       this.error = this.mixamoError;
       return;
     }
+  }
+
+  downscaleTemplateTextures() {
+    if (!this.template || typeof document === "undefined") return;
+    const max = this.maxTextureSize, done = new Set();
+    this.template.traverse(node => {
+      if (!node.isMesh) return;
+      for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
+        if (!material) continue;
+        for (const key of ["map", "normalMap", "specularMap", "bumpMap", "emissiveMap", "alphaMap", "aoMap"]) {
+          const texture = material[key], image = texture?.image;
+          if (!image || done.has(texture)) continue;
+          done.add(texture);
+          const width = image.naturalWidth || image.width, height = image.naturalHeight || image.height;
+          if (!(width > max || height > max)) continue;
+          const scale = max / Math.max(width, height), canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(width * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
+          canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+          texture.image = canvas;
+          texture.needsUpdate = true;
+          this.textureDownscales++;
+        }
+      }
+    });
   }
 
   async loadMixamoClip(file) {
