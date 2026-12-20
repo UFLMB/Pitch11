@@ -5,7 +5,7 @@ import { GLTFLoader } from "../vendor/three/examples/jsm/loaders/GLTFLoader.js";
 import { clone as cloneSkeleton } from "../vendor/three/examples/jsm/utils/SkeletonUtils.js";
 import { resolvePlayerAnimationState, resolvePlayerClip, isOneShotAnimationState, stabilizeLocomotionAnimationState } from "./player-animation-map.mjs";
 import { resolveMixamoClipCandidates, isMixamoClipFile } from "./mixamo-animation-catalog.mjs";
-import { mapLegacyPlayers } from "./player-model-state.mjs";
+import { mapLegacyPlayers, mapLegacyOfficials } from "./player-model-state.mjs";
 import { normalizeMixamoTrackTargets } from "./mixamo-track-binding.mjs";
 import { createProceduralCharacterGeometry } from "./procedural-character-geometry.mjs";
 import { extractHorizontalRootMotion, flattenHorizontalRootMotion, removeLocomotionRootTranslation, shouldRemoveLocomotionRootTranslation, getHorizontalRootMotionDelta, getHorizontalRootMotionDisplacement, getLocomotionTimeScale, shouldFlattenHorizontalRootMotion } from "./locomotion-animation.mjs";
@@ -64,15 +64,17 @@ async function imageFromKitBlob(blob) {
 function kitMaterial(material, meshName, player, cache) {
   const label = (String(meshName || "") + " " + String(material.name || "")).toLowerCase();
   const part = /jersey|shirt|kit|top/.test(label) ? "shirt" : /short/.test(label) ? "shorts" : /sock/.test(label) ? "socks" : /shoe|boot/.test(label) ? "shoes" : /skin|body/.test(label) ? "skin" : /hair/.test(label) ? "hair" : "base";
-  const variant = part === "shirt" ? (player.role === "GK" ? "keeper" : "shirt") : part;
+  const variant = player.officialType ? "official-" + player.officialType : part === "shirt" ? (player.role === "GK" ? "keeper" : "shirt") : part;
   const teamKey = ["shirt", "shorts", "socks"].includes(part) ? player.team : 0;
   const toneKey = part === "skin" ? player.skinTone : part === "hair" ? player.hairTone : 0;
-  const key = [material.uuid, variant, teamKey, toneKey].join(":");
+  const officialKey = player.officialType ? Object.values(player.officialKit || {}).join("|") : "";
+  const key = [material.uuid, variant, teamKey, toneKey, officialKey].join(":");
   if (cache.has(key)) return cache.get(key);
   const copy = material.clone();
   const kit = TEAM_KITS[player.team] || TEAM_KITS[0];
   if (copy.color) {
-    if (part === "shirt") copy.color.setHex(player.role === "GK" ? kit.keeper : kit.shirt);
+    if (player.officialKit?.[part]) copy.color.set(player.officialKit[part]);
+    else if (part === "shirt") copy.color.setHex(player.role === "GK" ? kit.keeper : kit.shirt);
     else if (part === "shorts") copy.color.setHex(kit.shorts);
     else if (part === "socks") copy.color.setHex(kit.socks);
     else if (part === "skin") copy.color.setHex(player.skinTone);
@@ -200,6 +202,7 @@ export class MatchPlayerRenderer {
     this.modelTriangleCount = 0;
     this.modelDiagnostics = { meshCount: 0, skinnedMeshCount: 0, meshNames: [], materialNames: [], kitParts: [] };
     this.inputPlayerCount = 0;
+    this.officialCount = 0;
     this.visiblePlayerCount = 0;
     this.boneNames = new Set();
   }
@@ -577,8 +580,11 @@ export class MatchPlayerRenderer {
   }
 
   update(legacyPlayers, selectedPlayer, alpha = 1, delta = 1 / 60, context = {}) {
-    const states = mapLegacyPlayers(legacyPlayers, alpha, selectedPlayer, context.ballOwner || null, context.restart || null);
-    this.inputPlayerCount = states.length;
+    const playerStates = mapLegacyPlayers(legacyPlayers, alpha, selectedPlayer, context.ballOwner || null, context.restart || null);
+    const officialStates = mapLegacyOfficials(context.officials, alpha);
+    const states = playerStates.concat(officialStates);
+    this.inputPlayerCount = playerStates.length;
+    this.officialCount = officialStates.length;
     this.visiblePlayerCount = states.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
     if (!this.template || this.status !== "ready") return false;
     const dt = Math.max(0, Math.min(0.05, Number(delta) || 0));
@@ -758,7 +764,7 @@ export class MatchPlayerRenderer {
     return { total: CORE_MIXAMO_CLIPS.length, loaded, failed, progress: loaded / CORE_MIXAMO_CLIPS.length, state: this.animationLoadState };
   }
   get count() { return this.players.size; }
-  get expectedCount() { return this.inputPlayerCount; }
+  get expectedCount() { return this.inputPlayerCount + this.officialCount; }
   get visibleCount() { return this.visiblePlayerCount; }
   get animatedCount() {
     let count = 0;
