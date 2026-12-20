@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pitch11 Match Player Renderer Smoke Test</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <pre id="report">Loading MatchPlayerRenderer…</pre>
+  <script type="module">
+    import * as THREE from "three";
+    import { MatchPlayerRenderer } from "./engine/match-player-renderer.mjs";
+
+    const report = document.querySelector("#report");
+    const setResult = (state, details) => {
+      document.body.dataset.result = state;
+      report.textContent = details;
+    };
+
+    try {
+      const scene = new THREE.Scene();
+      const renderer = new MatchPlayerRenderer(scene, {
+        mobile: false,
+        modelLoadTimeoutMs: 30000,
+        castShadows: false
+      });
+      await renderer.load();
+      if (!renderer.ready) throw new Error("Renderer did not become ready: " + renderer.error);
+
+      const legacyPlayers = Array.from({ length: 22 }, (_, index) => {
+        const slot = index % 11;
+        return {
+          x: 180 + (index < 11 ? 0 : 800) + slot * 18,
+          y: 180 + slot * 24,
+          px: 180 + (index < 11 ? 0 : 800) + slot * 18,
+          py: 180 + slot * 24,
+          team: index < 11 ? 0 : 1,
+          pos: slot === 0 ? "GK" : "DEF",
+          gk: slot === 0,
+          num: slot + 1,
+          face: 0,
+          vx: 0,
+          vy: 0,
+          stam: 100,
+          out: false
+        };
+      });
+
+      renderer.update(legacyPlayers, null, 1, 1 / 60, {});
+      if (renderer.count !== 22) throw new Error("Expected 22 player clones, received " + renderer.count);
+
+      const entries = [...renderer.players.values()];
+      const checks = entries.map((entry, index) => {
+        let visibleSkinned = 0, generated = 0, visibleOriginal = 0;
+        entry.model.traverse(node => {
+          if (node.isSkinnedMesh && node.visible) visibleSkinned++;
+          if (node.userData?.p11GeneratedCharacter) generated++;
+          if (node.isSkinnedMesh && node.visible && !node.userData?.p11GeneratedCharacter) visibleOriginal++;
+        });
+        return { index, visibleSkinned, generated, visibleOriginal };
+      });
+      if (checks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0)) {
+        throw new Error("One or more players did not use exactly one generated skinned mesh: " + JSON.stringify(checks));
+      }
+      if (!(renderer.triangleCount > 0)) throw new Error("Generated player triangle count is empty.");
+
+      await renderer.animationLoadPromise;
+      if (!renderer.loadedClipNames.some(name => /offensive idle/i.test(name))) {
+        throw new Error("The shared procedural rig did not bind the Mixamo idle clip.");
+      }
+      for (let frame = 0; frame < 8; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, {});
+      if (renderer.animatedCount !== 22) throw new Error("Expected 22 animated players, received " + renderer.animatedCount);
+
+      setResult("pass", JSON.stringify({
+        status: renderer.status,
+        source: renderer.modelSource,
+        playerCount: renderer.count,
+        visibleCount: renderer.visibleCount,
+        animatedCount: renderer.animatedCount,
+        visibleSkinnedMeshesPerPlayer: 1,
+        originalMeshesVisible: 0,
+        triangleCount: renderer.triangleCount,
+        coreClips: renderer.loadedClipNames
+      }, null, 2));
+      window.__p11Renderer = renderer;
+    } catch (error) {
+      setResult("fail", error?.stack || error?.message || String(error));
+      throw error;
+    }
+  </script>
+</body>
+</html>
