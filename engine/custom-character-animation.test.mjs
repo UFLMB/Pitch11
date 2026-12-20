@@ -70,8 +70,10 @@ test("drops invalid keyframes and rejects oversized tracks", () => {
 test("compiled custom animation drives a real Three.js skeleton through an AnimationMixer", () => {
   const bones = makeRig();
   const root = bones[0];
+  const character = new THREE.Group();
+  character.add(root);
   const clip = createCustomCharacterAnimationClip(document(), bones);
-  const mixer = new THREE.AnimationMixer(root);
+  const mixer = new THREE.AnimationMixer(character);
   const action = mixer.clipAction(clip);
   action.setLoop(THREE.LoopOnce, 1);
   action.clampWhenFinished = true;
