@@ -66,3 +66,20 @@ test("drops invalid keyframes and rejects oversized tracks", () => {
     })) }]
   }), makeRig()), /2,000/);
 });
+
+test("compiled custom animation drives a real Three.js skeleton through an AnimationMixer", () => {
+  const bones = makeRig();
+  const root = bones[0];
+  const clip = createCustomCharacterAnimationClip(document(), bones);
+  const mixer = new THREE.AnimationMixer(root);
+  const action = mixer.clipAction(clip);
+  action.setLoop(THREE.LoopOnce, 1);
+  action.clampWhenFinished = true;
+  action.play();
+  mixer.update(0.5);
+  assert.ok(root.position.y > 0.045 && root.position.y < 0.055,
+    "the imported Hips position keyframes must be evaluated by the mixer");
+  assert.ok(Math.abs(root.quaternion.y) > 0.04,
+    "the imported Hips quaternion keyframes must be evaluated by the mixer");
+  mixer.stopAllAction();
+});
