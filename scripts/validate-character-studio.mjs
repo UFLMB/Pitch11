@@ -62,7 +62,9 @@ for (const token of [
   "P11_Shirt_Sleeve",
   "P11_Sock_Calf",
   "P11_Boot_Toe",
-  "P11_Boot_Sole"
+  "P11_Boot_Sole",
+  "bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x)",
+  "const inverseRootScale="
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
