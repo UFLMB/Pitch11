@@ -519,37 +519,49 @@ export class MatchPlayerRenderer {
       if (!record || entry.generatedKitSignature !== signature) return;
       const personalizedParts = new Set(record.personalizedParts || []);
       const meshes = [];
-      entry.model.traverse(node => { if (node.isMesh) meshes.push(node); });
+      entry.model.traverse(node => { if (node.isMesh && node.visible) meshes.push(node); });
+      const generatedParts = ["skin", "shirt", "shorts", "socks", "shoes"];
+      const applyPartTexture = async (material, part, layer, materialIndex) => {
+        if (!material || !layer?.blob) return material;
+        const isPersonalized = personalizedParts.has(part);
+        const cacheKey = [teamSlot, role, part, layer.materialIndex ?? materialIndex].join(":");
+        let texture = isPersonalized ? null : this.generatedKitTextureCache.get(cacheKey);
+        if (!texture) {
+          const image = await imageFromKitBlob(layer.blob);
+          texture = material.map ? material.map.clone() : new THREE.Texture();
+          texture.source = new THREE.Source(image);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          if (!isPersonalized) this.generatedKitTextureCache.set(cacheKey, texture);
+        }
+        const copy = material.clone();
+        copy.map = texture;
+        if (copy.color) copy.color.set(0xffffff);
+        copy.needsUpdate = true;
+        return copy;
+      };
       for (const node of meshes) {
+        if (node.userData?.p11AnatomyForm) continue;
+        const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
+        if (node.userData?.p11GeneratedCharacter) {
+          const nextMaterials = [];
+          for (let index = 0; index < sourceMaterials.length; index++) {
+            const part = generatedParts[index] || "";
+            const layers = record.textures?.[part];
+            const layer = layers?.find(candidate => candidate.materialIndex === index) || layers?.[0] || null;
+            nextMaterials.push(await applyPartTexture(sourceMaterials[index], part, layer, index));
+          }
+          node.material = nextMaterials;
+          continue;
+        }
         const part = generatedKitPart(node.name);
         const layers = record.textures?.[part];
         if (!layers?.length) continue;
-        const sourceMaterials = Array.isArray(node.material) ? node.material : [node.material];
         const nextMaterials = [];
         for (let index = 0; index < sourceMaterials.length; index++) {
-          const material = sourceMaterials[index];
           const layer = layers.find(candidate => candidate.materialIndex === index) ||
             (sourceMaterials.length === 1 && layers.length === 1 ? layers[0] : null);
-          if (!material || !layer?.blob) {
-            nextMaterials.push(material);
-            continue;
-          }
-          const isPersonalized = personalizedParts.has(part);
-          const cacheKey = [teamSlot, role, part, layer.materialIndex].join(":");
-          let texture = isPersonalized ? null : this.generatedKitTextureCache.get(cacheKey);
-          if (!texture) {
-            const image = await imageFromKitBlob(layer.blob);
-            texture = material.map ? material.map.clone() : new THREE.Texture();
-            texture.source = new THREE.Source(image);
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.needsUpdate = true;
-            if (!isPersonalized) this.generatedKitTextureCache.set(cacheKey, texture);
-          }
-          const copy = material.clone();
-          copy.map = texture;
-          if (copy.color) copy.color.set(0xffffff);
-          copy.needsUpdate = true;
-          nextMaterials.push(copy);
+          nextMaterials.push(await applyPartTexture(sourceMaterials[index], part, layer, index));
         }
         node.material = Array.isArray(node.material) ? nextMaterials : nextMaterials[0];
       }
