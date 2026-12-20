@@ -1,0 +1,38 @@
+import { readFile, access } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+
+const pagePath = path.resolve("character-studio.html");
+const page = await readFile(pagePath, "utf8");
+const moduleMatch = page.match(/<script type="module">([\\s\\S]*?)<\\/script>/i);
+if (!moduleMatch) throw new Error("Character Geometry Studio module script is missing.");
+
+const modulePath = "/tmp/pitch11-character-studio-check.mjs";
+await import("node:fs/promises").then(fs => fs.writeFile(modulePath, moduleMatch[1]));
+const syntax = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
+if (syntax.status !== 0) throw new Error(syntax.stderr || syntax.stdout || "Character Studio module syntax check failed.");
+
+const requiredPaths = [
+  "engine/mixamo-track-binding.mjs",
+  "input/player-model-candidate/character.fbx",
+  "input/player-package/offensive idle.fbx",
+  "input/player-package/jog forward.fbx"
+];
+for (const relativePath of requiredPaths) {
+  try {
+    await access(path.resolve(relativePath));
+  } catch {
+    throw new Error("Character Studio dependency is missing: " + relativePath);
+  }
+}
+for (const token of [
+  "normalizeMixamoTrackTargets",
+  "new THREE.SkinnedMesh",
+  "new THREE.Skeleton(bones)",
+  "skinWeights.push(1-t,t,0,0)",
+  "new GLTFExporter()",
+  "PITCH11_Editable_Character.glb"
+]) {
+  if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
+}
+console.log("Character Geometry Studio syntax, rigging hooks, and source/animation dependencies validated.");
