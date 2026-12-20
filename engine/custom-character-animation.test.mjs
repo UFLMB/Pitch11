@@ -5,9 +5,9 @@ import { createCustomCharacterAnimationClip } from "./custom-character-animation
 
 function makeRig() {
   const root = new THREE.Bone();
-  root.name = "mixamorig:Hips";
+  root.name = "mixamorigHips";
   const spine = new THREE.Bone();
-  spine.name = "mixamorig:Spine";
+  spine.name = "mixamorigSpine";
   root.add(spine);
   return [root, spine];
 }
@@ -18,7 +18,7 @@ function document(overrides = {}) {
     name: "Test stride",
     duration: 2,
     tracks: [{
-      bone: "mixamorig:Hips",
+      bone: "mixamorigHips",
       keys: [
         { time: 0, position: [0, 0, 0], quaternion: [0, 0, 0, 1] },
         { time: 1, position: [0, 0.1, 0], quaternion: [0, 0.1, 0, 0.995] }
@@ -33,8 +33,8 @@ test("compiles Character Studio tracks to runtime position and quaternion tracks
   assert.equal(clip.name, "Test stride");
   assert.equal(clip.duration, 2);
   assert.equal(clip.tracks.length, 2);
-  assert.equal(clip.tracks[0].name, "mixamorig:Hips.position");
-  assert.equal(clip.tracks[1].name, "mixamorig:Hips.quaternion");
+  assert.equal(clip.tracks[0].name, "mixamorigHips.position");
+  assert.equal(clip.tracks[1].name, "mixamorigHips.quaternion");
   assert.equal(clip.userData.p11CustomAnimation, true);
 });
 
@@ -43,7 +43,7 @@ test("normalizes imported Mixamo bone aliases", () => {
   const clip = createCustomCharacterAnimationClip(document({
     tracks: [{ bone: "Hips", keys: [{ time: 0, position: [0,0,0], quaternion: [0,0,0,1] }] }]
   }), rig);
-  assert.equal(clip.tracks[0].name, "mixamorig:Hips.position");
+  assert.equal(clip.tracks[0].name, "mixamorigHips.position");
 });
 
 test("rejects unsupported documents and empty skeleton tracks", () => {
