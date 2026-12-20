@@ -370,7 +370,7 @@ jobs:
       - name: Build extracted upstream ball prediction kernel for WebAssembly
         working-directory: upstream
         run: |
-          em++ -std=c++17 -O3 -I src -I ../pitch11/experiments/league-soccer-web-port/native \
+          em++ -std=c++17 -O3 -I src -I "$RUNNER_TEMP/boost-headers" -I ../pitch11/experiments/league-soccer-web-port/native \
             ../pitch11/experiments/league-soccer-web-port/wasm/ballprediction-c-api.cpp \
             build-wasm/libgf_ballphysicslib.a \
             build-wasm/libgf_mathlib.a \
