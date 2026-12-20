@@ -117,7 +117,9 @@ const geometryTokens = [
   "const headScale = headBone.getWorldScale",
   "const worldScale = bone.getWorldScale",
   "mesh.userData.p11GeneratedCharacter = true",
-  "part.userData.p11AnatomyForm = true"
+  "mesh.userData.p11FormNames = formNames",
+  "function appendAttachedGeometry(geometry, materialSlot, bone, localPosition, localScale, localRotation = [0, 0, 0], name = \"\")",
+  "const materialBuffers = materials.map"
 ];
 for (const token of geometryTokens) {
   if (!geometry.includes(token)) throw new Error("Procedural geometry feature is missing: " + token);
