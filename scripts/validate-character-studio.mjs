@@ -108,8 +108,6 @@ const geometryTokens = [
   "P11_Hair_Front",
   "P11_Ear",
   "const headBone = bones.find",
-  "P11_Shirt_Torso",
-  "P11_Shorts_Waist",
   "P11_Shirt_Shoulder",
   "const addBoneVolume =",
   "P11_Shorts_Thigh",
