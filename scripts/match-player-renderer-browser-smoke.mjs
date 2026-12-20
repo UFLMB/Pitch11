@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("/tmp/p11-browser/node_modules/playwright");
 const baseUrl = process.env.PITCH11_BASE_URL || "http://127.0.0.1:4173/";
-const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
+const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--use-gl=angle", "--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"] });
 
 try {
   const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
@@ -22,6 +22,7 @@ try {
     throw new Error("Match renderer browser test timed out. " + report + " Page errors: " + pageErrors.join(" | ") + " Console errors: " + consoleErrors.join(" | ") + " Failed requests: " + failedRequests.join(" | "));
   }
 
+  await page.locator("#preview").screenshot({ path: "/tmp/pitch11-match-renderer-preview.png" });
   const resultState = await page.locator("body").getAttribute("data-result");
   const reportText = await page.locator("#report").innerText();
   if (resultState !== "pass") throw new Error("Match renderer integration failed: " + reportText + " Page errors: " + pageErrors.join(" | "));
