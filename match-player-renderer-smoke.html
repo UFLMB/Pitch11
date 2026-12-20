@@ -72,14 +72,13 @@
         let visibleSkinned = 0, generated = 0, visibleOriginal = 0, visibleMeshes = 0;
         entry.model.traverse(node => {
           if (node.isMesh && node.visible) visibleMeshes++;
-          if (node.isMesh && node.visible) visibleMeshes++;
           if (node.isSkinnedMesh && node.visible) visibleSkinned++;
           if (node.userData?.p11GeneratedCharacter) generated++;
           if (node.isSkinnedMesh && node.visible && !node.userData?.p11GeneratedCharacter) visibleOriginal++;
         });
         return { index, visibleSkinned, generated, visibleOriginal, visibleMeshes };
       });
-      if (checks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0 || check.visibleMeshes !== 1 || check.visibleMeshes !== 1)) {
+      if (checks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0 || check.visibleMeshes !== 1)) {
         throw new Error("One or more players did not use exactly one generated skinned mesh: " + JSON.stringify(checks));
       }
       if (!(renderer.triangleCount > 0)) throw new Error("Generated player triangle count is empty.");
@@ -135,13 +134,14 @@
       const mobileChecks = [...mobileRenderer.players.values()].map((entry, index) => {
         let visibleSkinned = 0, generated = 0, visibleOriginal = 0, visibleMeshes = 0;
         entry.model.traverse(node => {
+          if (node.isMesh && node.visible) visibleMeshes++;
           if (node.isSkinnedMesh && node.visible) visibleSkinned++;
           if (node.userData?.p11GeneratedCharacter) generated++;
           if (node.isSkinnedMesh && node.visible && !node.userData?.p11GeneratedCharacter) visibleOriginal++;
         });
         return { index, visibleSkinned, generated, visibleOriginal, visibleMeshes };
       });
-      if (mobileChecks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0)) {
+      if (mobileChecks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0 || check.visibleMeshes !== 1)) {
         throw new Error("Mobile players did not use exactly one generated skinned mesh: " + JSON.stringify(mobileChecks));
       }
       if (mobileRenderer.animatedCount !== 26) throw new Error("Expected 22 mobile players and 4 officials to animate, received " + mobileRenderer.animatedCount);
