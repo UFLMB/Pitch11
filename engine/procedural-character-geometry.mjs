@@ -149,7 +149,10 @@ export function createProceduralCharacterGeometry(root, options = {}) {
       const midpoint = start.clone().add(end).multiplyScalar(0.5);
       const direction = end.clone().sub(start).normalize();
       const radius = bodyRadius(bone.name, style, proportion);
-      const cylinderLength = Math.max(0.005, distance - 2 * radius);
+      // Extend each capsule slightly past both joint centres. Exact end-to-end
+      // capsules leave visible pinched seams when the rig bends; a small overlap
+      // keeps the silhouette continuous without adding another draw call.
+      const cylinderLength = Math.max(0.005, distance + radius * 0.9 - 2 * radius);
       const geometry = new THREE.CapsuleGeometry(radius, cylinderLength, Math.max(3, Math.floor(radial / 2)), radial).toNonIndexed();
       const shape = segmentShape(bone.name);
       geometry.scale(shape.x, 1, shape.z);
@@ -157,6 +160,35 @@ export function createProceduralCharacterGeometry(root, options = {}) {
       const worldMatrix = new THREE.Matrix4().compose(midpoint, rotation, new THREE.Vector3(1, 1, 1));
       geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse, worldMatrix));
       appendGeometry(geometry, materialIndex(bone.name), bone, child, start, end);
+    }
+  }
+
+  // A continuous shirt volume bridges the pelvis and upper spine. This hides
+  // the hard capsule boundaries across the abdomen while retaining two-bone
+  // weighting so the torso still follows the existing Mixamo rig.
+  const torsoLower = bones.find(bone => /^(?:mixamorig)?hips$|pelvis$/i.test(normalizeName(bone.name)));
+  const torsoUpper = bones.find(bone => /spine2$|chest$/i.test(normalizeName(bone.name)))
+    || bones.find(bone => /spine1$/i.test(normalizeName(bone.name)));
+  if (torsoLower && torsoUpper) {
+    const torsoStart = torsoLower.getWorldPosition(new THREE.Vector3());
+    const torsoEnd = torsoUpper.getWorldPosition(new THREE.Vector3());
+    const torsoLength = torsoStart.distanceTo(torsoEnd);
+    if (torsoLength > 0.12) {
+      const torsoRadius = style === "lean" ? 0.112 : style === "strong" ? 0.145 : 0.128;
+      const torsoGeometry = new THREE.CapsuleGeometry(
+        torsoRadius,
+        Math.max(0.01, torsoLength + torsoRadius * 0.65 - torsoRadius * 2),
+        Math.max(4, Math.floor(radial * 0.6)),
+        radial
+      ).toNonIndexed();
+      torsoGeometry.scale(1.12, 1, 0.78);
+      const torsoMidpoint = torsoStart.clone().add(torsoEnd).multiplyScalar(0.5);
+      const torsoDirection = torsoEnd.clone().sub(torsoStart).normalize();
+      const torsoRotation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), torsoDirection);
+      const torsoWorld = new THREE.Matrix4().compose(torsoMidpoint, torsoRotation, new THREE.Vector3(1, 1, 1));
+      torsoGeometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse, torsoWorld));
+      appendGeometry(torsoGeometry, 1, torsoLower, torsoUpper, torsoStart, torsoEnd);
+      formNames.push("P11_Shirt_Continuous_Torso");
     }
   }
 
