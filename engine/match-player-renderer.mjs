@@ -204,6 +204,7 @@ export class MatchPlayerRenderer {
     this.inputPlayerCount = 0;
     this.officialCount = 0;
     this.visiblePlayerCount = 0;
+    this.visibleOfficialCount = 0;
     this.boneNames = new Set();
   }
 
@@ -585,7 +586,8 @@ export class MatchPlayerRenderer {
     const states = playerStates.concat(officialStates);
     this.inputPlayerCount = playerStates.length;
     this.officialCount = officialStates.length;
-    this.visiblePlayerCount = states.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
+    this.visiblePlayerCount = playerStates.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
+    this.visibleOfficialCount = officialStates.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
     if (!this.template || this.status !== "ready") return false;
     const dt = Math.max(0, Math.min(0.05, Number(delta) || 0));
     this.animationAccumulator += dt;
@@ -765,7 +767,7 @@ export class MatchPlayerRenderer {
   }
   get count() { return this.players.size; }
   get expectedCount() { return this.inputPlayerCount + this.officialCount; }
-  get visibleCount() { return this.visiblePlayerCount; }
+  get visibleCount() { return this.visiblePlayerCount + this.visibleOfficialCount; }
   get animatedCount() {
     let count = 0;
     for (const entry of this.players.values()) if (entry.activeAction) count++;
