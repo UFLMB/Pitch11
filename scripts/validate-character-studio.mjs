@@ -11,6 +11,8 @@ const modulePath = "/tmp/pitch11-character-studio-check.mjs";
 await writeFile(modulePath, moduleMatch[1]);
 const syntax = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
 if (syntax.status !== 0) throw new Error(syntax.stderr || syntax.stdout || "Character Studio module syntax check failed.");
+const browserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/character-studio-browser-smoke.mjs")], { encoding: "utf8" });
+if (browserSyntax.status !== 0) throw new Error(browserSyntax.stderr || browserSyntax.stdout || "Character Studio browser smoke test syntax check failed.");
 
 const requiredPaths = [
   "engine/mixamo-track-binding.mjs",
