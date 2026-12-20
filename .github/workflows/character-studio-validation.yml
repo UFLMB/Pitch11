@@ -26,6 +26,16 @@ jobs:
           node-version: 22
       - name: Validate Character Geometry Studio
         run: node scripts/validate-character-studio.mjs
+      - name: Run player renderer regression tests
+        run: >
+          node --test
+          engine/match-player-renderer-loading.test.mjs
+          engine/player-renderer-performance.test.mjs
+          engine/player-renderer-wiring.test.mjs
+          engine/player-model-state.test.mjs
+          engine/mixamo-track-binding.test.mjs
+          engine/player-animation-map.test.mjs
+          engine/locomotion-animation.test.mjs
       - name: Vendor pinned Three.js runtime
         run: |
           mkdir -p /tmp/p11-three vendor node_modules
