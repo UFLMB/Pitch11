@@ -152,6 +152,8 @@ jobs:
           }
           console.log('Mixamo Kit Studio module syntax is valid.');
           NODE
+      - name: Validate Character Geometry Studio
+        run: node scripts/validate-character-studio.mjs
       - name: Check Ball Studio module syntax
         run: |
           node --input-type=module <<'NODE'
