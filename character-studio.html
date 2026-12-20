@@ -30,7 +30,7 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 <div class="section"><h2>Body shape</h2>
 <label class="field">Build <select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="strong">Strong</option></select></label>
 <label class="field">Overall proportions <output id="proportionValue">100%</output><input id="proportion" type="range" min="90" max="110" step="1" value="100"></label>
-<label class="field">Mesh detail <output id="detailValue">Standard</output><input id="detail" type="range" min="6" max="14" step="2" value="8"></label>
+<label class="field">Mesh detail <output id="detailValue">Standard</output><input id="detail" type="range" min="6" max="14" step="2" value="10"></label>
 </div>
 <div class="section"><h2>Materials · editable</h2>
 <label class="field">Skin <input id="skin" type="color" value="#a96f50"></label>
@@ -128,13 +128,13 @@ function bodyRadius(name,style,scale){
  const n=normalizeName(name);let r=.045;
  if(/head/.test(n))r=.115;
  else if(/neck/.test(n))r=.052;
- else if(/spine|chest/.test(n))r=.105;
- else if(/hips|pelvis/.test(n))r=.115;
- else if(/upleg|thigh/.test(n))r=.078;
+ else if(/spine|chest/.test(n))r=.095;
+ else if(/hips|pelvis/.test(n))r=.105;
+ else if(/upleg|thigh/.test(n))r=.07;
  else if(/leg|calf|shin/.test(n))r=.052;
- else if(/shoulder/.test(n))r=.068;
- else if(/forearm/.test(n))r=.043;
- else if(/arm/.test(n))r=.052;
+ else if(/shoulder/.test(n))r=.058;
+ else if(/forearm/.test(n))r=.038;
+ else if(/arm/.test(n))r=.047;
  else if(/hand/.test(n))r=.04;
  else if(/foot/.test(n))r=.055;
  else if(/finger|thumb|toe/.test(n))r=.012;
@@ -283,9 +283,9 @@ function addGeometryParts(root){
  const chestBone=findBone(/spine2$|chest$/)||findBone(/spine1$/);
  const pelvisBone=findBone(/hips$|pelvis$/);
  const shoulderBones=bones.filter(b=>/shoulder$|shoulder[lr]$|leftshoulder|rightshoulder/.test(normalizeName(b.name)));
- const torsoWidth=style==='lean'?.145:style==='strong'?.205:.175;
+ const torsoWidth=style==='lean'?.135:style==='strong'?.19:.16;
  if(chestBone){
-  addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.205,.105]);
+  addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.185,.09]);
   // Small collar insert gives the jersey a defined neckline at close range.
   const collarGeometry=new THREE.TorusGeometry(.052,.009,6,16);
   const chestWorldScale=chestBone.getWorldScale(new THREE.Vector3());
@@ -297,9 +297,9 @@ function addGeometryParts(root){
   const collar=new THREE.Mesh(collarGeometry,materials[0]);collar.userData.p11Generated=true;
   collar.name='P11_Neck_Collar';collar.position.set(0,.105/Math.max(1e-6,Math.abs(chestWorldScale.y)),0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
  }
- if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.16,.105,.105]);
+ if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.145,.085,.09]);
  for(const shoulder of shoulderBones){
-  addBoneVolume(shoulder,materials[1],'P11_Shirt_Shoulder',[.072,.075,.075]);
+  addBoneVolume(shoulder,materials[1],'P11_Shirt_Shoulder',[.06,.062,.06]);
  }
  // Shape the major limb masses without replacing or changing the Mixamo rig.
  // Every volume is parented to its source bone and therefore follows original
@@ -307,19 +307,19 @@ function addGeometryParts(root){
  for(const bone of bones){
   const n=normalizeName(bone.name);
   if(/upleg|thigh/.test(n)){
-   addBoneVolume(bone,materials[2],'P11_Shorts_Thigh',[.067,.105,.068]);
+   addBoneVolume(bone,materials[2],'P11_Shorts_Thigh',[.058,.09,.058]);
   }else if(/forearm/.test(n)){
-   addBoneVolume(bone,materials[0],'P11_Forearm',[.043,.105,.043]);
+   addBoneVolume(bone,materials[0],'P11_Forearm',[.038,.09,.038]);
   }else if(/arm$/.test(n)&&!/shoulder/.test(n)){
-   addBoneVolume(bone,materials[1],'P11_Shirt_Sleeve',[.052,.105,.052]);
+   addBoneVolume(bone,materials[1],'P11_Shirt_Sleeve',[.046,.09,.046]);
   }else if(/(?:^|left|right)leg$|calf|shin/.test(n)){
-   addBoneVolume(bone,materials[3],'P11_Sock_Calf',[.048,.115,.048]);
+   addBoneVolume(bone,materials[3],'P11_Sock_Calf',[.043,.105,.043]);
   }
   if(/foot$/.test(n)){
    // Mixamo characters face +Z in the source convention used by the head
    // details above; the toe box and sole are separate editable forms.
-   addBoneVolume(bone,materials[4],'P11_Boot_Toe',[.066,.042,.105],[0,-.018,.052]);
-   addBoneVolume(bone,materials[4],'P11_Boot_Sole',[.067,.018,.105],[0,-.047,.045]);
+   addBoneVolume(bone,materials[4],'P11_Boot_Toe',[.06,.04,.095],[0,-.018,.048]);
+   addBoneVolume(bone,materials[4],'P11_Boot_Sole',[.062,.016,.095],[0,-.043,.042]);
   }
  }
  return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length,details:detailCount};
