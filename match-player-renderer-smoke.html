@@ -54,8 +54,18 @@
         };
       });
 
-      renderer.update(legacyPlayers, null, 1, 1 / 60, {});
-      if (renderer.count !== 22) throw new Error("Expected 22 player clones, received " + renderer.count);
+      const refereeKit = { s: "#17191d", t: "#e8d200", sh: "#111111" };
+      const officials = [
+        { type: "referee", x: 559, y: 428, px: 559, py: 428, vx: 0, vy: 0, face: 0, pose: "whistle", kit: refereeKit },
+        { type: "assistant", x: 585, y: 120, px: 585, py: 120, vx: 0, vy: 0, face: Math.PI / 2, fl: 0, fa: 0, kit: refereeKit },
+        { type: "assistant", x: 585, y: 680, px: 585, py: 680, vx: 0, vy: 0, face: -Math.PI / 2, fl: 0.6, fa: Math.PI, kit: refereeKit },
+        { type: "fourth", x: 603, y: 680, px: 603, py: 680, vx: 0, vy: 0, face: -Math.PI / 2, pose: "run", board: "", boardT: 0, kit: refereeKit }
+      ];
+      const context = { officials };
+      renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      if (renderer.count !== 26 || renderer.inputPlayerCount !== 22 || renderer.officialCount !== 4) {
+        throw new Error("Expected 22 players and 4 officials, received " + renderer.inputPlayerCount + " + " + renderer.officialCount);
+      }
 
       const entries = [...renderer.players.values()];
       const checks = entries.map((entry, index) => {
@@ -71,6 +81,10 @@
         throw new Error("One or more players did not use exactly one generated skinned mesh: " + JSON.stringify(checks));
       }
       if (!(renderer.triangleCount > 0)) throw new Error("Generated player triangle count is empty.");
+      const refereeMesh = renderer.players.get(1000)?.model.getObjectByName("P11_Generated_Character_Mesh");
+      if (refereeMesh?.material?.[1]?.color?.getHexString() !== "17191d") {
+        throw new Error("Referee shirt material did not use the official kit color.");
+      }
 
       await renderer.animationLoadPromise;
       if (!renderer.loadedClipNames.some(name => /offensive idle/i.test(name))) {
@@ -81,7 +95,9 @@
 
       const desktopSummary = {
         source: renderer.modelSource,
-        playerCount: renderer.count,
+        playerCount: renderer.inputPlayerCount,
+        officialCount: renderer.officialCount,
+        totalCharacters: renderer.count,
         visibleCount: renderer.visibleCount,
         animatedCount: renderer.animatedCount,
         triangleCount: renderer.triangleCount,
@@ -100,10 +116,12 @@
       if (mobileRenderer.modelSource !== "mixamo-glb-mobile") {
         throw new Error("Mobile renderer did not use the optimized GLB source: " + mobileRenderer.modelSource + " " + mobileRenderer.mobileModelError);
       }
-      mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, {});
-      if (mobileRenderer.count !== 22) throw new Error("Mobile renderer expected 22 player clones, received " + mobileRenderer.count);
+      mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, context);
+      if (mobileRenderer.count !== 26 || mobileRenderer.inputPlayerCount !== 22 || mobileRenderer.officialCount !== 4) {
+        throw new Error("Mobile renderer expected 22 players and 4 officials, received " + mobileRenderer.inputPlayerCount + " + " + mobileRenderer.officialCount);
+      }
       await mobileRenderer.animationLoadPromise;
-      for (let frame = 0; frame < 8; frame++) mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, {});
+      for (let frame = 0; frame < 8; frame++) mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, context);
       const mobileChecks = [...mobileRenderer.players.values()].map((entry, index) => {
         let visibleSkinned = 0, generated = 0, visibleOriginal = 0;
         entry.model.traverse(node => {
@@ -126,7 +144,9 @@
         desktop: desktopSummary,
         mobile: {
           source: mobileRenderer.modelSource,
-          playerCount: mobileRenderer.count,
+          playerCount: mobileRenderer.inputPlayerCount,
+          officialCount: mobileRenderer.officialCount,
+          totalCharacters: mobileRenderer.count,
           visibleCount: mobileRenderer.visibleCount,
           animatedCount: mobileRenderer.animatedCount,
           visibleSkinnedMeshesPerPlayer: 1,
