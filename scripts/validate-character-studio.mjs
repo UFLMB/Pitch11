@@ -162,13 +162,13 @@ for (const token of ["function get3DOfficials()", "officials:get3DOfficials()", 
   if (!indexHtml.includes(token)) throw new Error("Index does not wire 3D official rendering: " + token);
 }
 
-const inlineScripts = [...indexHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+const inlineScripts = [...indexHtml.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
 let checkedInlineScripts = 0;
 for (const match of inlineScripts) {
   const attributes = match[1] || "";
   const source = match[2] || "";
-  if (!source.trim() || /type\\s*=\\s*["'](?:importmap|application\\/json)/i.test(attributes)) continue;
-  const extension = /type\\s*=\\s*["']module["']/i.test(attributes) ? "mjs" : "js";
+  if (!source.trim() || /type\s*=\s*["'](?:importmap|application\/json)/i.test(attributes)) continue;
+  const extension = /type\s*=\s*["']module["']/i.test(attributes) ? "mjs" : "js";
   const target = "/tmp/pitch11-index-inline-" + checkedInlineScripts + "." + extension;
   await writeFile(target, source);
   const result = spawnSync(process.execPath, ["--check", target], { encoding: "utf8" });
