@@ -139,6 +139,36 @@
       for (let frame = 0; frame < 8; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, context);
       if (renderer.animatedCount !== 26) throw new Error("Expected 22 players and 4 officials to animate, received " + renderer.animatedCount);
 
+      // Exercise the real in-match custom animation bridge, not only the editor preview.
+      const customEntry = renderer.players.get(0);
+      const customBone = [...customEntry.bones.values()].find(bone => /spine/i.test(bone.name)) || [...customEntry.bones.values()][0];
+      const bindPosition = customBone.position.toArray();
+      const bindQuaternion = customBone.quaternion.toArray();
+      legacyPlayers[0].customAnimationData = {
+        format: "PITCH11_ANIMATION_V1",
+        name: "Browser integration custom pose",
+        duration: 1,
+        tracks: [{
+          bone: customBone.name,
+          keys: [
+            { time: 0, position: bindPosition, quaternion: bindQuaternion },
+            { time: 1, position: [bindPosition[0], bindPosition[1] + 0.04, bindPosition[2]], quaternion: bindQuaternion }
+          ]
+        }]
+      };
+      legacyPlayers[0].customAnimationToken = 1;
+      renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      if (!customEntry.activeClip?.userData?.p11CustomAnimation || !customEntry.customAnimationClip) {
+        throw new Error("Imported custom animation did not become the active in-match animation.");
+      }
+      for (let frame = 0; frame < 4; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      legacyPlayers[0].customAnimationData = null;
+      legacyPlayers[0].customAnimationToken = 2;
+      renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      if (customEntry.activeClip?.userData?.p11CustomAnimation) {
+        throw new Error("Clearing a custom animation did not return the player to the normal animation set.");
+      }
+
       const desktopSummary = {
         source: renderer.modelSource,
         playerCount: renderer.inputPlayerCount,
