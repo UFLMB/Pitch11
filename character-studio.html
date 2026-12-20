@@ -207,7 +207,7 @@ async function loadSource(fileOrUrl){
   const objectUrl=fileOrUrl instanceof File?URL.createObjectURL(fileOrUrl):null;
   const root=await loader.loadAsync(objectUrl||fileOrUrl);
   if(objectUrl)URL.revokeObjectURL(objectUrl);
-  sourceRoot=root;clearWorking();root.updateMatrixWorld(true);
+  sourceRoot=root;customKeys=new Map();clearWorking();root.updateMatrixWorld(true);
   const stats={bones:0,skinned:0};root.traverse(o=>{if(o.isBone)stats.bones++;if(o.isSkinnedMesh)stats.skinned++;});
   if(!stats.bones||!stats.skinned)throw new Error('Source must contain a skinned mesh and named bones.');
   $('sourceInfo').textContent='Mixamo source loaded · '+stats.bones+' bones · '+stats.skinned+' skinned mesh(es). Original source remains unchanged.';
@@ -248,7 +248,7 @@ async function playPreviewClip(file){
   if(!normalized.trackCount||normalized.unresolved.length||normalized.ambiguous.length){
    throw new Error('Mixamo animation binding failed: '+normalized.unresolved.length+' unresolved, '+normalized.ambiguous.length+' ambiguous tracks.');
   }
-  if(previewMixer)previewMixer.stopAllAction();
+  if(customMixer)stopCustomAnimation();if(previewMixer)previewMixer.stopAllAction();
   previewMixer=new THREE.AnimationMixer(workingRoot);
   const clip=new THREE.AnimationClip(sourceClip.name,sourceClip.duration,normalized.tracks);
   previewAction=previewMixer.clipAction(clip);previewAction.reset();previewAction.setLoop(THREE.LoopRepeat,Infinity);previewAction.play();
@@ -329,7 +329,7 @@ function buildCustomClip(){
 }
 function playCustomAnimation(){
  try{
-  const clip=buildCustomClip();if(customMixer)customMixer.stopAllAction();
+  const clip=buildCustomClip();if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}$('stopTest').disabled=true;if(customMixer)customMixer.stopAllAction();
   customMixer=new THREE.AnimationMixer(workingRoot);customAction=customMixer.clipAction(clip);customAction.reset();customAction.setLoop(THREE.LoopRepeat,Infinity);customAction.play();
   $('stopCustom').disabled=false;setStatus('CUSTOM ANIMATION · '+clip.name.toUpperCase());
  }catch(e){error.textContent=e.message||String(e);}
