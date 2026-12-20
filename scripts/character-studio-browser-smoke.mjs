@@ -52,6 +52,10 @@ try {
     element.dispatchEvent(new Event("input", { bubbles: true }));
   }, value);
   await setRange("#timeline", 0);
+  const bindRotation = await page.locator("#rotX").inputValue();
+  await setRange("#rotX", 25);
+  await page.locator("#resetBone").click();
+  assert.equal(await page.locator("#rotX").inputValue(), bindRotation, "Reset bone should restore its Mixamo bind-pose rotation.");
   await page.locator("#capturePose").click();
   await setRange("#timeline", 1);
   await setRange("#rotX", 25);
