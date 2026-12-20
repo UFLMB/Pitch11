@@ -6,7 +6,7 @@ const pagePath = path.resolve("character-studio.html");
 const geometryPath = path.resolve("engine/procedural-character-geometry.mjs");
 const page = await readFile(pagePath, "utf8");
 const geometry = await readFile(geometryPath, "utf8");
-const pageModule = page.match(/<script type="module">([\\s\\S]*?)<\\/script>/i);
+const pageModule = page.match(/<script type="module">([\s\S]*?)<\/script>/i);
 if (!pageModule) throw new Error("Character Geometry Studio module script is missing.");
 if (!page.includes("createProceduralCharacterGeometry") || !page.includes("./engine/procedural-character-geometry.mjs")) {
   throw new Error("Character Studio must use the shared procedural geometry module.");
