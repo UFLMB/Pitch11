@@ -36,7 +36,6 @@ jobs:
           engine/mixamo-track-binding.test.mjs
           engine/player-animation-map.test.mjs
           engine/locomotion-animation.test.mjs
-          engine/custom-character-animation.test.mjs
       - name: Vendor pinned Three.js runtime
         run: |
           mkdir -p /tmp/p11-three vendor node_modules
@@ -46,6 +45,7 @@ jobs:
           ln -s ../vendor/three node_modules/three
           test -s vendor/three/build/three.module.js
           test -s vendor/three/examples/jsm/loaders/FBXLoader.js
+          node --test engine/custom-character-animation.test.mjs
       - name: Install Chromium browser test dependencies
         run: |
           npm install --prefix /tmp/p11-browser --no-save playwright@1.56.1
