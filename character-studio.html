@@ -205,7 +205,40 @@ function addGeometryParts(root){
  mesh.name='P11_Generated_Character_Mesh';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(mesh);root.updateMatrixWorld(true);
  mesh.bind(new THREE.Skeleton(bones),root.matrixWorld);
- return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length};
+ // Lightweight face and hair details are attached directly to the head bone,
+ // so they follow the retained Mixamo hierarchy without a second rig.
+ const headBone=bones.find(b=>/head$/i.test(normalizeName(b.name)));
+ let detailCount=0;
+ if(headBone){
+  const skinDetail=new THREE.MeshStandardMaterial({color:$('skin').value,roughness:.82});
+  const hairDetail=new THREE.MeshStandardMaterial({color:style==='strong'?0x24201d:0x302722,roughness:.9});
+  const eyeWhite=new THREE.MeshStandardMaterial({color:0xe9e5dc,roughness:.48});
+  const iris=new THREE.MeshStandardMaterial({color:0x4c6b75,roughness:.42});
+  const mouthMat=new THREE.MeshStandardMaterial({color:0x51352f,roughness:.9});
+  const addDetail=(geometry,material,name,position,rotation=null)=>{
+   const part=new THREE.Mesh(geometry,material);part.name=name;part.position.set(...position);
+   if(rotation)part.rotation.set(...rotation);
+   part.castShadow=true;part.receiveShadow=true;headBone.add(part);detailCount++;return part;
+  };
+  const hair=addDetail(new THREE.SphereGeometry(.105,Math.max(12,radial),Math.max(8,Math.floor(radial*.7))),hairDetail,'P11_Hair_Cap',[0,.072,-.002]);
+  hair.scale.set(.98,.68,.98);
+  // A subtle swept fringe gives the head a readable silhouette at match distance.
+  const fringe=addDetail(new THREE.SphereGeometry(.078,Math.max(10,radial-2),8),hairDetail,'P11_Hair_Front',[0,.045,.066]);
+  fringe.scale.set(1.12,.42,.42);
+  for(const side of [-1,1]){
+   const eye=addDetail(new THREE.SphereGeometry(.012,10,8),eyeWhite,'P11_Eye_White',[side*.038,.012,.094]);
+   eye.scale.set(1.25,.78,.55);
+   addDetail(new THREE.SphereGeometry(.006,8,6),iris,'P11_Iris',[side*.038,.012,.100]);
+   addDetail(new THREE.SphereGeometry(.018,10,8),skinDetail,'P11_Ear',[side*.092,-.002,0]).scale.set(.55,1,.65);
+   const brow=addDetail(new THREE.SphereGeometry(.022,10,6),hairDetail,'P11_Eyebrow',[side*.038,.034,.091]);
+   brow.scale.set(1.35,.24,.28);
+  }
+  const nose=addDetail(new THREE.SphereGeometry(.014,10,8),skinDetail,'P11_Nose',[0,-.012,.104]);
+  nose.scale.set(.72,.9,1.05);
+  const mouth=addDetail(new THREE.SphereGeometry(.025,12,6),mouthMat,'P11_Mouth',[0,-.052,.091]);
+  mouth.scale.set(1,.18,.2);
+ }
+ return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length,details:detailCount};
 }
 function generate(){
  if(!sourceRoot)return;
@@ -218,7 +251,7 @@ function generate(){
  const result=addGeometryParts(root);
  workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
  lastReport=result;
- $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
+ $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached face / hair details</span><strong>'+result.details+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
  $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;populateBoneSelect();setAnimationControls(true);setStatus('GENERATED · '+result.segments+' RIGGED BODY SEGMENTS');
 }
 async function loadSource(fileOrUrl){
