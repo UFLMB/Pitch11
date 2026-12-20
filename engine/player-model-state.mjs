@@ -103,6 +103,8 @@ export function mapLegacyPlayerState(player, index, alpha = 1, selectedPlayer = 
     winded: !!player.winded,
     manualClipFile: typeof player.manualClipFile === "string" ? player.manualClipFile : "",
     manualClipToken: Number.isFinite(player.manualClipToken) ? player.manualClipToken : 0,
+    customAnimationData: player.customAnimationData && typeof player.customAnimationData === "object" ? player.customAnimationData : null,
+    customAnimationToken: Number.isFinite(player.customAnimationToken) ? player.customAnimationToken : 0,
     skinTone: SKIN_TONES[id % SKIN_TONES.length],
     hairTone: HAIR_TONES[(id * 3 + team) % HAIR_TONES.length],
     visible: !player.out
