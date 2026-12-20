@@ -126,6 +126,35 @@ window.P11ClearCustomCharacterAnimation=(target="all")=>{
   for(const player of players){player.customAnimationData=null;player.customAnimationToken=++p11CustomAnimationRevision;}
   return {cleared:players.length,revision:p11CustomAnimationRevision,target};
 };
+const p11AnimationImport=document.createElement("input");
+p11AnimationImport.type="file";p11AnimationImport.accept=".json,application/json";p11AnimationImport.hidden=true;
+const p11AnimationDock=document.createElement("div");
+p11AnimationDock.setAttribute("aria-label","Custom player animation controls");
+Object.assign(p11AnimationDock.style,{position:"fixed",right:"12px",bottom:"12px",zIndex:"9999",display:"flex",gap:"6px",alignItems:"center",fontFamily:"Arial,sans-serif"});
+const p11AnimationLoad=document.createElement("button");
+p11AnimationLoad.type="button";p11AnimationLoad.textContent="LOAD ANIM";
+Object.assign(p11AnimationLoad.style,{border:"1px solid rgba(255,255,255,.24)",borderRadius:"7px",padding:"9px 12px",background:"rgba(8,15,23,.9)",color:"#eef5fb",fontSize:"11px",fontWeight:"700",letterSpacing:".06em",cursor:"pointer",boxShadow:"0 3px 14px rgba(0,0,0,.25)"});
+const p11AnimationClear=document.createElement("button");
+p11AnimationClear.type="button";p11AnimationClear.textContent="RESET";
+Object.assign(p11AnimationClear.style,{border:"1px solid rgba(255,255,255,.2)",borderRadius:"7px",padding:"9px 10px",background:"rgba(8,15,23,.78)",color:"#c8d3df",fontSize:"10px",fontWeight:"700",cursor:"pointer"});
+p11AnimationLoad.addEventListener("click",()=>p11AnimationImport.click());
+p11AnimationImport.addEventListener("change",async()=>{
+  const file=p11AnimationImport.files?.[0];if(!file)return;
+  try{
+    const documentData=JSON.parse(await file.text());
+    const result=window.P11SetCustomCharacterAnimation(documentData,"all");
+    p11AnimationLoad.textContent="LOADED "+result.applied;
+  }catch(error){
+    p11AnimationLoad.textContent="INVALID JSON";
+    console.warn("PITCH 11 custom animation import failed.",error);
+  }finally{p11AnimationImport.value="";}
+});
+p11AnimationClear.addEventListener("click",()=>{
+  window.P11ClearCustomCharacterAnimation("all");
+  p11AnimationLoad.textContent="LOAD ANIM";
+});
+p11AnimationDock.append(p11AnimationLoad,p11AnimationClear);
+document.body.append(p11AnimationDock,p11AnimationImport);
 let FX={shake:0,hit:0,slow:0};                               // screen shake amplitude, hit-stop frames
 let BENCH=[];
 const mkBench=()=>{BENCH=[0,1].map(()=>['GK','DEF','DEF','MID','MID','FWD','FWD'].map((pos,i)=>({num:12+i,pos,skin:Math.floor(Math.random()*4),st:mkStats(pos),equipment:standardPlayerEquipment()})));};
