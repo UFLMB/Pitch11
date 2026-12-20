@@ -79,18 +79,64 @@
       for (let frame = 0; frame < 8; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, {});
       if (renderer.animatedCount !== 22) throw new Error("Expected 22 animated players, received " + renderer.animatedCount);
 
-      setResult("pass", JSON.stringify({
-        status: renderer.status,
+      const desktopSummary = {
         source: renderer.modelSource,
         playerCount: renderer.count,
         visibleCount: renderer.visibleCount,
         animatedCount: renderer.animatedCount,
-        visibleSkinnedMeshesPerPlayer: 1,
-        originalMeshesVisible: 0,
         triangleCount: renderer.triangleCount,
         coreClips: renderer.loadedClipNames
+      };
+
+      // Exercise the real mobile GLB path as well as the desktop FBX path.
+      const mobileScene = new THREE.Scene();
+      const mobileRenderer = new MatchPlayerRenderer(mobileScene, {
+        mobile: true,
+        modelLoadTimeoutMs: 30000,
+        castShadows: false
+      });
+      await mobileRenderer.load();
+      if (!mobileRenderer.ready) throw new Error("Mobile renderer did not become ready: " + mobileRenderer.error);
+      if (mobileRenderer.modelSource !== "mixamo-glb-mobile") {
+        throw new Error("Mobile renderer did not use the optimized GLB source: " + mobileRenderer.modelSource + " " + mobileRenderer.mobileModelError);
+      }
+      mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, {});
+      if (mobileRenderer.count !== 22) throw new Error("Mobile renderer expected 22 player clones, received " + mobileRenderer.count);
+      await mobileRenderer.animationLoadPromise;
+      for (let frame = 0; frame < 8; frame++) mobileRenderer.update(legacyPlayers, null, 1, 1 / 30, {});
+      const mobileChecks = [...mobileRenderer.players.values()].map((entry, index) => {
+        let visibleSkinned = 0, generated = 0, visibleOriginal = 0;
+        entry.model.traverse(node => {
+          if (node.isSkinnedMesh && node.visible) visibleSkinned++;
+          if (node.userData?.p11GeneratedCharacter) generated++;
+          if (node.isSkinnedMesh && node.visible && !node.userData?.p11GeneratedCharacter) visibleOriginal++;
+        });
+        return { index, visibleSkinned, generated, visibleOriginal };
+      });
+      if (mobileChecks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0)) {
+        throw new Error("Mobile players did not use exactly one generated skinned mesh: " + JSON.stringify(mobileChecks));
+      }
+      if (mobileRenderer.animatedCount !== 22) throw new Error("Expected 22 animated mobile players, received " + mobileRenderer.animatedCount);
+      if (!(mobileRenderer.triangleCount > 0 && mobileRenderer.triangleCount < renderer.triangleCount)) {
+        throw new Error("Mobile procedural geometry should be lighter than desktop geometry: " + mobileRenderer.triangleCount + " vs " + renderer.triangleCount);
+      }
+
+      setResult("pass", JSON.stringify({
+        status: renderer.status,
+        desktop: desktopSummary,
+        mobile: {
+          source: mobileRenderer.modelSource,
+          playerCount: mobileRenderer.count,
+          visibleCount: mobileRenderer.visibleCount,
+          animatedCount: mobileRenderer.animatedCount,
+          visibleSkinnedMeshesPerPlayer: 1,
+          originalMeshesVisible: 0,
+          triangleCount: mobileRenderer.triangleCount,
+          coreClips: mobileRenderer.loadedClipNames
+        }
       }, null, 2));
       window.__p11Renderer = renderer;
+      window.__p11MobileRenderer = mobileRenderer;
     } catch (error) {
       setResult("fail", error?.stack || error?.message || String(error));
       throw error;
