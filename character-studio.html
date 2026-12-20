@@ -166,7 +166,7 @@ function addGeometryParts(root){
    if(distance<.025)continue;
    const midpoint=start.clone().add(end).multiplyScalar(.5);
    const direction=end.clone().sub(start).normalize();
-   const radius=bodyRadius(bone.name,style,scale);
+   const radius=bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x);
    const cylinderLength=Math.max(.005,distance-2*radius);
    const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(3,Math.floor(radial/2)),radial).toNonIndexed();
    const shape=segmentShape(bone.name);geometry.scale(shape.x,1,shape.z);
@@ -184,7 +184,7 @@ function addGeometryParts(root){
   else if(/hand$/.test(name))kind='hand';
   else if(/foot$/.test(name))kind='foot';
   if(!kind)continue;
-  const radius=bodyRadius(bone.name,style,scale);
+  const radius=bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x);
   const geometry=new THREE.SphereGeometry(radius,radial,Math.max(8,Math.floor(radial*.9))).toNonIndexed();
   if(kind==='head')geometry.scale(.88,1.18,.94);
   else if(kind==='foot')geometry.scale(.9,.62,1.55);
@@ -215,8 +215,13 @@ function addGeometryParts(root){
   const eyeWhite=new THREE.MeshStandardMaterial({color:0xe9e5dc,roughness:.48});
   const iris=new THREE.MeshStandardMaterial({color:0x4c6b75,roughness:.42});
   const mouthMat=new THREE.MeshStandardMaterial({color:0x51352f,roughness:.9});
+  const inverseRootScale=1/Math.max(1e-6,root.scale.x);
   const addDetail=(geometry,material,name,position,rotation=null)=>{
-   const part=new THREE.Mesh(geometry,material);part.name=name;part.position.set(...position);
+   // Detail dimensions are authored in target-world units, then converted to
+   // head-bone local units so they remain consistent for differently scaled FBX rigs.
+   geometry.scale(inverseRootScale,inverseRootScale,inverseRootScale);
+   const part=new THREE.Mesh(geometry,material);part.name=name;
+   part.position.set(position[0]*inverseRootScale,position[1]*inverseRootScale,position[2]*inverseRootScale);
    if(rotation)part.rotation.set(...rotation);
    part.castShadow=true;part.receiveShadow=true;headBone.add(part);detailCount++;return part;
   };
@@ -257,8 +262,10 @@ function addGeometryParts(root){
  if(chestBone){
   addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.205,.105]);
   // Small collar insert gives the jersey a defined neckline at close range.
-  const collar=new THREE.Mesh(new THREE.TorusGeometry(.052,.009,6,16),materials[0]);
-  collar.name='P11_Neck_Collar';collar.position.set(0,.105,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
+  const collarGeometry=new THREE.TorusGeometry(.052,.009,6,16);
+  collarGeometry.scale(1/root.scale.x,1/root.scale.y,1/root.scale.z);
+  const collar=new THREE.Mesh(collarGeometry,materials[0]);
+  collar.name='P11_Neck_Collar';collar.position.set(0,.105/root.scale.y,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
  }
  if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.16,.105,.105]);
  for(const shoulder of shoulderBones){
