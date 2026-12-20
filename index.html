@@ -1724,7 +1724,7 @@ function render2D(a){
   let cx=cam.px+(cam.x-cam.px)*a,cy=cam.py+(cam.y-cam.py)*a;
   cx=vw>=WW?WW/2:clamp(cx,vw/2,WW-vw/2);cy=vh>=WH?WH/2:clamp(cy,vh/2,WH-vh/2);
   const stadiumTop=!!(window.P11Stadium&&window.P11Stadium.ready);
-  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs,paused:S.mode==='subs'});ctx.clearRect(0,0,cw,ch);}
+  if(stadiumTop){window.P11Stadium.renderTopDown(cx,cy,vw,vh,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,ballOwner:ball.owner,restart:S.rs,paused:S.mode==='subs',officials:get3DOfficials()});ctx.clearRect(0,0,cw,ch);}
   else{ctx.fillStyle='#24602f';ctx.fillRect(0,0,cw,ch);}
   ctx.setTransform(sc,0,0,sc,cw/2-cx*sc,ch/2-cy*sc);
   if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
@@ -2511,7 +2511,7 @@ function render3D(a){
   window.P11MatchPaused=S.mode==='subs';
   ctx.setTransform(dpr,0,0,dpr,0,0);camSet(a);
   if(window.P11Stadium&&window.P11Stadium.ready){
-    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs'});ctx.clearRect(0,0,W,H);ctx.save();
+    window.P11Stadium.render(V,W,H,{timeOfDay:G.tod|0,players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT,ball,paused:S.mode==='subs',officials:get3DOfficials()});ctx.clearRect(0,0,W,H);ctx.save();
     if(S.mode!=='subs'&&FX.shake>0)ctx.translate((Math.random()-0.5)*FX.shake*2*SHKM(),(Math.random()-0.5)*FX.shake*2*SHKM());
     sortOrd();
     // Player markers remain in the 2D interaction layer; the match ball is rendered in Three.js.
@@ -3936,6 +3936,12 @@ function refKit(){const k=G.rf.kit;if(k<4)return RK[k];let best=RK[0],bd=-1;for(
 const mkAR=top=>({x:CX,y:0,px:CX,py:0,vx:0,face:top?Math.PI/2:-Math.PI/2,anim:0,fl:0,fup:0,fa:0,top});
 const REF={x:CX-26,y:CY+28,px:CX-26,py:CY+28,vx:0,vy:0,face:0,anim:0,pose:'run',pt:0,next:null,pa:0,side:1,hop:0,awT:0,card:null,ar:[mkAR(1),mkAR(0)],rd:0,d3:0};
 const FO={x:CX+18,y:PY1+15,px:CX+18,py:PY1+15,vx:0,vy:0,face:-Math.PI/2,anim:0,pose:'run',hop:0,card:null,fourth:true,board:'',boardT:0,d3:0};
+function get3DOfficials(){
+  if(!G.rf.show)return [];
+  const kit=refKit();
+  const assistants=G.rf.ar?REF.ar.map(official=>({...official,type:'assistant',kit})):[];
+  return [{...REF,type:'referee',kit},...assistants,{...FO,type:'fourth',kit}];
+}
 const SPRAY={l:null};
 function refReset(){const R=REF;R.x=R.px=CX-26;R.y=R.py=CY+28;R.vx=R.vy=0;R.pose='run';R.pt=0;R.next=null;R.card=null;R.hop=0;SPRAY.l=null;
   R.ar[0].y=R.ar[0].py=PY0-11;R.ar[1].y=R.ar[1].py=PY1+11;R.ar.forEach(a=>{a.x=a.px=CX;a.vx=0;a.fl=a.fup=0;});
