@@ -166,7 +166,7 @@ function addGeometryParts(root){
    if(distance<.025)continue;
    const midpoint=start.clone().add(end).multiplyScalar(.5);
    const direction=end.clone().sub(start).normalize();
-   const radius=bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x);
+   const radius=bodyRadius(bone.name,style,scale);
    const cylinderLength=Math.max(.005,distance-2*radius);
    const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(3,Math.floor(radial/2)),radial).toNonIndexed();
    const shape=segmentShape(bone.name);geometry.scale(shape.x,1,shape.z);
