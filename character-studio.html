@@ -46,7 +46,7 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 <label class="field">Duration <output id="durationValue">2.0 s</output><input id="clipDuration" type="range" min="0.5" max="10" step="0.1" value="2"></label>
 <label class="field">Selected bone <select id="boneSelect" disabled><option>Generate a character first</option></select></label>
 <label class="field">Timeline <output id="timeValue">0.00 s</output><input id="timeline" type="range" min="0" max="2" step="0.01" value="0" disabled></label>
-<div class="row"><button id="addKey" disabled>ADD KEYFRAME</button><button id="deleteKey" disabled>DELETE KEY</button></div>
+<div class="row"><button id="capturePose" class="primary" disabled>CAPTURE FULL POSE</button><button id="deletePose" disabled>DELETE POSE</button></div><div class="row" style="margin-top:7px"><button id="addKey" disabled>ADD SELECTED BONE</button><button id="deleteKey" disabled>DELETE BONE KEY</button></div>
 <label class="field">Rotation X <output id="rotXValue">0°</output><input id="rotX" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Y <output id="rotYValue">0°</output><input id="rotY" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Z <output id="rotZValue">0°</output><input id="rotZ" type="range" min="-180" max="180" step="1" value="0" disabled></label>
@@ -260,7 +260,7 @@ $('jogTest').addEventListener('click',()=>playPreviewClip('jog forward.fbx'));
 $('stopTest').addEventListener('click',()=>{if(previewMixer)previewMixer.stopAllAction();previewAction=null;$('stopTest').disabled=true;setStatus('ANIMATION TEST STOPPED');});
 
 function setAnimationControls(enabled){
- for(const id of ['boneSelect','timeline','addKey','deleteKey','rotX','rotY','rotZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
+ for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
  $('stopCustom').disabled=true;
 }
 function populateBoneSelect(){
@@ -287,19 +287,28 @@ function renderKeyList(){
  if(!keys.length){host.textContent='No keyframes for this bone yet. Pose it and press ADD KEYFRAME.';return;}
  host.innerHTML=keys.slice().sort((a,b)=>a.time-b.time).map(k=>'<div class="metric"><span>'+k.time.toFixed(2)+' s</span><strong>Rotation '+k.rotation.map(v=>Math.round(THREE.MathUtils.radToDeg(v))+'°').join(' / ')+'</strong></div>').join('');
 }
-function addKeyframe(){
- const bone=selectedBone();if(!bone)return;
- applyPoseControls();
- const time=currentTime(),list=customKeys.get(bone.name)||[];
- const key={time,position:bone.position.toArray(),quaternion:bone.quaternion.toArray(),rotation:[bone.rotation.x,bone.rotation.y,bone.rotation.z]};
- const at=list.findIndex(k=>Math.abs(k.time-time)<.001);if(at>=0)list[at]=key;else list.push(key);
- list.sort((a,b)=>a.time-b.time);customKeys.set(bone.name,list);renderKeyList();$('deleteKey').disabled=false;
+function makeBoneKey(bone,time){return{time,position:bone.position.toArray(),quaternion:bone.quaternion.toArray(),rotation:[bone.rotation.x,bone.rotation.y,bone.rotation.z]};}
+function upsertBoneKey(bone,time){
+ const list=customKeys.get(bone.name)||[],key=makeBoneKey(bone,time),at=list.findIndex(k=>Math.abs(k.time-time)<.001);
+ if(at>=0)list[at]=key;else list.push(key);list.sort((a,b)=>a.time-b.time);customKeys.set(bone.name,list);
 }
+function captureFullPose(){
+ if(!workingRoot||!bones.length)return;
+ if(customMixer)stopCustomAnimation();applyPoseControls();workingRoot.updateMatrixWorld(true);
+ const time=currentTime();for(const bone of bones)upsertBoneKey(bone,time);
+ renderKeyList();$('deletePose').disabled=false;$('deleteKey').disabled=false;
+ setStatus('FULL POSE CAPTURED · '+bones.length+' BONES · '+time.toFixed(2)+' S');
+}
+function addKeyframe(){const bone=selectedBone();if(!bone)return;applyPoseControls();upsertBoneKey(bone,currentTime());renderKeyList();$('deleteKey').disabled=false;}
 function deleteKeyframe(){
  const bone=selectedBone();if(!bone)return;
- const list=customKeys.get(bone.name)||[],time=currentTime();
- const at=list.findIndex(k=>Math.abs(k.time-time)<.025);if(at>=0)list.splice(at,1);
- if(!list.length)customKeys.delete(bone.name);renderKeyList();
+ const list=customKeys.get(bone.name)||[],time=currentTime(),at=list.findIndex(k=>Math.abs(k.time-time)<.025);
+ if(at>=0)list.splice(at,1);if(!list.length)customKeys.delete(bone.name);renderKeyList();
+}
+function deleteFullPose(){
+ const time=currentTime();let removed=0;
+ for(const [name,list] of customKeys){const kept=list.filter(k=>Math.abs(k.time-time)>=.025);removed+=list.length-kept.length;if(kept.length)customKeys.set(name,kept);else customKeys.delete(name);}
+ renderKeyList();setStatus(removed?'POSE DELETED · '+removed+' BONE KEYS':'NO POSE AT THIS TIME');
 }
 function buildCustomClip(){
  const duration=Number($('clipDuration').value),tracks=[];
@@ -366,7 +375,7 @@ function evaluateCustomPose(time){
 }
 $('timeline').addEventListener('input',()=>{$('timeValue').textContent=currentTime().toFixed(2)+' s';if(customMixer)stopCustomAnimation();evaluateCustomPose(currentTime());syncPoseControls();renderKeyList();});
 $('clipDuration').addEventListener('input',()=>{const d=Number($('clipDuration').value);$('durationValue').textContent=d.toFixed(1)+' s';$('timeline').max=String(d);if(currentTime()>d)$('timeline').value=String(d);$('timeValue').textContent=currentTime().toFixed(2)+' s';});
-$('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
+$('capturePose').addEventListener('click',captureFullPose);$('deletePose').addEventListener('click',deleteFullPose);$('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
 $('playCustom').addEventListener('click',playCustomAnimation);$('stopCustom').addEventListener('click',stopCustomAnimation);
 $('saveAnimation').addEventListener('click',saveAnimationJson);$('exportAnimation').addEventListener('click',exportAnimatedCharacter);
 $('loadAnimation').addEventListener('change',async e=>{try{if(e.target.files?.[0])await loadAnimationJson(e.target.files[0]);}catch(err){error.textContent=err.message||String(err)}});
