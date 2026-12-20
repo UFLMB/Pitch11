@@ -6,6 +6,8 @@ const pagePath = path.resolve("character-studio.html");
 const geometryPath = path.resolve("engine/procedural-character-geometry.mjs");
 const page = await readFile(pagePath, "utf8");
 const geometry = await readFile(geometryPath, "utf8");
+const rendererPath = path.resolve("engine/match-player-renderer.mjs");
+const renderer = await readFile(rendererPath, "utf8");
 const pageModule = page.match(/<script type="module">([\s\S]*?)<\/script>/i);
 if (!pageModule) throw new Error("Character Geometry Studio module script is missing.");
 if (!page.includes("createProceduralCharacterGeometry") || !page.includes("./engine/procedural-character-geometry.mjs")) {
@@ -21,8 +23,14 @@ for (const [label, target] of [["Character Studio", pageCheckPath], ["Procedural
   const result = spawnSync(process.execPath, ["--check", target], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(result.stderr || result.stdout || label + " syntax check failed.");
 }
-const browserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/character-studio-browser-smoke.mjs")], { encoding: "utf8" });
+const browserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/character-studio-browser-smoke.mjs",
+  "scripts/match-player-renderer-browser-smoke.mjs",
+  "match-player-renderer-smoke.html")], { encoding: "utf8" });
 if (browserSyntax.status !== 0) throw new Error(browserSyntax.stderr || browserSyntax.stdout || "Character Studio browser smoke test syntax check failed.");
+const rendererBrowserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/match-player-renderer-browser-smoke.mjs")], { encoding: "utf8" });
+if (rendererBrowserSyntax.status !== 0) throw new Error(rendererBrowserSyntax.stderr || rendererBrowserSyntax.stdout || "Match renderer browser smoke test syntax check failed.");
+const rendererSyntax = spawnSync(process.execPath, ["--check", rendererPath], { encoding: "utf8" });
+if (rendererSyntax.status !== 0) throw new Error(rendererSyntax.stderr || rendererSyntax.stdout || "Match player renderer syntax check failed.");
 
 const requiredPaths = [
   "engine/mixamo-track-binding.mjs",
@@ -102,3 +110,15 @@ for (const token of geometryTokens) {
   if (!geometry.includes(token)) throw new Error("Procedural geometry feature is missing: " + token);
 }
 console.log("Character Studio and shared procedural geometry module syntax, rigging hooks, and source/animation dependencies validated.");
+
+const rendererTokens = [
+  "createProceduralCharacterGeometry",
+  "this.proceduralGeometry",
+  "p11GeneratedCharacter",
+  "generatedParts = [\"skin\", \"shirt\", \"shorts\", \"socks\", \"shoes\"]",
+  "if (!node.isMesh || !node.visible) return;",
+  "node.userData?.p11AnatomyForm"
+];
+for (const token of rendererTokens) {
+  if (!renderer.includes(token)) throw new Error("Match renderer procedural integration is missing: " + token);
+}
