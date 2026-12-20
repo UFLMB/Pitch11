@@ -37,7 +37,9 @@ try {
     throw new Error("Character source did not generate. Status: " + status + "\\nDetails: " + details + "\\nPage errors: " + pageErrors.join(" | ") + "\\nConsole errors: " + consoleErrors.join(" | ") + "\\nFailed requests: " + failedRequests.join(" | "));
   }
   assert.match(report, /Skeleton bones\s*\d+/);
-  assert.match(report, /Generated segments\s*[1-9]\d*/);
+  assert.match(report, /Skinned geometry parts\s*[1-9]\d*/);
+  assert.match(report, /Visible mesh objects\s*1/);
+  assert.match(report, /Material groups \/ draw calls\s*[1-9]\d*/);
   assert.match(report, /Vertices\s*[1-9]\d*/);
   assert.equal(await page.locator("#export").isEnabled(), true);
 
