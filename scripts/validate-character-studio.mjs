@@ -23,9 +23,7 @@ for (const [label, target] of [["Character Studio", pageCheckPath], ["Procedural
   const result = spawnSync(process.execPath, ["--check", target], { encoding: "utf8" });
   if (result.status !== 0) throw new Error(result.stderr || result.stdout || label + " syntax check failed.");
 }
-const browserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/character-studio-browser-smoke.mjs",
-  "scripts/match-player-renderer-browser-smoke.mjs",
-  "match-player-renderer-smoke.html")], { encoding: "utf8" });
+const browserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/character-studio-browser-smoke.mjs")], { encoding: "utf8" });
 if (browserSyntax.status !== 0) throw new Error(browserSyntax.stderr || browserSyntax.stdout || "Character Studio browser smoke test syntax check failed.");
 const rendererBrowserSyntax = spawnSync(process.execPath, ["--check", path.resolve("scripts/match-player-renderer-browser-smoke.mjs")], { encoding: "utf8" });
 if (rendererBrowserSyntax.status !== 0) throw new Error(rendererBrowserSyntax.stderr || rendererBrowserSyntax.stdout || "Match renderer browser smoke test syntax check failed.");
@@ -38,7 +36,9 @@ const requiredPaths = [
   "input/player-model-candidate/character.fbx",
   "input/player-package/offensive idle.fbx",
   "input/player-package/jog forward.fbx",
-  "scripts/character-studio-browser-smoke.mjs"
+  "scripts/character-studio-browser-smoke.mjs",
+  "scripts/match-player-renderer-browser-smoke.mjs",
+  "match-player-renderer-smoke.html"
 ];
 for (const relativePath of requiredPaths) {
   try {
