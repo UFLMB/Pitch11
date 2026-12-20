@@ -256,6 +256,38 @@ export function createProceduralCharacterGeometry(root, options = {}) {
     }
   }
 
+  // Small construction details make the kit read as clothing rather than a set of capsules.
+  // Cuffs and boot studs remain attached to the existing Mixamo bones and are merged
+  // into the same material-grouped SkinnedMesh, so the character still has one draw mesh.
+  const addRing = (bone, materialSlot, name, radius, tube, offsetY = 0) => {
+    if (!bone) return;
+    const worldScale = bone.getWorldScale(new THREE.Vector3());
+    const inverseScale = [
+      1 / Math.max(1e-6, Math.abs(worldScale.x)),
+      1 / Math.max(1e-6, Math.abs(worldScale.y)),
+      1 / Math.max(1e-6, Math.abs(worldScale.z))
+    ];
+    const geometry = new THREE.TorusGeometry(radius, tube, 6, Math.max(12, radial * 2)).toNonIndexed();
+    appendAttachedGeometry(geometry, materialSlot, bone, [0, offsetY * inverseScale[1], 0], inverseScale, [Math.PI / 2, 0, 0], name);
+  };
+
+  for (const bone of bones) {
+    const n = normalizeName(bone.name);
+    if (/forearm/.test(n)) {
+      addRing(bone, 1, "P11_Shirt_Cuff", 0.036, 0.005, 0.075);
+    } else if (/(?:^|left|right)leg$|calf|shin/.test(n)) {
+      addRing(bone, 3, "P11_Sock_Top_Cuff", 0.041, 0.006, 0.075);
+    }
+    if (/foot$/.test(n)) {
+      // Four understated molded studs per boot; kept as low-poly geometry.
+      for (const side of [-1, 1]) {
+        for (const fore of [-1, 1]) {
+          addBoneVolume(bone, 4, "P11_Boot_Stud", [0.009, 0.008, 0.009], [side * 0.034, -0.052, 0.018 + fore * 0.035]);
+        }
+      }
+    }
+  }
+
   const positions = [], normals = [], uvs = [], skinIndices = [], skinWeights = [], groups = [];
   let vertexStart = 0;
   for (let slot = 0; slot < materialBuffers.length; slot++) {
