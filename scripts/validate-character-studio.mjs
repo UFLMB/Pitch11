@@ -8,6 +8,12 @@ const page = await readFile(pagePath, "utf8");
 const geometry = await readFile(geometryPath, "utf8");
 const rendererPath = path.resolve("engine/match-player-renderer.mjs");
 const renderer = await readFile(rendererPath, "utf8");
+const statePath = path.resolve("engine/player-model-state.mjs");
+const state = await readFile(statePath, "utf8");
+const runtimePath = path.resolve("stadium-runtime.js");
+const runtime = await readFile(runtimePath, "utf8");
+const indexPath = path.resolve("index.html");
+const indexHtml = await readFile(indexPath, "utf8");
 const pageModule = page.match(/<script type="module">([\s\S]*?)<\/script>/i);
 if (!pageModule) throw new Error("Character Geometry Studio module script is missing.");
 if (!page.includes("createProceduralCharacterGeometry") || !page.includes("./engine/procedural-character-geometry.mjs")) {
@@ -29,6 +35,10 @@ const rendererBrowserSyntax = spawnSync(process.execPath, ["--check", path.resol
 if (rendererBrowserSyntax.status !== 0) throw new Error(rendererBrowserSyntax.stderr || rendererBrowserSyntax.stdout || "Match renderer browser smoke test syntax check failed.");
 const rendererSyntax = spawnSync(process.execPath, ["--check", rendererPath], { encoding: "utf8" });
 if (rendererSyntax.status !== 0) throw new Error(rendererSyntax.stderr || rendererSyntax.stdout || "Match player renderer syntax check failed.");
+for (const [label, target] of [["Player state module", statePath], ["Stadium runtime", runtimePath]]) {
+  const result = spawnSync(process.execPath, ["--check", target], { encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr || result.stdout || label + " syntax check failed.");
+}
 
 const requiredPaths = [
   "engine/mixamo-track-binding.mjs",
@@ -38,7 +48,10 @@ const requiredPaths = [
   "input/player-package/jog forward.fbx",
   "scripts/character-studio-browser-smoke.mjs",
   "scripts/match-player-renderer-browser-smoke.mjs",
-  "match-player-renderer-smoke.html"
+  "match-player-renderer-smoke.html",
+  "engine/player-model-state.mjs",
+  "stadium-runtime.js",
+  "index.html"
 ];
 for (const relativePath of requiredPaths) {
   try {
@@ -121,4 +134,30 @@ const rendererTokens = [
 ];
 for (const token of rendererTokens) {
   if (!renderer.includes(token)) throw new Error("Match renderer procedural integration is missing: " + token);
+}
+
+const stateTokens = [
+  "export function mapLegacyOfficials(officials, alpha = 1)",
+  "state.officialType = official.type || official.officialType || \"referee\"",
+  "state.officialKit =",
+  "state.flagRaised ="
+];
+for (const token of stateTokens) {
+  if (!state.includes(token)) throw new Error("Official character state mapping is missing: " + token);
+}
+const officialRendererTokens = [
+  "mapLegacyOfficials(context.officials, alpha)",
+  "this.officialCount = officialStates.length",
+  "state.officialType || !this.generatedKitPromise",
+  "player.officialKit?.[part]",
+  "get renderedOfficialCount()"
+];
+for (const token of officialRendererTokens) {
+  if (!renderer.includes(token)) throw new Error("Official 3D rendering integration is missing: " + token);
+}
+if (!runtime.includes("get officials3DEnabled(){return playerRenderer.ready&&playerRenderer.officialCount>0;}")) {
+  throw new Error("Stadium runtime does not expose official 3D readiness.");
+}
+for (const token of ["function get3DOfficials()", "officials:get3DOfficials()", "window.P11Stadium?.officials3DEnabled"]) {
+  if (!indexHtml.includes(token)) throw new Error("Index does not wire 3D official rendering: " + token);
 }
