@@ -8,6 +8,7 @@ import { resolveMixamoClipCandidates, isMixamoClipFile } from "./mixamo-animatio
 import { mapLegacyPlayers, mapLegacyOfficials } from "./player-model-state.mjs";
 import { normalizeMixamoTrackTargets } from "./mixamo-track-binding.mjs";
 import { createProceduralCharacterGeometry } from "./procedural-character-geometry.mjs";
+import { createCustomCharacterAnimationClip } from "./custom-character-animation.mjs";
 import { extractHorizontalRootMotion, flattenHorizontalRootMotion, removeLocomotionRootTranslation, shouldRemoveLocomotionRootTranslation, getHorizontalRootMotionDelta, getHorizontalRootMotionDisplacement, getLocomotionTimeScale, shouldFlattenHorizontalRootMotion } from "./locomotion-animation.mjs";
 
 const CORE_MIXAMO_CLIPS = [
@@ -507,7 +508,7 @@ export class MatchPlayerRenderer {
       .filter(Boolean)
       .map(node => ({ node, position: node.position.clone() }));
     const modelBasePosition = model.position.clone();
-    const entry = { group, model, modelBasePosition, bones, locomotionRootBones, mixer, ring, activeAction: null, activeClip: null, activeClipName: "", activeManualClipToken: -1, state: "", pendingAnimationState: "", pendingAnimationFrames: 0, rootMotionAction: null, rootMotionLastTime: null, rootMotionPendingDelta: { x: 0, z: 0 }, rootMotionPendingDuration: 0 };
+    const entry = { group, model, modelBasePosition, bones, locomotionRootBones, mixer, ring, activeAction: null, activeClip: null, activeClipName: "", activeManualClipToken: -1, state: "", pendingAnimationState: "", pendingAnimationFrames: 0, rootMotionAction: null, rootMotionLastTime: null, rootMotionPendingDelta: { x: 0, z: 0 }, rootMotionPendingDuration: 0, customAnimationDataRef: null, customAnimationToken: -1, customAnimationClip: null };
     this.scene.add(group);
     this.players.set(state.id, entry);
     this.ensureGeneratedKit(entry, state);
@@ -663,7 +664,20 @@ export class MatchPlayerRenderer {
       if (entry.goalCelebrationPhase === "run") animationState = "run";
       else if (entry.goalCelebrationPhase === "rally" || entry.goalCelebrationPhase === "complete") animationState = "celebrate";
       let clip = null;
-      if (this.modelSource === "mixamo-fbx") {
+      const customData = state.customAnimationData && typeof state.customAnimationData === "object"
+        ? state.customAnimationData
+        : null;
+      const customToken = Number.isFinite(Number(state.customAnimationToken))
+        ? Number(state.customAnimationToken)
+        : 0;
+      if (customData) {
+        if (entry.customAnimationDataRef !== customData || entry.customAnimationToken !== customToken) {
+          entry.customAnimationDataRef = customData;
+          entry.customAnimationToken = customToken;
+          entry.customAnimationClip = createCustomCharacterAnimationClip(customData, [...entry.bones.values()]);
+        }
+        clip = entry.customAnimationClip;
+      } else if (this.modelSource === "mixamo-fbx") {
         if (state.manualClipFile) {
           clip = this.clipCache.get(state.manualClipFile) || null;
           if (!clip) this.loadMixamoClip(state.manualClipFile).catch(() => {});
@@ -676,7 +690,7 @@ export class MatchPlayerRenderer {
         clip = resolvePlayerClip(this.animations, animationState);
       }
 
-      if (clip && (entry.activeClip !== clip || (state.manualClipFile && entry.activeManualClipToken !== state.manualClipToken))) {
+      if (clip && (entry.activeClip !== clip || (state.manualClipFile && entry.activeManualClipToken !== state.manualClipToken) || (clip?.userData?.p11CustomAnimation && entry.activeCustomAnimationToken !== customToken))) {
         const nextAction = mixer.clipAction(clip);
         nextAction.reset();
         if (isOneShotAnimationState(animationState)) {
@@ -702,6 +716,8 @@ export class MatchPlayerRenderer {
       // loading; otherwise the debounce window would restart on every frame.
       entry.state = animationState;
       if (clip) entry.activeManualClipToken = state.manualClipFile ? state.manualClipToken : -1;
+      if (clip?.userData?.p11CustomAnimation) entry.activeCustomAnimationToken = customToken;
+      else entry.activeCustomAnimationToken = -1;
       if (entry.activeAction && ["walk", "run", "sprint"].includes(animationState)) {
         entry.activeAction.timeScale = getLocomotionTimeScale(animationState, state.speed);
       }
