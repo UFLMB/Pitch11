@@ -43,6 +43,8 @@ for (const token of [
   "new THREE.VectorKeyframeTrack",
   "new THREE.QuaternionKeyframeTrack",
   "PITCH11_ANIMATION_V1",
+  "2*1024*1024",
+  "rotation.normalize()",
   "animations:[clip]",
   "evaluateCustomPose",
   "CAPTURE FULL POSE",
