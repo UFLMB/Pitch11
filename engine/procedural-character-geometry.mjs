@@ -85,6 +85,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
     positions: [], normals: [], uvs: [], skinIndices: [], skinWeights: [], vertexCount: 0
   }));
   let segmentCount = 0, detailCount = 0;
+  const formNames = [];
 
   root.traverse(node => { if (node.isMesh) node.visible = false; });
 
@@ -123,7 +124,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
     geometry.dispose();
   }
 
-  function appendAttachedGeometry(geometry, materialSlot, bone, localPosition, localScale, localRotation = [0, 0, 0]) {
+  function appendAttachedGeometry(geometry, materialSlot, bone, localPosition, localScale, localRotation = [0, 0, 0], name = "") {
     const localMatrix = new THREE.Matrix4().compose(
       new THREE.Vector3(...localPosition),
       new THREE.Quaternion().setFromEuler(new THREE.Euler(...localRotation)),
@@ -133,6 +134,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
     geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse, worldMatrix));
     appendGeometry(geometry, materialSlot, bone, bone);
     detailCount++;
+    if (name) formNames.push(name);
   }
 
   // Bone-spanning capsules form the continuous skinned body.
@@ -190,8 +192,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
       const geometry = new THREE.SphereGeometry(radius, width, height).toNonIndexed();
       const position = offset.map((value, index) => value * inverseHeadScale[index]);
       const scale = inverseHeadScale.map((value, index) => value * extraScale[index]);
-      appendAttachedGeometry(geometry, slot, headBone, position, scale);
-      detailCount += name ? 0 : 0;
+      appendAttachedGeometry(geometry, slot, headBone, position, scale, [0, 0, 0], name);
     };
     addHeadDetail(0.105, 5, "P11_Hair_Cap", [0, 0.072, -0.002], [0.98, 0.68, 0.98]);
     addHeadDetail(0.078, 5, "P11_Hair_Front", [0, 0.045, 0.066], [1.12, 0.42, 0.42], Math.max(10, radial - 2), 8);
@@ -215,7 +216,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
       size[2] / Math.max(1e-6, Math.abs(worldScale.z))
     ];
     const geometry = new THREE.SphereGeometry(1, Math.max(8, radial), Math.max(6, Math.floor(radial * 0.75))).toNonIndexed();
-    appendAttachedGeometry(geometry, materialSlot, bone, position, scale);
+    appendAttachedGeometry(geometry, materialSlot, bone, position, scale, [0, 0, 0], name);
   };
 
   const findBone = pattern => bones.find(bone => pattern.test(normalizeName(bone.name)));
@@ -233,7 +234,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
       1 / Math.max(1e-6, Math.abs(chestScale.y)),
       1 / Math.max(1e-6, Math.abs(chestScale.z))
     ];
-    appendAttachedGeometry(collarGeometry, 0, chestBone, [0, 0.105 * inverseChestScale[1], 0], inverseChestScale, [Math.PI / 2, 0, 0]);
+    appendAttachedGeometry(collarGeometry, 0, chestBone, [0, 0.105 * inverseChestScale[1], 0], inverseChestScale, [Math.PI / 2, 0, 0], "P11_Neck_Collar");
   }
   if (pelvisBone) addBoneVolume(pelvisBone, 2, "P11_Shorts_Waist", [0.145, 0.085, 0.09]);
   for (const shoulder of shoulderBones) addBoneVolume(shoulder, 1, "P11_Shirt_Shoulder", [0.06, 0.062, 0.06]);
@@ -282,6 +283,7 @@ export function createProceduralCharacterGeometry(root, options = {}) {
   mesh.name = "P11_Generated_Character_Mesh";
   mesh.userData.p11Generated = true;
   mesh.userData.p11GeneratedCharacter = true;
+  mesh.userData.p11FormNames = formNames;
   mesh.frustumCulled = false;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
