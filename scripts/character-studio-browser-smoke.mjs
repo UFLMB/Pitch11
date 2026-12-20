@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -29,6 +30,7 @@ try {
 
   const status = await page.locator("#status").innerText();
   const report = await page.locator("#report").innerText();
+  await page.locator(".viewer").screenshot({ path: "/tmp/pitch11-character-studio-preview.png" });
   if (!status.startsWith("GENERATED")) {
     const details = await page.locator("#error").innerText();
     throw new Error("Character source did not generate. Status: " + status + "\\nDetails: " + details + "\\nPage errors: " + pageErrors.join(" | ") + "\\nConsole errors: " + consoleErrors.join(" | ") + "\\nFailed requests: " + failedRequests.join(" | "));
@@ -60,6 +62,14 @@ try {
   const downloadPath = await download.path();
   assert.ok(downloadPath, "Animated GLB download should be materialized by Chromium.");
   assert.match(download.suggestedFilename(), /\.glb$/i);
+  const glb = await readFile(downloadPath);
+  assert.equal(glb.toString("ascii", 0, 4), "glTF", "Animated export must be a binary glTF file.");
+  const jsonLength = glb.readUInt32LE(12);
+  assert.equal(glb.readUInt32LE(16), 0x4e4f534a, "GLB must start with a JSON chunk.");
+  const gltf = JSON.parse(glb.subarray(20, 20 + jsonLength).toString("utf8").trim());
+  assert.ok(gltf.meshes?.length, "Animated GLB must contain generated meshes.");
+  assert.ok(gltf.skins?.length, "Animated GLB must retain the character skin.");
+  assert.ok(gltf.animations?.some(animation => animation.channels?.length), "Animated GLB must contain animation channels.");
 
   assert.deepEqual(pageErrors, [], "Character Studio must not emit uncaught browser errors: " + pageErrors.join(" | "));
   assert.deepEqual(failedRequests, [], "Character Studio must not fail local asset requests: " + failedRequests.join(" | "));
