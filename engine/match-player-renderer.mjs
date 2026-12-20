@@ -515,6 +515,7 @@ export class MatchPlayerRenderer {
   }
 
   ensureGeneratedKit(entry, state) {
+    if (state.officialType) return;
     const teamSlot = Number(state.team) === 1 ? 1 : 0;
     const role = state.role === "GK" ? "GK" : "OUTFIELD";
     const number = String(state.number ?? 0);
