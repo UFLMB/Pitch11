@@ -589,6 +589,18 @@ export class MatchPlayerRenderer {
     this.officialCount = officialStates.length;
     this.visiblePlayerCount = playerStates.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
     this.visibleOfficialCount = officialStates.reduce((count, state) => count + (state.visible ? 1 : 0), 0);
+    const activeIds = new Set(states.map(state => state.id));
+    for (const [id, entry] of this.players) {
+      if (activeIds.has(id)) continue;
+      entry.generatedKitSignature = "";
+      entry.mixer?.stopAllAction?.();
+      entry.activeAction = null;
+      entry.activeClip = null;
+      this.scene.remove(entry.group);
+      entry.ring?.geometry?.dispose?.();
+      entry.ring?.material?.dispose?.();
+      this.players.delete(id);
+    }
     if (!this.template || this.status !== "ready") return false;
     const dt = Math.max(0, Math.min(0.05, Number(delta) || 0));
     this.animationAccumulator += dt;
