@@ -113,3 +113,43 @@ export function mapLegacyPlayers(players, alpha = 1, selectedPlayer = null, ball
   if (!Array.isArray(players)) return [];
   return players.map((player, index) => mapLegacyPlayerState(player, index, alpha, selectedPlayer, ballOwner, restart)).filter(Boolean);
 }
+
+
+/**
+ * Map the referee, assistant referees and fourth official into the same
+ * world-space state contract used by player meshes.
+ */
+export function mapLegacyOfficials(officials, alpha = 1) {
+  if (!Array.isArray(officials)) return [];
+  return officials.map((official, index) => {
+    if (!official) return null;
+    const source = {
+      ...official,
+      team: 0,
+      pos: "REF",
+      gk: false,
+      num: 0,
+      stam: 100,
+      out: official.visible === false
+    };
+    const state = mapLegacyPlayerState(source, index, alpha);
+    if (!state) return null;
+    const kit = official.kit || official.officialKit || {};
+    state.id = 1000 + index;
+    state.role = "REF";
+    state.officialType = official.type || official.officialType || "referee";
+    state.officialKit = {
+      shirt: kit.s ?? kit.shirt ?? "#17191d",
+      shorts: kit.sh ?? kit.shorts ?? "#e8d200",
+      socks: kit.sh ?? kit.socks ?? "#111111",
+      shoes: "#101114"
+    };
+    state.flagRaised = Number(official.fl) || 0;
+    state.flagAngle = Number(official.fa) || 0;
+    state.cardColor = official.card?.t > 0 ? official.card.c : null;
+    state.pose = official.pose || "run";
+    state.board = official.boardT > 0 ? String(official.board || "") : "";
+    state.isOfficial = true;
+    return state;
+  }).filter(Boolean);
+}
