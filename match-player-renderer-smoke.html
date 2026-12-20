@@ -90,8 +90,8 @@
       if (!renderer.loadedClipNames.some(name => /offensive idle/i.test(name))) {
         throw new Error("The shared procedural rig did not bind the Mixamo idle clip.");
       }
-      for (let frame = 0; frame < 8; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, {});
-      if (renderer.animatedCount !== 22) throw new Error("Expected 22 animated players, received " + renderer.animatedCount);
+      for (let frame = 0; frame < 8; frame++) renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      if (renderer.animatedCount !== 26) throw new Error("Expected 22 players and 4 officials to animate, received " + renderer.animatedCount);
 
       const desktopSummary = {
         source: renderer.modelSource,
@@ -134,7 +134,7 @@
       if (mobileChecks.some(check => check.visibleSkinned !== 1 || check.generated !== 1 || check.visibleOriginal !== 0)) {
         throw new Error("Mobile players did not use exactly one generated skinned mesh: " + JSON.stringify(mobileChecks));
       }
-      if (mobileRenderer.animatedCount !== 22) throw new Error("Expected 22 animated mobile players, received " + mobileRenderer.animatedCount);
+      if (mobileRenderer.animatedCount !== 26) throw new Error("Expected 22 mobile players and 4 officials to animate, received " + mobileRenderer.animatedCount);
       if (!(mobileRenderer.triangleCount > 0 && mobileRenderer.triangleCount < renderer.triangleCount)) {
         throw new Error("Mobile procedural geometry should be lighter than desktop geometry: " + mobileRenderer.triangleCount + " vs " + renderer.triangleCount);
       }
