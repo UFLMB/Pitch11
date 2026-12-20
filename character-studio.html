@@ -40,6 +40,7 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 <label class="field">Boots <input id="boots" type="color" value="#20252c"></label>
 </div>
 <div class="section"><h2>Rig / mesh report</h2><div id="report" class="notice">Waiting for the Mixamo source.</div></div>
+<div class="section"><h2>Animation deformation test</h2><div class="row"><button id="idleTest" disabled>PLAY IDLE</button><button id="jogTest" disabled>PLAY JOG</button><button id="stopTest" disabled>STOP</button></div><div class="notice" style="margin-top:8px">Uses the project's own Mixamo animation clips and the same bone-name normalization as the match renderer.</div></div>
 <div class="section"><h2>Export</h2><div class="notice">Exports a GLB containing the generated skinned mesh and the retained Mixamo bone hierarchy. This is an experimental first-pass geometry generator; inspect deformation before using it in a match.</div><div class="row" style="margin-top:9px"><button class="primary" id="generate" disabled>GENERATE MESH</button><button class="primary" id="export" disabled>EXPORT GLB</button></div><div class="error" id="error" role="alert"></div></div>
 <div class="section"><div class="notice">No Blender, external modelling application, game-runtime replacement, or production asset overwrite is used by this tool.</div></div>
 </aside>
@@ -51,6 +52,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
 import {CapsuleGeometry} from 'three/addons/geometries/CapsuleGeometry.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
+import {normalizeMixamoTrackTargets} from './engine/mixamo-track-binding.mjs';
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1119);
@@ -59,12 +61,13 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreferen
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;$('stage').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x263342,2));const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0x8db8ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.target.set(0,.9,0);
-const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null;
+const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null,previewMixer=null,previewAction=null;
+const previewClips=new Map();const clock=new THREE.Clock();
 const status=$('status'),error=$('error');
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
 function setStatus(s){status.textContent=s}
 function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
-function clearWorking(){if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;}
+function clearWorking(){if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;}
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
 function materialIndex(name){
  const n=normalizeName(name);
@@ -182,7 +185,7 @@ function generate(){
  workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
  lastReport=result;
  $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
- $('export').disabled=false;setStatus('GENERATED · '+result.segments+' RIGGED BODY SEGMENTS');
+ $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;setStatus('GENERATED · '+result.segments+' RIGGED BODY SEGMENTS');
 }
 async function loadSource(fileOrUrl){
  setStatus('LOADING MIXAMO SOURCE…');error.textContent='';$('generate').disabled=true;$('export').disabled=true;
@@ -216,13 +219,38 @@ $('export').addEventListener('click',async()=>{
   setStatus('GLB EXPORTED · '+Math.round(blob.size/1024)+' KB');
  }catch(e){setStatus('EXPORT FAILED');error.textContent=e?.message||String(e);}
 });
+async function playPreviewClip(file){
+ if(!workingRoot)return;
+ error.textContent='';
+ try{
+  let sourceClip=previewClips.get(file);
+  if(!sourceClip){
+   const animationRoot=await loader.loadAsync('./input/player-package/'+encodeURIComponent(file));
+   sourceClip=animationRoot.animations?.[0];
+   if(!sourceClip)throw new Error('The selected Mixamo FBX contains no animation clip.');
+   previewClips.set(file,sourceClip);
+  }
+  const normalized=normalizeMixamoTrackTargets(bones.map(b=>b.name),sourceClip.tracks);
+  if(!normalized.trackCount||normalized.unresolved.length||normalized.ambiguous.length){
+   throw new Error('Mixamo animation binding failed: '+normalized.unresolved.length+' unresolved, '+normalized.ambiguous.length+' ambiguous tracks.');
+  }
+  if(previewMixer)previewMixer.stopAllAction();
+  previewMixer=new THREE.AnimationMixer(workingRoot);
+  const clip=new THREE.AnimationClip(sourceClip.name,sourceClip.duration,normalized.tracks);
+  previewAction=previewMixer.clipAction(clip);previewAction.reset();previewAction.setLoop(THREE.LoopRepeat,Infinity);previewAction.play();
+  $('stopTest').disabled=false;setStatus('ANIMATION TEST · '+file.toUpperCase());
+ }catch(e){error.textContent=e?.message||String(e);setStatus('ANIMATION TEST FAILED');}
+}
+$('idleTest').addEventListener('click',()=>playPreviewClip('offensive idle.fbx'));
+$('jogTest').addEventListener('click',()=>playPreviewClip('jog forward.fbx'));
+$('stopTest').addEventListener('click',()=>{if(previewMixer)previewMixer.stopAllAction();previewAction=null;$('stopTest').disabled=true;setStatus('ANIMATION TEST STOPPED');});
 function setView(view){
  const b=new THREE.Box3().setFromObject(workingRoot||sourceRoot||new THREE.Group()),c=b.getCenter(new THREE.Vector3()),d=Math.max(2.6,b.getSize(new THREE.Vector3()).y*1.7);
  const p={front:[0,c.y,d],back:[0,c.y,-d],left:[-d,c.y,0],right:[d,c.y,0]}[view]||[0,c.y,d];camera.position.set(c.x+p[0],p[1],c.z+p[2]);controls.target.copy(c);controls.update();
 }
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
 $('reset').addEventListener('click',()=>{if(workingRoot||sourceRoot)frame(workingRoot||sourceRoot)});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(previewMixer)previewMixer.update(delta);controls.update();renderer.render(scene,camera)}animate();
 loadSource('./input/player-model-candidate/character.fbx');
 </script>
 </body>
