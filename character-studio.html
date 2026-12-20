@@ -231,13 +231,17 @@ function addGeometryParts(root){
   const eyeWhite=new THREE.MeshStandardMaterial({color:0xe9e5dc,roughness:.48});
   const iris=new THREE.MeshStandardMaterial({color:0x4c6b75,roughness:.42});
   const mouthMat=new THREE.MeshStandardMaterial({color:0x51352f,roughness:.9});
-  const inverseRootScale=1/Math.max(1e-6,root.scale.x);
+  const headWorldScale=headBone.getWorldScale(new THREE.Vector3());
+  const inverseHeadScale=new THREE.Vector3(
+   1/Math.max(1e-6,Math.abs(headWorldScale.x)),
+   1/Math.max(1e-6,Math.abs(headWorldScale.y)),
+   1/Math.max(1e-6,Math.abs(headWorldScale.z))
+  );
   const addDetail=(geometry,material,name,position,rotation=null)=>{
-   // Detail dimensions are authored in target-world units, then converted to
-   // head-bone local units so they remain consistent for differently scaled FBX rigs.
-   geometry.scale(inverseRootScale,inverseRootScale,inverseRootScale);
+   // Convert target-world dimensions into the actual head bone's local scale.
+   geometry.scale(inverseHeadScale.x,inverseHeadScale.y,inverseHeadScale.z);
    const part=new THREE.Mesh(geometry,material);part.userData.p11Generated=true;part.name=name;
-   part.position.set(position[0]*inverseRootScale,position[1]*inverseRootScale,position[2]*inverseRootScale);
+   part.position.set(position[0]*inverseHeadScale.x,position[1]*inverseHeadScale.y,position[2]*inverseHeadScale.z);
    if(rotation)part.rotation.set(...rotation);
    part.castShadow=true;part.receiveShadow=true;headBone.add(part);detailCount++;return part;
   };
@@ -279,9 +283,14 @@ function addGeometryParts(root){
   addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.205,.105]);
   // Small collar insert gives the jersey a defined neckline at close range.
   const collarGeometry=new THREE.TorusGeometry(.052,.009,6,16);
-  collarGeometry.scale(1/root.scale.x,1/root.scale.y,1/root.scale.z);
+  const chestWorldScale=chestBone.getWorldScale(new THREE.Vector3());
+  collarGeometry.scale(
+   1/Math.max(1e-6,Math.abs(chestWorldScale.x)),
+   1/Math.max(1e-6,Math.abs(chestWorldScale.y)),
+   1/Math.max(1e-6,Math.abs(chestWorldScale.z))
+  );
   const collar=new THREE.Mesh(collarGeometry,materials[0]);collar.userData.p11Generated=true;
-  collar.name='P11_Neck_Collar';collar.position.set(0,.105/root.scale.y,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
+  collar.name='P11_Neck_Collar';collar.position.set(0,.105/Math.max(1e-6,Math.abs(chestWorldScale.y)),0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
  }
  if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.16,.105,.105]);
  for(const shoulder of shoulderBones){
