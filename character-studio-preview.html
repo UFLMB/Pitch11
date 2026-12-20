@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090d12">
+<title>PITCH 11 | Character Geometry Studio</title>
+<script type="importmap">{"imports":{"three":"./vendor/three/build/three.module.js","three/addons/":"./vendor/three/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#111a24;--line:#2b3949;--text:#edf3f8;--muted:#91a0b2;--gold:#d1b27c;--green:#91c77a;--red:#f08c8c}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px Inter,system-ui,sans-serif}body{padding:12px}
+header{max-width:1180px;margin:0 auto 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;letter-spacing:.16em}.brand small{display:block;margin-top:4px;color:var(--muted);font-size:9px}.status{max-width:55%;color:var(--muted);font-size:10px;text-align:right}
+main{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(290px,.75fr);gap:12px}.viewer,.panel{min-width:0;border:1px solid var(--line);border-radius:14px;background:var(--panel)}.viewer{position:relative;min-height:620px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#263849,#0b1119 72%)}#stage{position:absolute;inset:0}#stage canvas{display:block;width:100%;height:100%;touch-action:none}.viewer-tools{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:center;flex-wrap:wrap;gap:6px;pointer-events:none}.viewer-tools button{pointer-events:auto}
+.panel{padding:14px;max-height:calc(100vh - 90px);overflow:auto}.eyebrow{color:var(--gold);font-size:9px;font-weight:850;letter-spacing:.16em}.title{font-size:19px;font-weight:850;margin:5px 0 7px}.intro{font-size:11px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+.section{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.section h2{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#c3ced9;margin:0 0 9px}
+button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735;color:var(--text);padding:10px 12px;font-size:10px;font-weight:800;cursor:pointer;min-height:38px}button.primary{border-color:#9d8046;background:linear-gradient(180deg,#6b5731,#382d1b);color:#fff0c9}button:disabled{opacity:.45;cursor:not-allowed}
+.field{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;margin:10px 0;color:#cbd5e1;font-size:11px}.field input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--gold)}.field input[type=color]{width:42px;height:30px;padding:2px;border:1px solid var(--line);border-radius:7px;background:#0b1119}.field select{grid-column:1/-1;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#0b1119;color:var(--text)}
+.row{display:flex;gap:7px;flex-wrap:wrap}.row>*{flex:1}.notice{padding:9px 10px;border:1px solid #35495c;border-radius:9px;background:#0c151e;color:#c4d2df;font-size:10px;line-height:1.5}.metric{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #263341;font-size:10px}.metric span{color:var(--muted)}.good{color:var(--green)}.warn{color:var(--gold)}.error{color:var(--red);font-size:10px;line-height:1.5;white-space:pre-wrap;margin-top:8px}
+@media(max-width:820px){body{padding:8px}header{margin-bottom:8px}.brand{font-size:12px}.status{font-size:9px}main{grid-template-columns:1fr}.viewer{min-height:48vh;min-height:48dvh}.panel{max-height:none;padding:12px}.title{font-size:17px}}
+</style>
+</head>
+<body>
+<header><div class="brand">PITCH 11<small>SEMI-REALISTIC CHARACTER GEOMETRY · BROWSER-BASED</small></div><div class="status" id="status">LOADING MIXAMO RIG SOURCE…</div></header>
+<main>
+<section class="viewer"><div id="stage"></div><div class="viewer-tools"><button data-view="front">FRONT</button><button data-view="back">BACK</button><button data-view="left">LEFT</button><button data-view="right">RIGHT</button><button id="reset">RESET</button></div></section>
+<aside class="panel">
+<div class="eyebrow">PITCH 11 · CHARACTER TOOLS</div><div class="title">Character Geometry Studio</div>
+<p class="intro">Generate a lightweight, semi-realistic editable 3D football character directly in the browser. The existing Mixamo skeleton is retained as the animation reference. The source FBX is never overwritten.</p>
+<div class="section"><h2>Character source</h2><div class="notice" id="sourceInfo">Loading the verified project Mixamo FBX… You can also load a local FBX file.</div><div class="row" style="margin-top:8px"><label class="file-label">LOAD FBX<input id="file" type="file" accept=".fbx,application/octet-stream" hidden></label><button id="reload">RELOAD PROJECT SOURCE</button></div></div>
+<div class="section"><h2>Body shape</h2>
+<label class="field">Build <select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="strong">Strong</option></select></label>
+<label class="field">Overall proportions <output id="proportionValue">100%</output><input id="proportion" type="range" min="90" max="110" step="1" value="100"></label>
+<label class="field">Mesh detail <output id="detailValue">Standard</output><input id="detail" type="range" min="6" max="14" step="2" value="10"></label>
+</div>
+<div class="section"><h2>Materials · editable</h2>
+<label class="field">Skin <input id="skin" type="color" value="#a96f50"></label>
+<label class="field">Shirt <input id="shirt" type="color" value="#2869dc"></label>
+<label class="field">Shorts <input id="shorts" type="color" value="#e7e9ed"></label>
+<label class="field">Socks <input id="socks" type="color" value="#e7e9ed"></label>
+<label class="field">Boots <input id="boots" type="color" value="#20252c"></label>
+</div>
+<div class="section"><h2>Rig / mesh report</h2><div id="report" class="notice">Waiting for the Mixamo source.</div></div>
+<div class="section"><h2>Animation deformation test</h2><div class="row"><button id="idleTest" disabled>PLAY IDLE</button><button id="jogTest" disabled>PLAY JOG</button><button id="stopTest" disabled>STOP</button></div><div class="notice" style="margin-top:8px">Uses the project's own Mixamo animation clips and the same bone-name normalization as the match renderer.</div></div>
+<div class="section"><h2>Own animation workshop</h2>
+<label class="field">Clip name <input id="clipName" value="P11_Custom_Animation" maxlength="64"></label>
+<label class="field">Duration <output id="durationValue">2.0 s</output><input id="clipDuration" type="range" min="0.5" max="10" step="0.1" value="2"></label>
+<label class="field">Selected bone <select id="boneSelect" disabled><option>Generate a character first</option></select></label>
+<label class="field">Timeline <output id="timeValue">0.00 s</output><input id="timeline" type="range" min="0" max="2" step="0.01" value="0" disabled></label>
+<div class="row"><button id="capturePose" class="primary" disabled>CAPTURE FULL POSE</button><button id="deletePose" disabled>DELETE POSE</button></div><div class="row" style="margin-top:7px"><button id="addKey" disabled>ADD SELECTED BONE</button><button id="deleteKey" disabled>DELETE BONE KEY</button></div>
+<label class="field">Rotation X <output id="rotXValue">0°</output><input id="rotX" type="range" min="-180" max="180" step="1" value="0" disabled></label>
+<label class="field">Rotation Y <output id="rotYValue">0°</output><input id="rotY" type="range" min="-180" max="180" step="1" value="0" disabled></label>
+<label class="field">Rotation Z <output id="rotZValue">0°</output><input id="rotZ" type="range" min="-180" max="180" step="1" value="0" disabled></label>
+<div class="row"><button id="playCustom" disabled>PLAY CUSTOM</button><button id="stopCustom" disabled>STOP</button></div>
+<div id="keyList" class="notice" style="margin-top:8px">No keyframes yet. Select a bone, pose it, then add a keyframe.</div>
+<div class="row" style="margin-top:8px"><button id="saveAnimation" disabled>SAVE ANIMATION JSON</button><label class="file-label">LOAD ANIMATION JSON<input id="loadAnimation" type="file" accept=".json,application/json" hidden></label></div>
+<button class="primary" id="exportAnimation" disabled style="width:100%;margin-top:8px">EXPORT ANIMATED CHARACTER GLB</button>
+</div>
+<div class="section"><h2>Export</h2><div class="notice">Exports a GLB containing the generated skinned mesh and the retained Mixamo bone hierarchy. This is an experimental first-pass geometry generator; inspect deformation before using it in a match.</div><div class="row" style="margin-top:9px"><button class="primary" id="generate" disabled>GENERATE MESH</button><button class="primary" id="export" disabled>EXPORT GLB</button></div><div class="error" id="error" role="alert"></div></div>
+<div class="section"><div class="notice">No Blender, external modelling application, game-runtime replacement, or production asset overwrite is used by this tool.</div></div>
+</aside>
+</main>
+<script type="module">
+import * as THREE from 'three';
+import {createProceduralCharacterGeometry} from './engine/procedural-character-geometry.mjs';
+import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
+import {normalizeMixamoTrackTargets} from './engine/mixamo-track-binding.mjs';
+
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1119);
+const camera=new THREE.PerspectiveCamera(36,1,.01,100);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;$('stage').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x263342,2));const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0x8db8ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.target.set(0,.9,0);
+const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null,previewMixer=null,previewAction=null,customMixer=null,customAction=null;
+let customKeys=new Map(),customPlaying=false;
+const previewClips=new Map();const clock=new THREE.Clock();
+const status=$('status'),error=$('error');
+function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
+function setStatus(s){status.textContent=s}
+function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
+function clearWorking(){
+ if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}
+ if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}
+ if(workingRoot){
+  const geometries=new Set(),materials=new Set();
+  workingRoot.traverse(node=>{
+   if(!node.userData?.p11Generated)return;
+   if(node.geometry)geometries.add(node.geometry);
+   const list=Array.isArray(node.material)?node.material:[node.material];
+   for(const material of list)if(material)materials.add(material);
+  });
+  geometries.forEach(geometry=>geometry.dispose());
+  materials.forEach(material=>material.dispose());
+  scene.remove(workingRoot);workingRoot=null;
+ }
+ generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();
+}
+function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
+function addGeometryParts(root){
+ const result=createProceduralCharacterGeometry(root,{
+  style:$('build').value,
+  proportion:Number($('proportion').value)/100,
+  radialSegments:Number($('detail').value),
+  skinColor:$('skin').value,
+  shirtColor:$('shirt').value,
+  shortsColor:$('shorts').value,
+  socksColor:$('socks').value,
+  bootsColor:$('boots').value,
+  hairColor:'#302722'
+ });
+ bones=result.bones;
+ boneIndex=result.boneIndex;
+ return result;
+}
+function generate(){
+ if(!sourceRoot)return;
+ error.textContent='';clearWorking();
+ const root=cloneSkeleton(sourceRoot);root.name='P11_Editable_Character';
+ const box=new THREE.Box3().setFromObject(root),height=box.max.y-box.min.y;
+ if(!(height>.5))throw new Error('The source character has invalid dimensions.');
+ root.scale.multiplyScalar(1.8/height);root.updateMatrixWorld(true);
+ root.traverse(o=>{if(o.isMesh)o.visible=false;});
+ const result=addGeometryParts(root);
+ const rawBounds=new THREE.Box3().setFromBufferAttribute(result.mesh.geometry.getAttribute('position'));
+ const rawSize=rawBounds.getSize(new THREE.Vector3());
+ const skeletonBounds=new THREE.Box3();
+ for(const bone of bones)skeletonBounds.expandByPoint(bone.getWorldPosition(new THREE.Vector3()));
+ const skeletonSize=skeletonBounds.getSize(new THREE.Vector3());
+ result.mesh.computeBoundingBox();
+ const skinnedSize=result.mesh.boundingBox?.getSize(new THREE.Vector3())||new THREE.Vector3();
+ result.debug={...result.debug,rootScale:root.scale.x,rawSize,skeletonSize,skinnedSize};
+ workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
+ lastReport=result;
+ $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Skinned geometry parts</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached anatomy / clothing forms</span><strong>'+result.details+'</strong></div><div class="metric"><span>Visible mesh objects</span><strong>1</strong></div><div class="metric"><span>Material groups / draw calls</span><strong>'+(result.debug.materialGroups||result.materials.length)+'</strong></div><div class="metric"><span>Skeleton span · world</span><strong>'+skeletonSize.x.toFixed(2)+' × '+skeletonSize.y.toFixed(2)+' × '+skeletonSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Raw mesh bounds · local</span><strong>'+rawSize.x.toFixed(2)+' × '+rawSize.y.toFixed(2)+' × '+rawSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Skinned bounds · local</span><strong>'+skinnedSize.x.toFixed(2)+' × '+skinnedSize.y.toFixed(2)+' × '+skinnedSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Root scale</span><strong>'+root.scale.x.toFixed(5)+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
+ $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;populateBoneSelect();setAnimationControls(true);setStatus('GENERATED · '+result.segments+' SKINNED GEOMETRY PARTS');
+}
+async function loadSource(fileOrUrl){
+ setStatus('LOADING MIXAMO SOURCE…');error.textContent='';$('generate').disabled=true;$('export').disabled=true;
+ try{
+  const objectUrl=fileOrUrl instanceof File?URL.createObjectURL(fileOrUrl):null;
+  const root=await loader.loadAsync(objectUrl||fileOrUrl);
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+  sourceRoot=root;customKeys=new Map();clearWorking();root.updateMatrixWorld(true);
+  const stats={bones:0,skinned:0};root.traverse(o=>{if(o.isBone)stats.bones++;if(o.isSkinnedMesh)stats.skinned++;});
+  if(!stats.bones||!stats.skinned)throw new Error('Source must contain a skinned mesh and named bones.');
+  $('sourceInfo').textContent='Mixamo source loaded · '+stats.bones+' bones · '+stats.skinned+' skinned mesh(es). Original source remains unchanged.';
+  $('generate').disabled=false;setStatus('MIXAMO RIG READY · '+stats.bones+' BONES');frame(root);generate();
+ }catch(e){setStatus('SOURCE LOAD FAILED');error.textContent=e?.message||String(e);$('sourceInfo').textContent='Could not load the source rig. Use LOAD FBX to select a local Mixamo FBX.';}
+}
+$('file').addEventListener('change',e=>{const file=e.target.files?.[0];if(file)loadSource(file);});
+$('reload').addEventListener('click',()=>loadSource('https://media.githubusercontent.com/media/UFLMB/Pitch11/experiment/character-model-system/input/player-model-candidate/character.fbx'));
+$('generate').addEventListener('click',()=>{try{generate()}catch(e){error.textContent=e?.message||String(e)}});
+for(const id of ['build','proportion','detail','skin','shirt','shorts','socks','boots'])$(id).addEventListener('input',()=>{
+ $('proportionValue').textContent=$('proportion').value+'%';$('detailValue').textContent=Number($('detail').value)<=8?'Standard':'High';
+ if(sourceRoot){try{generate()}catch(e){error.textContent=e?.message||String(e)}}
+});
+$('export').addEventListener('click',async()=>{
+ if(!workingRoot||!generatedMesh)return;
+ error.textContent='';setStatus('EXPORTING GLB…');
+ try{
+  workingRoot.updateMatrixWorld(true);
+  const exporter=new GLTFExporter();
+  const result=await new Promise((resolve,reject)=>exporter.parse(workingRoot,resolve,reject,{binary:true,onlyVisible:true,trs:false}));
+  const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='PITCH11_Editable_Character.glb';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  setStatus('GLB EXPORTED · '+Math.round(blob.size/1024)+' KB');
+ }catch(e){setStatus('EXPORT FAILED');error.textContent=e?.message||String(e);}
+});
+async function playPreviewClip(file){
+ if(!workingRoot)return;
+ error.textContent='';
+ try{
+  let sourceClip=previewClips.get(file);
+  if(!sourceClip){
+   const animationRoot=await loader.loadAsync('https://media.githubusercontent.com/media/UFLMB/Pitch11/experiment/character-model-system/input/player-package/'+encodeURIComponent(file));
+   sourceClip=animationRoot.animations?.[0];
+   if(!sourceClip)throw new Error('The selected Mixamo FBX contains no animation clip.');
+   previewClips.set(file,sourceClip);
+  }
+  const normalized=normalizeMixamoTrackTargets(bones.map(b=>b.name),sourceClip.tracks);
+  if(!normalized.trackCount||normalized.unresolved.length||normalized.ambiguous.length){
+   throw new Error('Mixamo animation binding failed: '+normalized.unresolved.length+' unresolved, '+normalized.ambiguous.length+' ambiguous tracks.');
+  }
+  if(customMixer)stopCustomAnimation();if(previewMixer)previewMixer.stopAllAction();
+  previewMixer=new THREE.AnimationMixer(workingRoot);
+  const clip=new THREE.AnimationClip(sourceClip.name,sourceClip.duration,normalized.tracks);
+  previewAction=previewMixer.clipAction(clip);previewAction.reset();previewAction.setLoop(THREE.LoopRepeat,Infinity);previewAction.play();
+  $('stopTest').disabled=false;setStatus('ANIMATION TEST · '+file.toUpperCase());
+ }catch(e){error.textContent=e?.message||String(e);setStatus('ANIMATION TEST FAILED');}
+}
+$('idleTest').addEventListener('click',()=>playPreviewClip('offensive idle.fbx'));
+$('jogTest').addEventListener('click',()=>playPreviewClip('jog forward.fbx'));
+$('stopTest').addEventListener('click',()=>{if(previewMixer)previewMixer.stopAllAction();previewAction=null;$('stopTest').disabled=true;setStatus('ANIMATION TEST STOPPED');});
+
+function setAnimationControls(enabled){
+ for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
+ $('stopCustom').disabled=true;
+}
+function populateBoneSelect(){
+ const select=$('boneSelect');select.innerHTML='';
+ bones.forEach((bone,index)=>{const option=document.createElement('option');option.value=String(index);option.textContent=bone.name||('Bone '+index);select.appendChild(option)});
+ syncPoseControls();
+}
+function selectedBone(){return bones[Number($('boneSelect').value)]||null}
+function syncPoseControls(){
+ const bone=selectedBone();if(!bone)return;
+ const euler=new THREE.Euler().setFromQuaternion(bone.quaternion,'XYZ');
+ for(const [id,value] of [['rotX',THREE.MathUtils.radToDeg(euler.x)],['rotY',THREE.MathUtils.radToDeg(euler.y)],['rotZ',THREE.MathUtils.radToDeg(euler.z)]]){
+  $(id).value=String(Math.round(value));$(id+'Value').textContent=Math.round(value)+'°';
+ }
+}
+function applyPoseControls(){
+ const bone=selectedBone();if(!bone)return;
+ bone.rotation.set(THREE.MathUtils.degToRad(Number($('rotX').value)),THREE.MathUtils.degToRad(Number($('rotY').value)),THREE.MathUtils.degToRad(Number($('rotZ').value)),'XYZ');
+ for(const id of ['rotX','rotY','rotZ'])$(id+'Value').textContent=$(id).value+'°';
+}
+function currentTime(){return Number($('timeline').value)}
+function renderKeyList(){
+ const host=$('keyList');const bone=selectedBone();const keys=bone?customKeys.get(bone.name)||[]:[];
+ if(!keys.length){host.textContent='No keyframes for this bone yet. Pose it and press ADD KEYFRAME.';return;}
+ host.innerHTML=keys.slice().sort((a,b)=>a.time-b.time).map(k=>'<div class="metric"><span>'+k.time.toFixed(2)+' s</span><strong>Rotation '+k.rotation.map(v=>Math.round(THREE.MathUtils.radToDeg(v))+'°').join(' / ')+'</strong></div>').join('');
+}
+function makeBoneKey(bone,time){return{time,position:bone.position.toArray(),quaternion:bone.quaternion.toArray(),rotation:[bone.rotation.x,bone.rotation.y,bone.rotation.z]};}
+function upsertBoneKey(bone,time){
+ const list=customKeys.get(bone.name)||[],key=makeBoneKey(bone,time),at=list.findIndex(k=>Math.abs(k.time-time)<.001);
+ if(at>=0)list[at]=key;else list.push(key);list.sort((a,b)=>a.time-b.time);customKeys.set(bone.name,list);
+}
+function captureFullPose(){
+ if(!workingRoot||!bones.length)return;
+ if(customMixer)stopCustomAnimation();applyPoseControls();workingRoot.updateMatrixWorld(true);
+ const time=currentTime();for(const bone of bones)upsertBoneKey(bone,time);
+ renderKeyList();$('deletePose').disabled=false;$('deleteKey').disabled=false;
+ setStatus('FULL POSE CAPTURED · '+bones.length+' BONES · '+time.toFixed(2)+' S');
+}
+function addKeyframe(){const bone=selectedBone();if(!bone)return;applyPoseControls();upsertBoneKey(bone,currentTime());renderKeyList();$('deleteKey').disabled=false;}
+function deleteKeyframe(){
+ const bone=selectedBone();if(!bone)return;
+ const list=customKeys.get(bone.name)||[],time=currentTime(),at=list.findIndex(k=>Math.abs(k.time-time)<.025);
+ if(at>=0)list.splice(at,1);if(!list.length)customKeys.delete(bone.name);renderKeyList();
+}
+function deleteFullPose(){
+ const time=currentTime();let removed=0;
+ for(const [name,list] of customKeys){const kept=list.filter(k=>Math.abs(k.time-time)>=.025);removed+=list.length-kept.length;if(kept.length)customKeys.set(name,kept);else customKeys.delete(name);}
+ renderKeyList();setStatus(removed?'POSE DELETED · '+removed+' BONE KEYS':'NO POSE AT THIS TIME');
+}
+function buildCustomClip(){
+ const duration=Number($('clipDuration').value),tracks=[];
+ for(const [name,keysRaw] of customKeys){
+  const bone=bones.find(b=>b.name===name);if(!bone)continue;
+  const keys=keysRaw.slice().sort((a,b)=>a.time-b.time);if(!keys.length)continue;
+  const times=[],positions=[],quaternions=[];
+  const first=keys[0],last=keys[keys.length-1];
+  if(first.time>0){times.push(0);positions.push(...first.position);quaternions.push(...first.quaternion);}
+  for(const key of keys){times.push(key.time);positions.push(...key.position);quaternions.push(...key.quaternion);}
+  if(last.time<duration){times.push(duration);positions.push(...last.position);quaternions.push(...last.quaternion);}
+  if(times.length<2)continue;
+  tracks.push(new THREE.VectorKeyframeTrack(name+'.position',times,positions));
+  tracks.push(new THREE.QuaternionKeyframeTrack(name+'.quaternion',times,quaternions));
+ }
+ if(!tracks.length)throw new Error('Add at least two keyframes at different times to create an animation.');
+ return new THREE.AnimationClip($('clipName').value.trim()||'P11_Custom_Animation',duration,tracks);
+}
+function playCustomAnimation(){
+ try{
+  const clip=buildCustomClip();if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}$('stopTest').disabled=true;if(customMixer)customMixer.stopAllAction();
+  customMixer=new THREE.AnimationMixer(workingRoot);customAction=customMixer.clipAction(clip);customAction.reset();customAction.setLoop(THREE.LoopRepeat,Infinity);customAction.play();
+  $('stopCustom').disabled=false;setStatus('CUSTOM ANIMATION · '+clip.name.toUpperCase());
+ }catch(e){error.textContent=e.message||String(e);}
+}
+function stopCustomAnimation(){if(customMixer)customMixer.stopAllAction();customAction=null;$('stopCustom').disabled=true;setStatus('CUSTOM ANIMATION STOPPED');}
+function animationData(){
+ return{format:'PITCH11_ANIMATION_V1',name:$('clipName').value,duration:Number($('clipDuration').value),skeleton:bones.map(b=>b.name),tracks:[...customKeys].map(([bone,keys])=>({bone,keys}))};
+}
+function saveAnimationJson(){
+ const data=animationData(),blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=(data.name.replace(/[^a-z0-9_-]+/gi,'_')||'P11_Custom_Animation')+'.json';a.click();URL.revokeObjectURL(url);
+}
+async function loadAnimationJson(file){
+ if(file.size>2*1024*1024)throw new Error('Animation JSON is larger than the 2 MB safety limit.');
+ const data=JSON.parse(await file.text());
+ if(data.format!=='PITCH11_ANIMATION_V1'||!Array.isArray(data.tracks))throw new Error('Unsupported PITCH11 animation JSON.');
+ if(data.tracks.length>bones.length)throw new Error('Animation JSON contains more tracks than this skeleton can support.');
+ const duration=THREE.MathUtils.clamp(Number(data.duration)||2,.5,10);
+ const known=new Set(bones.map(b=>b.name)),next=new Map();
+ for(const track of data.tracks){
+  if(!known.has(track.bone)||!Array.isArray(track.keys))continue;
+  if(track.keys.length>2000)throw new Error('An animation bone contains too many keyframes.');
+  const valid=[];
+  for(const key of track.keys){
+   const time=Number(key.time),position=key.position,quaternion=key.quaternion;
+   if(!Number.isFinite(time)||time<0||time>duration||!Array.isArray(position)||position.length!==3||!Array.isArray(quaternion)||quaternion.length!==4)continue;
+   const p=position.map(Number),q=quaternion.map(Number);
+   if(!p.every(Number.isFinite)||!q.every(Number.isFinite))continue;
+   const rotation=new THREE.Quaternion(...q);
+   if(rotation.lengthSq()<1e-10)continue;
+   rotation.normalize();
+   valid.push({time,position:p,quaternion:rotation.toArray(),rotation:new THREE.Euler().setFromQuaternion(rotation,'XYZ').toArray().slice(0,3)});
+  }
+  valid.sort((a,b)=>a.time-b.time);
+  const unique=[];
+  for(const key of valid){if(unique.length&&Math.abs(unique[unique.length-1].time-key.time)<.001)unique[unique.length-1]=key;else unique.push(key);}
+  if(unique.length)next.set(track.bone,unique);
+ }
+ if(!next.size)throw new Error('The animation JSON contains no valid keyframes for this skeleton.');
+ customKeys=next;
+ $('clipName').value=String(data.name||'P11_Custom_Animation').slice(0,64);
+ $('clipDuration').value=String(duration);$('durationValue').textContent=duration.toFixed(1)+' s';
+ $('timeline').max=String(duration);$('timeline').value='0';$('timeValue').textContent='0.00 s';
+ evaluateCustomPose(0);syncPoseControls();renderKeyList();
+}
+async function exportAnimatedCharacter(){
+ try{
+  const clip=buildCustomClip();if(!workingRoot)throw new Error('Generate a character first.');
+  const exporter=new GLTFExporter();setStatus('EXPORTING CUSTOM ANIMATION GLB…');
+  const result=await new Promise((resolve,reject)=>exporter.parse(workingRoot,resolve,reject,{binary:true,onlyVisible:true,trs:false,animations:[clip]}));
+  const blob=new Blob([result],{type:'model/gltf-binary'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=(clip.name.replace(/[^a-z0-9_-]+/gi,'_')||'P11_Custom_Animation')+'.glb';a.click();URL.revokeObjectURL(url);
+  setStatus('CUSTOM ANIMATION GLB EXPORTED');
+ }catch(e){error.textContent=e.message||String(e);setStatus('ANIMATION EXPORT FAILED');}
+}
+$('boneSelect').addEventListener('change',()=>{syncPoseControls();renderKeyList();});
+for(const id of ['rotX','rotY','rotZ'])$(id).addEventListener('input',applyPoseControls);
+function evaluateCustomPose(time){
+ for(const [name,raw] of customKeys){
+  const bone=bones.find(b=>b.name===name);if(!bone)continue;
+  const keys=raw.slice().sort((a,b)=>a.time-b.time);if(!keys.length)continue;
+  let a=keys[0],b=keys[keys.length-1];
+  if(time<=a.time)b=a;else if(time>=b.time)a=b;else{for(let i=0;i<keys.length-1;i++){if(time>=keys[i].time&&time<=keys[i+1].time){a=keys[i];b=keys[i+1];break;}}}
+  const span=b.time-a.time,t=span>1e-6?THREE.MathUtils.clamp((time-a.time)/span,0,1):0;
+  bone.position.fromArray(a.position).lerp(new THREE.Vector3().fromArray(b.position),t);
+  const qa=new THREE.Quaternion().fromArray(a.quaternion),qb=new THREE.Quaternion().fromArray(b.quaternion);
+  bone.quaternion.copy(qa.slerp(qb,t));
+ }
+}
+$('timeline').addEventListener('input',()=>{$('timeValue').textContent=currentTime().toFixed(2)+' s';if(customMixer)stopCustomAnimation();evaluateCustomPose(currentTime());syncPoseControls();renderKeyList();});
+$('clipDuration').addEventListener('input',()=>{const d=Number($('clipDuration').value);$('durationValue').textContent=d.toFixed(1)+' s';$('timeline').max=String(d);if(currentTime()>d)$('timeline').value=String(d);$('timeValue').textContent=currentTime().toFixed(2)+' s';});
+$('capturePose').addEventListener('click',captureFullPose);$('deletePose').addEventListener('click',deleteFullPose);$('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
+$('playCustom').addEventListener('click',playCustomAnimation);$('stopCustom').addEventListener('click',stopCustomAnimation);
+$('saveAnimation').addEventListener('click',saveAnimationJson);$('exportAnimation').addEventListener('click',exportAnimatedCharacter);
+$('loadAnimation').addEventListener('change',async e=>{try{if(e.target.files?.[0])await loadAnimationJson(e.target.files[0]);}catch(err){error.textContent=err.message||String(err)}});
+function setView(view){
+ const b=new THREE.Box3().setFromObject(workingRoot||sourceRoot||new THREE.Group()),c=b.getCenter(new THREE.Vector3()),d=Math.max(2.6,b.getSize(new THREE.Vector3()).y*1.7);
+ const p={front:[0,c.y,d],back:[0,c.y,-d],left:[-d,c.y,0],right:[d,c.y,0]}[view]||[0,c.y,d];camera.position.set(c.x+p[0],p[1],c.z+p[2]);controls.target.copy(c);controls.update();
+}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>setView(b.dataset.view)));
+$('reset').addEventListener('click',()=>{if(workingRoot||sourceRoot)frame(workingRoot||sourceRoot)});
+function animate(){requestAnimationFrame(animate);const delta=Math.min(clock.getDelta(),.05);if(previewMixer)previewMixer.update(delta);if(customMixer)customMixer.update(delta);controls.update();renderer.render(scene,camera)}animate();
+loadSource('https://media.githubusercontent.com/media/UFLMB/Pitch11/experiment/character-model-system/input/player-model-candidate/character.fbx');
+</script>
+</body>
+</html>
