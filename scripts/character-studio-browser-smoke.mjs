@@ -11,16 +11,23 @@ const browser = await chromium.launch({
 
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
-  const pageErrors = [];
+  const pageErrors = [], consoleErrors = [], failedRequests = [];
   page.on("pageerror", error => pageErrors.push(error.message));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
+  page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + (request.failure()?.errorText || "request failed")));
   await page.goto(new URL("character-studio.html", baseUrl).href, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => {
     const status = document.querySelector("#status")?.textContent || "";
     const report = document.querySelector("#report")?.textContent || "";
-    return status.startsWith("GENERATED") && /Skeleton bones/.test(report);
+    return status.startsWith("GENERATED") || status.startsWith("SOURCE LOAD FAILED");
   }, undefined, { timeout: 60000 });
 
+  const status = await page.locator("#status").innerText();
   const report = await page.locator("#report").innerText();
+  if (!status.startsWith("GENERATED")) {
+    const details = await page.locator("#error").innerText();
+    throw new Error("Character source did not generate. Status: " + status + "\\nDetails: " + details + "\\nPage errors: " + pageErrors.join(" | ") + "\\nConsole errors: " + consoleErrors.join(" | ") + "\\nFailed requests: " + failedRequests.join(" | "));
+  }
   assert.match(report, /Skeleton bones\s*\d+/);
   assert.match(report, /Generated segments\s*[1-9]\d*/);
   assert.match(report, /Vertices\s*[1-9]\d*/);
@@ -49,7 +56,8 @@ try {
   assert.ok(downloadPath, "Animated GLB download should be materialized by Chromium.");
   assert.match(download.suggestedFilename(), /\.glb$/i);
 
-  assert.deepEqual(pageErrors, [], "Character Studio must not emit uncaught browser errors.");
+  assert.deepEqual(pageErrors, [], "Character Studio must not emit uncaught browser errors: " + pageErrors.join(" | "));
+  assert.deepEqual(failedRequests, [], "Character Studio must not fail local asset requests: " + failedRequests.join(" | "));
   console.log("Character Studio browser smoke test passed: FBX rig load, generated skinned mesh, Mixamo idle preview, custom pose authoring, animation playback, and GLB download.");
 } finally {
   await browser.close();
