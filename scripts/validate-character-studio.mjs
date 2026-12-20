@@ -148,7 +148,7 @@ for (const token of stateTokens) {
 const officialRendererTokens = [
   "mapLegacyOfficials(context.officials, alpha)",
   "this.officialCount = officialStates.length",
-  "state.officialType || !this.generatedKitPromise",
+  "if (state.officialType) return;",
   "player.officialKit?.[part]",
   "get renderedOfficialCount()"
 ];
