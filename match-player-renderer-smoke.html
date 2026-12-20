@@ -86,6 +86,14 @@
         throw new Error("Referee shirt material did not use the official kit color.");
       }
 
+      // Officials can be toggled off and on without leaving stale 3D models behind.
+      renderer.update(legacyPlayers, null, 1, 1 / 60, {});
+      if (renderer.count !== 22 || renderer.officialCount !== 0 || renderer.renderedOfficialCount !== 0) {
+        throw new Error("Hiding officials must remove their 3D clones cleanly.");
+      }
+      renderer.update(legacyPlayers, null, 1, 1 / 60, context);
+      if (renderer.count !== 26 || renderer.officialCount !== 4) throw new Error("Officials did not return after being re-enabled.");
+
       await renderer.animationLoadPromise;
       if (!renderer.loadedClipNames.some(name => /offensive idle/i.test(name))) {
         throw new Error("The shared procedural rig did not bind the Mixamo idle clip.");
