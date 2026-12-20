@@ -77,7 +77,8 @@ for (const token of [
   "Skinned bounds · local",
   "bodyRadius(bone.name,style,scale)",
   "rootInverse,worldMatrix",
-  "const inverseRootScale=",
+  "const headWorldScale=",
+  "const boneWorldScale=",
   "node.userData?.p11Generated",
   "geometries.forEach(geometry=>geometry.dispose())",
   "materials.forEach(material=>material.dispose())"
