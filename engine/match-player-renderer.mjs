@@ -674,10 +674,17 @@ export class MatchPlayerRenderer {
         if (entry.customAnimationDataRef !== customData || entry.customAnimationToken !== customToken) {
           entry.customAnimationDataRef = customData;
           entry.customAnimationToken = customToken;
-          entry.customAnimationClip = createCustomCharacterAnimationClip(customData, [...entry.bones.values()]);
+          try {
+            entry.customAnimationClip = createCustomCharacterAnimationClip(customData, [...entry.bones.values()]);
+            entry.customAnimationError = "";
+          } catch (error) {
+            entry.customAnimationClip = null;
+            entry.customAnimationError = error instanceof Error ? error.message : String(error);
+          }
         }
         clip = entry.customAnimationClip;
-      } else if (this.modelSource === "mixamo-fbx") {
+      }
+      if (!clip && this.modelSource === "mixamo-fbx") {
         if (state.manualClipFile) {
           clip = this.clipCache.get(state.manualClipFile) || null;
           if (!clip) this.loadMixamoClip(state.manualClipFile).catch(() => {});
