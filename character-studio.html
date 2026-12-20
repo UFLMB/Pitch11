@@ -319,9 +319,17 @@ function generate(){
  root.scale.multiplyScalar(1.8/height);root.updateMatrixWorld(true);
  root.traverse(o=>{if(o.isMesh)o.visible=false;});
  const result=addGeometryParts(root);
+ const rawBounds=new THREE.Box3().setFromBufferAttribute(result.mesh.geometry.getAttribute('position'));
+ const rawSize=rawBounds.getSize(new THREE.Vector3());
+ const skeletonBounds=new THREE.Box3();
+ for(const bone of bones)skeletonBounds.expandByPoint(bone.getWorldPosition(new THREE.Vector3()));
+ const skeletonSize=skeletonBounds.getSize(new THREE.Vector3());
+ result.mesh.computeBoundingBox();
+ const skinnedSize=result.mesh.boundingBox?.getSize(new THREE.Vector3())||new THREE.Vector3();
+ result.debug={rootScale:root.scale.x,rawSize,skeletonSize,skinnedSize};
  workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
  lastReport=result;
- $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached anatomy / clothing forms</span><strong>'+result.details+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
+ $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached anatomy / clothing forms</span><strong>'+result.details+'</strong></div><div class="metric"><span>Skeleton span · world</span><strong>'+skeletonSize.x.toFixed(2)+' × '+skeletonSize.y.toFixed(2)+' × '+skeletonSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Raw mesh bounds · local</span><strong>'+rawSize.x.toFixed(2)+' × '+rawSize.y.toFixed(2)+' × '+rawSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Skinned bounds · local</span><strong>'+skinnedSize.x.toFixed(2)+' × '+skinnedSize.y.toFixed(2)+' × '+skinnedSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Root scale</span><strong>'+root.scale.x.toFixed(5)+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
  $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;populateBoneSelect();setAnimationControls(true);setStatus('GENERATED · '+result.segments+' RIGGED BODY SEGMENTS');
 }
 async function loadSource(fileOrUrl){
