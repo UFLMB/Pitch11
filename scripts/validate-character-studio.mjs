@@ -74,7 +74,7 @@ for (const token of [
   "P11_Boot_Sole",
   "result.mesh.computeBoundingBox()",
   "Skeleton span · world",
-  "Skinned bounds · local"
+  "Skinned bounds · local",
   "bodyRadius(bone.name,style,scale)",
   "rootInverse,worldMatrix",
   "const inverseRootScale=",
