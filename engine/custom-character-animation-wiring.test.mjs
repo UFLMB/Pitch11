@@ -10,6 +10,9 @@ test("match entry point exposes custom animation assignment and clear operations
   assert.match(index, /player\.customAnimationData=documentData/);
   assert.match(index, /player\.customAnimationToken=revision/);
   assert.match(index, /window\.P11ClearCustomCharacterAnimation=/);
+  assert.match(index, /p11AnimationImport\.accept="\.json,application\/json"/);
+  assert.match(index, /p11AnimationLoad\.addEventListener\("click",\(\)=>p11AnimationImport\.click\(\)\)/);
+  assert.match(index, /window\.P11SetCustomCharacterAnimation\(documentData,"all"\)/);
 });
 
 test("legacy player mapping forwards custom animation data to the skinned renderer", async () => {
