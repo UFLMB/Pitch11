@@ -33,7 +33,8 @@ try {
   const setRange = (selector, value) => page.locator(selector).evaluate((element, nextValue) => {
     element.value = String(nextValue);
     element.dispatchEvent(new Event("input", { bubbles: true }));
-  }, value);\n  await setRange("#timeline", 0);
+  }, value);
+  await setRange("#timeline", 0);
   await page.locator("#capturePose").click();
   await setRange("#timeline", 1);
   await setRange("#rotX", 25);
