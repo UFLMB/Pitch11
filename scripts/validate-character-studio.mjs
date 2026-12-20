@@ -31,7 +31,14 @@ for (const token of [
   "new THREE.Skeleton(bones)",
   "skinWeights.push(1-t,t,0,0)",
   "new GLTFExporter()",
-  "PITCH11_Editable_Character.glb"
+  "PITCH11_Editable_Character.glb",
+  "Own animation workshop",
+  "new THREE.AnimationMixer(workingRoot)",
+  "new THREE.VectorKeyframeTrack",
+  "new THREE.QuaternionKeyframeTrack",
+  "PITCH11_ANIMATION_V1",
+  "animations:[clip]",
+  "evaluateCustomPose"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
