@@ -66,61 +66,95 @@ function setStatus(s){status.textContent=s}
 function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
 function clearWorking(){if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;}
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
-function materialIndex(name){const n=normalizeName(name);if(/head|neck|arm|forearm|hand|finger|thumb|shoulder/.test(n))return 0;if(/upleg|thigh|hips|pelvis/.test(n))return 2;if(/leg|calf|shin/.test(n))return 3;if(/foot|toe/.test(n))return 4;if(/spine|chest/.test(n))return 1;return 0;}
-function bodyRadius(name,style,scale){const n=normalizeName(name);let r=.045;if(/head/.test(n))r=.105;else if(/neck/.test(n))r=.065;else if(/spine|chest/.test(n))r=.105;else if(/hips|pelvis/.test(n))r=.115;else if(/upleg|thigh/.test(n))r=.075;else if(/leg|calf|shin/.test(n))r=.052;else if(/shoulder|arm/.test(n))r=.052;else if(/forearm/.test(n))r=.043;else if(/hand/.test(n))r=.038;else if(/foot/.test(n))r=.052;else if(/finger|thumb|toe/.test(n))r=.012;if(style==='lean')r*=.88;if(style==='strong'&&/spine|chest|hips|thigh|arm/.test(n))r*=1.13;return r*scale;}
-function makeMaterial(id){return new THREE.MeshStandardMaterial({color:$(id).value,roughness:.82,metalness:0});}
+function materialIndex(name){
+ const n=normalizeName(name);
+ if(/hand|finger|thumb|head|neck/.test(n))return 0;
+ if(/foot|toe/.test(n))return 4;
+ if(/hips|pelvis|upleg|thigh/.test(n))return 2;
+ if(/leg|calf|shin/.test(n))return 3;
+ if(/spine|chest|shoulder|arm|forearm/.test(n))return 1;
+ return 0;
+}
+function bodyRadius(name,style,scale){
+ const n=normalizeName(name);let r=.045;
+ if(/head/.test(n))r=.115;
+ else if(/neck/.test(n))r=.052;
+ else if(/spine|chest/.test(n))r=.105;
+ else if(/hips|pelvis/.test(n))r=.115;
+ else if(/upleg|thigh/.test(n))r=.078;
+ else if(/leg|calf|shin/.test(n))r=.052;
+ else if(/shoulder/.test(n))r=.068;
+ else if(/arm/.test(n))r=.052;
+ else if(/forearm/.test(n))r=.043;
+ else if(/hand/.test(n))r=.04;
+ else if(/foot/.test(n))r=.055;
+ else if(/finger|thumb|toe/.test(n))r=.012;
+ if(style==='lean')r*=.88;
+ if(style==='strong'&&/spine|chest|hips|thigh|arm/.test(n))r*=1.13;
+ return r*scale;
+}
 function addGeometryParts(root){
  root.updateMatrixWorld(true);
- const list=[];root.traverse(o=>{if(o.isBone)list.push(o)});bones=list;boneIndex=new Map(list.map((b,i)=>[b,i]));
+ bones=[];root.traverse(o=>{if(o.isBone)bones.push(o)});
+ boneIndex=new Map(bones.map((b,i)=>[b,i]));
  if(!bones.length)throw new Error('The selected FBX contains no named skeleton bones.');
  const positions=[],normals=[],uvs=[],skinIndices=[],skinWeights=[],groups=[];
  const style=$('build').value,scale=Number($('proportion').value)/100,radial=Number($('detail').value);
  const materials=[makeMaterial('skin'),makeMaterial('shirt'),makeMaterial('shorts'),makeMaterial('socks'),makeMaterial('boots')];
  const rootInverse=root.matrixWorld.clone().invert();
  let vertexStart=0,segmentCount=0;
- for(const bone of bones){
-  const children=bone.children.filter(c=>c.isBone);
-  if(!children.length)continue;
-  const start=bone.getWorldPosition(new THREE.Vector3());
-  let child=null,maxDistance=0;
-  for(const candidate of children){const d=start.distanceTo(candidate.getWorldPosition(new THREE.Vector3()));if(d>maxDistance){maxDistance=d;child=candidate;}}
-  if(!child||maxDistance<.018)continue;
-  const end=child.getWorldPosition(new THREE.Vector3());
-  const midpoint=start.clone().add(end).multiplyScalar(.5);
-  const direction=end.clone().sub(start).normalize();
-  const radius=bodyRadius(bone.name,style,scale);
-  const cylinderLength=Math.max(.005,maxDistance-2*radius);
-  const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(2,Math.floor(radial/2)),radial).toNonIndexed();
-  const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
-  const worldMatrix=new THREE.Matrix4().compose(midpoint,quaternion,new THREE.Vector3(1,1,1));
-  const transform=new THREE.Matrix4().multiplyMatrices(rootInverse,worldMatrix);
-  geometry.applyMatrix4(transform);
+ function appendGeometry(geometry,material,boneA,boneB=null,start=null,end=null){
   const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv');
-  const index=boneIndex.get(bone),mat=materialIndex(bone.name);
+  const ia=boneIndex.get(boneA),ib=boneB?boneIndex.get(boneB):ia;
+  const direction=start&&end?end.clone().sub(start):null;
+  const lengthSq=direction?direction.lengthSq():0;
   for(let i=0;i<p.count;i++){
+   const local=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i));
+   const world=local.clone().applyMatrix4(root.matrixWorld);
+   let t=0;
+   if(direction&&lengthSq>1e-8)t=THREE.MathUtils.clamp(world.clone().sub(start).dot(direction)/lengthSq,0,1);
    positions.push(p.getX(i),p.getY(i),p.getZ(i));
    normals.push(n.getX(i),n.getY(i),n.getZ(i));
    uvs.push(uv.getX(i),uv.getY(i));
-   skinIndices.push(index,0,0,0);skinWeights.push(1,0,0,0);
+   skinIndices.push(ia,ib,0,0);
+   skinWeights.push(1-t,t,0,0);
   }
-  groups.push({start:vertexStart,count:p.count,materialIndex:mat});vertexStart+=p.count;segmentCount++;
+  groups.push({start:vertexStart,count:p.count,materialIndex:material});
+  vertexStart+=p.count;segmentCount++;
   geometry.dispose();
  }
- // Terminal head, hand and foot bones need end-cap geometry because they have no child segment.
  for(const bone of bones){
-  if(bone.children.some(child=>child.isBone)||!/(head|hand|foot)$/i.test(normalizeName(bone.name)))continue;
+  const children=bone.children.filter(c=>c.isBone&&!/end$/i.test(normalizeName(c.name)));
+  if(!children.length)continue;
+  const start=bone.getWorldPosition(new THREE.Vector3());
+  for(const child of children){
+   const end=child.getWorldPosition(new THREE.Vector3());
+   const distance=start.distanceTo(end);
+   if(distance<.025)continue;
+   const midpoint=start.clone().add(end).multiplyScalar(.5);
+   const direction=end.clone().sub(start).normalize();
+   const radius=bodyRadius(bone.name,style,scale);
+   const cylinderLength=Math.max(.005,distance-2*radius);
+   const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(2,Math.floor(radial/2)),radial).toNonIndexed();
+   const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
+   const worldMatrix=new THREE.Matrix4().compose(midpoint,quaternion,new THREE.Vector3(1,1,1));
+   geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,worldMatrix));
+   appendGeometry(geometry,materialIndex(bone.name),bone,child,start,end);
+  }
+ }
+ // Add recognizable terminal forms, weighted to their corresponding bones.
+ for(const bone of bones){
+  const name=normalizeName(bone.name);
+  let kind=null;
+  if(/head$/.test(name))kind='head';
+  else if(/hand$/.test(name))kind='hand';
+  else if(/foot$/.test(name))kind='foot';
+  if(!kind)continue;
   const radius=bodyRadius(bone.name,style,scale);
   const geometry=new THREE.SphereGeometry(radius,radial,Math.max(6,Math.floor(radial*.75))).toNonIndexed();
   const point=bone.getWorldPosition(new THREE.Vector3());
-  const transform=new THREE.Matrix4().multiplyMatrices(rootInverse,new THREE.Matrix4().makeTranslation(point.x,point.y,point.z));
-  geometry.applyMatrix4(transform);
-  const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv');
-  const index=boneIndex.get(bone),mat=materialIndex(bone.name);
-  for(let i=0;i<p.count;i++){
-   positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));uvs.push(uv.getX(i),uv.getY(i));
-   skinIndices.push(index,0,0,0);skinWeights.push(1,0,0,0);
-  }
-  groups.push({start:vertexStart,count:p.count,materialIndex:mat});vertexStart+=p.count;segmentCount++;geometry.dispose();
+  geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,new THREE.Matrix4().makeTranslation(point.x,point.y,point.z)));
+  appendGeometry(geometry,materialIndex(bone.name),bone);
  }
  if(!segmentCount)throw new Error('No usable bone segments were found in this rig.');
  const geometry=new THREE.BufferGeometry();
@@ -130,9 +164,10 @@ function addGeometryParts(root){
  geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndices,4));
  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
  for(const group of groups)geometry.addGroup(group.start,group.count,group.materialIndex);
- const mesh=new THREE.SkinnedMesh(geometry,materials);mesh.name='P11_Generated_Character_Mesh';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ const mesh=new THREE.SkinnedMesh(geometry,materials);
+ mesh.name='P11_Generated_Character_Mesh';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(mesh);root.updateMatrixWorld(true);
- const skeleton=new THREE.Skeleton(bones);mesh.bind(skeleton,root.matrixWorld);
+ mesh.bind(new THREE.Skeleton(bones),root.matrixWorld);
  return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length};
 }
 function generate(){
