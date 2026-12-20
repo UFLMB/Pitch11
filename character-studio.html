@@ -450,11 +450,37 @@ function saveAnimationJson(){
  a.href=url;a.download=(data.name.replace(/[^a-z0-9_-]+/gi,'_')||'P11_Custom_Animation')+'.json';a.click();URL.revokeObjectURL(url);
 }
 async function loadAnimationJson(file){
+ if(file.size>2*1024*1024)throw new Error('Animation JSON is larger than the 2 MB safety limit.');
  const data=JSON.parse(await file.text());
  if(data.format!=='PITCH11_ANIMATION_V1'||!Array.isArray(data.tracks))throw new Error('Unsupported PITCH11 animation JSON.');
- const known=new Set(bones.map(b=>b.name));const next=new Map();
- for(const track of data.tracks){if(!known.has(track.bone)||!Array.isArray(track.keys))continue;next.set(track.bone,track.keys.filter(k=>Number.isFinite(k.time)&&Array.isArray(k.position)&&k.position.length===3&&Array.isArray(k.quaternion)&&k.quaternion.length===4).map(k=>({...k,rotation:new THREE.Euler().setFromQuaternion(new THREE.Quaternion(...k.quaternion),'XYZ').toArray().slice(0,3)})));}
- customKeys=next;$('clipName').value=String(data.name||'P11_Custom_Animation');$('clipDuration').value=String(THREE.MathUtils.clamp(Number(data.duration)||2,.5,10));$('durationValue').textContent=Number($('clipDuration').value).toFixed(1)+' s';renderKeyList();
+ if(data.tracks.length>bones.length)throw new Error('Animation JSON contains more tracks than this skeleton can support.');
+ const duration=THREE.MathUtils.clamp(Number(data.duration)||2,.5,10);
+ const known=new Set(bones.map(b=>b.name)),next=new Map();
+ for(const track of data.tracks){
+  if(!known.has(track.bone)||!Array.isArray(track.keys))continue;
+  if(track.keys.length>2000)throw new Error('An animation bone contains too many keyframes.');
+  const valid=[];
+  for(const key of track.keys){
+   const time=Number(key.time),position=key.position,quaternion=key.quaternion;
+   if(!Number.isFinite(time)||time<0||time>duration||!Array.isArray(position)||position.length!==3||!Array.isArray(quaternion)||quaternion.length!==4)continue;
+   const p=position.map(Number),q=quaternion.map(Number);
+   if(!p.every(Number.isFinite)||!q.every(Number.isFinite))continue;
+   const rotation=new THREE.Quaternion(...q);
+   if(rotation.lengthSq()<1e-10)continue;
+   rotation.normalize();
+   valid.push({time,position:p,quaternion:rotation.toArray(),rotation:new THREE.Euler().setFromQuaternion(rotation,'XYZ').toArray().slice(0,3)});
+  }
+  valid.sort((a,b)=>a.time-b.time);
+  const unique=[];
+  for(const key of valid){if(unique.length&&Math.abs(unique[unique.length-1].time-key.time)<.001)unique[unique.length-1]=key;else unique.push(key);}
+  if(unique.length)next.set(track.bone,unique);
+ }
+ if(!next.size)throw new Error('The animation JSON contains no valid keyframes for this skeleton.');
+ customKeys=next;
+ $('clipName').value=String(data.name||'P11_Custom_Animation').slice(0,64);
+ $('clipDuration').value=String(duration);$('durationValue').textContent=duration.toFixed(1)+' s';
+ $('timeline').max=String(duration);$('timeline').value='0';$('timeValue').textContent='0.00 s';
+ evaluateCustomPose(0);syncPoseControls();renderKeyList();
 }
 async function exportAnimatedCharacter(){
  try{
