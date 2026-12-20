@@ -49,6 +49,7 @@ import * as THREE from 'three';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
+import {CapsuleGeometry} from 'three/addons/geometries/CapsuleGeometry.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 
 const $=id=>document.getElementById(id);
@@ -89,7 +90,7 @@ function addGeometryParts(root){
   const direction=end.clone().sub(start).normalize();
   const radius=bodyRadius(bone.name,style,scale);
   const cylinderLength=Math.max(.005,maxDistance-2*radius);
-  const geometry=new THREE.CapsuleGeometry(radius,cylinderLength,Math.max(2,Math.floor(radial/2)),radial);
+  const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(2,Math.floor(radial/2)),radial).toNonIndexed();
   const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
   const worldMatrix=new THREE.Matrix4().compose(midpoint,quaternion,new THREE.Vector3(1,1,1));
   const transform=new THREE.Matrix4().multiplyMatrices(rootInverse,worldMatrix);
@@ -104,6 +105,22 @@ function addGeometryParts(root){
   }
   groups.push({start:vertexStart,count:p.count,materialIndex:mat});vertexStart+=p.count;segmentCount++;
   geometry.dispose();
+ }
+ // Terminal head, hand and foot bones need end-cap geometry because they have no child segment.
+ for(const bone of bones){
+  if(bone.children.some(child=>child.isBone)||!/(head|hand|foot)$/i.test(normalizeName(bone.name)))continue;
+  const radius=bodyRadius(bone.name,style,scale);
+  const geometry=new THREE.SphereGeometry(radius,radial,Math.max(6,Math.floor(radial*.75))).toNonIndexed();
+  const point=bone.getWorldPosition(new THREE.Vector3());
+  const transform=new THREE.Matrix4().multiplyMatrices(rootInverse,new THREE.Matrix4().makeTranslation(point.x,point.y,point.z));
+  geometry.applyMatrix4(transform);
+  const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv');
+  const index=boneIndex.get(bone),mat=materialIndex(bone.name);
+  for(let i=0;i<p.count;i++){
+   positions.push(p.getX(i),p.getY(i),p.getZ(i));normals.push(n.getX(i),n.getY(i),n.getZ(i));uvs.push(uv.getX(i),uv.getY(i));
+   skinIndices.push(index,0,0,0);skinWeights.push(1,0,0,0);
+  }
+  groups.push({start:vertexStart,count:p.count,materialIndex:mat});vertexStart+=p.count;segmentCount++;geometry.dispose();
  }
  if(!segmentCount)throw new Error('No usable bone segments were found in this rig.');
  const geometry=new THREE.BufferGeometry();
@@ -135,8 +152,9 @@ function generate(){
 async function loadSource(fileOrUrl){
  setStatus('LOADING MIXAMO SOURCE…');error.textContent='';$('generate').disabled=true;$('export').disabled=true;
  try{
-  const root=fileOrUrl instanceof File?await loader.loadAsync(URL.createObjectURL(fileOrUrl)):await loader.loadAsync(fileOrUrl);
-  if(fileOrUrl instanceof File&&root.userData?.__objectUrl)URL.revokeObjectURL(root.userData.__objectUrl);
+  const objectUrl=fileOrUrl instanceof File?URL.createObjectURL(fileOrUrl):null;
+  const root=await loader.loadAsync(objectUrl||fileOrUrl);
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
   sourceRoot=root;clearWorking();root.updateMatrixWorld(true);
   const stats={bones:0,skinned:0};root.traverse(o=>{if(o.isBone)stats.bones++;if(o.isSkinnedMesh)stats.skinned++;});
   if(!stats.bones||!stats.skinned)throw new Error('Source must contain a skinned mesh and named bones.');
