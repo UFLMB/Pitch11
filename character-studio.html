@@ -61,10 +61,11 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 </main>
 <script type="module">
 import * as THREE from 'three';
+import {createProceduralCharacterGeometry} from './engine/procedural-character-geometry.mjs';
 import {FBXLoader} from 'three/addons/loaders/FBXLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js';
-import {CapsuleGeometry} from 'three';
+
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {normalizeMixamoTrackTargets} from './engine/mixamo-track-binding.mjs';
 
@@ -100,229 +101,21 @@ function clearWorking(){
  generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();
 }
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
-function makeMaterial(kind){
- const ids={skin:'skin',shirt:'shirt',shorts:'shorts',socks:'socks',boots:'boots'};
- const color=$(ids[kind]).value;
- return new THREE.MeshStandardMaterial({color,roughness:kind==='boots'?.58:.78,metalness:0});
-}
-function segmentShape(name){
- const n=normalizeName(name);
- if(/spine|chest/.test(n))return{x:1.55,z:1.18};
- if(/hips|pelvis/.test(n))return{x:1.38,z:1.18};
- if(/shoulder/.test(n))return{x:1.28,z:1.12};
- if(/head/.test(n))return{x:.88,z:.92};
- if(/foot/.test(n))return{x:.88,z:1.35};
- if(/hand/.test(n))return{x:.82,z:.78};
- return{x:1,z:1};
-}
-function materialIndex(name){
- const n=normalizeName(name);
- if(/hand|finger|thumb|head|neck|forearm/.test(n))return 0;
- if(/foot|toe/.test(n))return 4;
- if(/hips|pelvis|upleg|thigh/.test(n))return 2;
- if(/leg|calf|shin/.test(n))return 3;
- if(/spine|chest|shoulder|arm/.test(n))return 1;
- return 0;
-}
-function bodyRadius(name,style,scale){
- const n=normalizeName(name);let r=.045;
- if(/head/.test(n))r=.115;
- else if(/neck/.test(n))r=.052;
- else if(/spine|chest/.test(n))r=.095;
- else if(/hips|pelvis/.test(n))r=.105;
- else if(/upleg|thigh/.test(n))r=.07;
- else if(/leg|calf|shin/.test(n))r=.052;
- else if(/shoulder/.test(n))r=.058;
- else if(/forearm/.test(n))r=.038;
- else if(/arm/.test(n))r=.047;
- else if(/hand/.test(n))r=.04;
- else if(/foot/.test(n))r=.055;
- else if(/finger|thumb|toe/.test(n))r=.012;
- if(style==='lean')r*=.88;
- if(style==='strong'&&/spine|chest|hips|thigh|arm/.test(n))r*=1.13;
- return r*scale;
-}
 function addGeometryParts(root){
- root.updateMatrixWorld(true);
- bones=[];root.traverse(o=>{if(o.isBone)bones.push(o)});
- boneIndex=new Map(bones.map((b,i)=>[b,i]));
- if(!bones.length)throw new Error('The selected FBX contains no named skeleton bones.');
- const positions=[],normals=[],uvs=[],skinIndices=[],skinWeights=[],groups=[];
- const style=$('build').value,scale=Number($('proportion').value)/100,radial=Number($('detail').value);
- const materials=[makeMaterial('skin'),makeMaterial('shirt'),makeMaterial('shorts'),makeMaterial('socks'),makeMaterial('boots')];
- const rootInverse=root.matrixWorld.clone().invert();
- let vertexStart=0,segmentCount=0;
- function appendGeometry(geometry,material,boneA,boneB=null,start=null,end=null){
-  const p=geometry.getAttribute('position'),n=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv');
-  const ia=boneIndex.get(boneA),ib=boneB?boneIndex.get(boneB):ia;
-  const direction=start&&end?end.clone().sub(start):null;
-  const lengthSq=direction?direction.lengthSq():0;
-  for(let i=0;i<p.count;i++){
-   const local=new THREE.Vector3(p.getX(i),p.getY(i),p.getZ(i));
-   const world=local.clone().applyMatrix4(root.matrixWorld);
-   let t=0;
-   if(direction&&lengthSq>1e-8)t=THREE.MathUtils.clamp(world.clone().sub(start).dot(direction)/lengthSq,0,1);
-   positions.push(p.getX(i),p.getY(i),p.getZ(i));
-   normals.push(n.getX(i),n.getY(i),n.getZ(i));
-   uvs.push(uv.getX(i),uv.getY(i));
-   skinIndices.push(ia,ib,0,0);
-   skinWeights.push(1-t,t,0,0);
-  }
-  groups.push({start:vertexStart,count:p.count,materialIndex:material});
-  vertexStart+=p.count;segmentCount++;
-  geometry.dispose();
- }
- for(const bone of bones){
-  const children=bone.children.filter(c=>c.isBone&&!/end$/i.test(normalizeName(c.name)));
-  if(!children.length)continue;
-  const start=bone.getWorldPosition(new THREE.Vector3());
-  for(const child of children){
-   const end=child.getWorldPosition(new THREE.Vector3());
-   const distance=start.distanceTo(end);
-   if(distance<.025)continue;
-   const midpoint=start.clone().add(end).multiplyScalar(.5);
-   const direction=end.clone().sub(start).normalize();
-   const radius=bodyRadius(bone.name,style,scale);
-   const cylinderLength=Math.max(.005,distance-2*radius);
-   const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(3,Math.floor(radial/2)),radial).toNonIndexed();
-   const shape=segmentShape(bone.name);geometry.scale(shape.x,1,shape.z);
-   const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
-   const worldMatrix=new THREE.Matrix4().compose(midpoint,quaternion,new THREE.Vector3(1,1,1));
-   geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,worldMatrix));
-   appendGeometry(geometry,materialIndex(bone.name),bone,child,start,end);
-  }
- }
- // Add recognizable terminal forms, weighted to their corresponding bones.
- for(const bone of bones){
-  const name=normalizeName(bone.name);
-  let kind=null;
-  if(/head$/.test(name))kind='head';
-  else if(/hand$/.test(name))kind='hand';
-  else if(/foot$/.test(name))kind='foot';
-  if(!kind)continue;
-  const radius=bodyRadius(bone.name,style,scale);
-  const geometry=new THREE.SphereGeometry(radius,radial,Math.max(8,Math.floor(radial*.9))).toNonIndexed();
-  if(kind==='head')geometry.scale(.88,1.18,.94);
-  else if(kind==='foot')geometry.scale(.9,.62,1.55);
-  else if(kind==='hand')geometry.scale(.82,.72,.9);
-  const point=bone.getWorldPosition(new THREE.Vector3());
-  geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,new THREE.Matrix4().makeTranslation(point.x,point.y,point.z)));
-  appendGeometry(geometry,materialIndex(bone.name),bone);
- }
- if(!segmentCount)throw new Error('No usable bone segments were found in this rig.');
- const geometry=new THREE.BufferGeometry();
- geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
- geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
- geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
- geometry.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(skinIndices,4));
- geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
- for(const group of groups)geometry.addGroup(group.start,group.count,group.materialIndex);
- const mesh=new THREE.SkinnedMesh(geometry,materials);
- mesh.name='P11_Generated_Character_Mesh';mesh.userData.p11Generated=true;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
- root.add(mesh);root.updateMatrixWorld(true);
- mesh.bind(new THREE.Skeleton(bones),root.matrixWorld);
- // Lightweight face and hair details are attached directly to the head bone,
- // so they follow the retained Mixamo hierarchy without a second rig.
- const headBone=bones.find(b=>/head$/i.test(normalizeName(b.name)));
- let detailCount=0;
- if(headBone){
-  const skinDetail=new THREE.MeshStandardMaterial({color:$('skin').value,roughness:.82});
-  const hairDetail=new THREE.MeshStandardMaterial({color:style==='strong'?0x24201d:0x302722,roughness:.9});
-  const eyeWhite=new THREE.MeshStandardMaterial({color:0xe9e5dc,roughness:.48});
-  const iris=new THREE.MeshStandardMaterial({color:0x4c6b75,roughness:.42});
-  const mouthMat=new THREE.MeshStandardMaterial({color:0x51352f,roughness:.9});
-  const headWorldScale=headBone.getWorldScale(new THREE.Vector3());
-  const inverseHeadScale=new THREE.Vector3(
-   1/Math.max(1e-6,Math.abs(headWorldScale.x)),
-   1/Math.max(1e-6,Math.abs(headWorldScale.y)),
-   1/Math.max(1e-6,Math.abs(headWorldScale.z))
-  );
-  const addDetail=(geometry,material,name,position,rotation=null)=>{
-   // Convert target-world dimensions into the actual head bone's local scale.
-   geometry.scale(inverseHeadScale.x,inverseHeadScale.y,inverseHeadScale.z);
-   const part=new THREE.Mesh(geometry,material);part.userData.p11Generated=true;part.name=name;
-   part.position.set(position[0]*inverseHeadScale.x,position[1]*inverseHeadScale.y,position[2]*inverseHeadScale.z);
-   if(rotation)part.rotation.set(...rotation);
-   part.castShadow=true;part.receiveShadow=true;headBone.add(part);detailCount++;return part;
-  };
-  const hair=addDetail(new THREE.SphereGeometry(.105,Math.max(12,radial),Math.max(8,Math.floor(radial*.7))),hairDetail,'P11_Hair_Cap',[0,.072,-.002]);
-  hair.scale.set(.98,.68,.98);
-  // A subtle swept fringe gives the head a readable silhouette at match distance.
-  const fringe=addDetail(new THREE.SphereGeometry(.078,Math.max(10,radial-2),8),hairDetail,'P11_Hair_Front',[0,.045,.066]);
-  fringe.scale.set(1.12,.42,.42);
-  for(const side of [-1,1]){
-   const eye=addDetail(new THREE.SphereGeometry(.012,10,8),eyeWhite,'P11_Eye_White',[side*.038,.012,.094]);
-   eye.scale.set(1.25,.78,.55);
-   addDetail(new THREE.SphereGeometry(.006,8,6),iris,'P11_Iris',[side*.038,.012,.100]);
-   addDetail(new THREE.SphereGeometry(.018,10,8),skinDetail,'P11_Ear',[side*.092,-.002,0]).scale.set(.55,1,.65);
-   const brow=addDetail(new THREE.SphereGeometry(.022,10,6),hairDetail,'P11_Eyebrow',[side*.038,.034,.091]);
-   brow.scale.set(1.35,.24,.28);
-  }
-  const nose=addDetail(new THREE.SphereGeometry(.014,10,8),skinDetail,'P11_Nose',[0,-.012,.104]);
-  nose.scale.set(.72,.9,1.05);
-  const mouth=addDetail(new THREE.SphereGeometry(.025,12,6),mouthMat,'P11_Mouth',[0,-.052,.091]);
-  mouth.scale.set(1,.18,.2);
- }
- // Add broad, low-poly silhouette volumes over the skeletal capsules. These
- // overlap the limb segments deliberately, creating a readable torso and
- // shoulder line while remaining attached to the existing animated bones.
- const addBoneVolume=(bone,material,name,worldSize,worldOffset=[0,0,0])=>{
-  if(!bone)return;
-  const localPoint=bone.worldToLocal(new THREE.Vector3(...worldOffset).add(bone.getWorldPosition(new THREE.Vector3())));
-  const boneWorldScale=bone.getWorldScale(new THREE.Vector3());
-  const part=new THREE.Mesh(new THREE.SphereGeometry(1,Math.max(12,radial),Math.max(8,Math.floor(radial*.75))),material);
-  part.name=name;part.userData.p11Generated=true;part.position.copy(localPoint);
-  part.scale.set(
-   worldSize[0]/Math.max(1e-6,Math.abs(boneWorldScale.x)),
-   worldSize[1]/Math.max(1e-6,Math.abs(boneWorldScale.y)),
-   worldSize[2]/Math.max(1e-6,Math.abs(boneWorldScale.z))
-  );
-  part.castShadow=true;part.receiveShadow=true;bone.add(part);detailCount++;
- };
- const findBone=pattern=>bones.find(b=>pattern.test(normalizeName(b.name)));
- const chestBone=findBone(/spine2$|chest$/)||findBone(/spine1$/);
- const pelvisBone=findBone(/hips$|pelvis$/);
- const shoulderBones=bones.filter(b=>/shoulder$|shoulder[lr]$|leftshoulder|rightshoulder/.test(normalizeName(b.name)));
- const torsoWidth=style==='lean'?.135:style==='strong'?.19:.16;
- if(chestBone){
-  addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.185,.09]);
-  // Small collar insert gives the jersey a defined neckline at close range.
-  const collarGeometry=new THREE.TorusGeometry(.052,.009,6,16);
-  const chestWorldScale=chestBone.getWorldScale(new THREE.Vector3());
-  collarGeometry.scale(
-   1/Math.max(1e-6,Math.abs(chestWorldScale.x)),
-   1/Math.max(1e-6,Math.abs(chestWorldScale.y)),
-   1/Math.max(1e-6,Math.abs(chestWorldScale.z))
-  );
-  const collar=new THREE.Mesh(collarGeometry,materials[0]);collar.userData.p11Generated=true;
-  collar.name='P11_Neck_Collar';collar.position.set(0,.105/Math.max(1e-6,Math.abs(chestWorldScale.y)),0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
- }
- if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.145,.085,.09]);
- for(const shoulder of shoulderBones){
-  addBoneVolume(shoulder,materials[1],'P11_Shirt_Shoulder',[.06,.062,.06]);
- }
- // Shape the major limb masses without replacing or changing the Mixamo rig.
- // Every volume is parented to its source bone and therefore follows original
- // and user-authored animation clips.
- for(const bone of bones){
-  const n=normalizeName(bone.name);
-  if(/upleg|thigh/.test(n)){
-   addBoneVolume(bone,materials[2],'P11_Shorts_Thigh',[.058,.09,.058]);
-  }else if(/forearm/.test(n)){
-   addBoneVolume(bone,materials[0],'P11_Forearm',[.038,.09,.038]);
-  }else if(/arm$/.test(n)&&!/shoulder/.test(n)){
-   addBoneVolume(bone,materials[1],'P11_Shirt_Sleeve',[.046,.09,.046]);
-  }else if(/(?:^|left|right)leg$|calf|shin/.test(n)){
-   addBoneVolume(bone,materials[3],'P11_Sock_Calf',[.043,.105,.043]);
-  }
-  if(/foot$/.test(n)){
-   // Mixamo characters face +Z in the source convention used by the head
-   // details above; the toe box and sole are separate editable forms.
-   addBoneVolume(bone,materials[4],'P11_Boot_Toe',[.06,.04,.095],[0,-.018,.048]);
-   addBoneVolume(bone,materials[4],'P11_Boot_Sole',[.062,.016,.095],[0,-.043,.042]);
-  }
- }
- return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length,details:detailCount};
+ const result=createProceduralCharacterGeometry(root,{
+  style:$('build').value,
+  proportion:Number($('proportion').value)/100,
+  radialSegments:Number($('detail').value),
+  skinColor:$('skin').value,
+  shirtColor:$('shirt').value,
+  shortsColor:$('shorts').value,
+  socksColor:$('socks').value,
+  bootsColor:$('boots').value,
+  hairColor:'#302722'
+ });
+ bones=result.bones;
+ boneIndex=result.boneIndex;
+ return result;
 }
 function generate(){
  if(!sourceRoot)return;
