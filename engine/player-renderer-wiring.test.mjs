@@ -15,6 +15,8 @@ test("production stadium renderer owns the skinned player runtime", () => {
   assert.ok(runtime.includes("playerRenderer.setGroundHeight(pitchSurfaceY + 0.025)"));
   assert.ok(runtime.includes("get playerModelsReady(){"));
   assert.ok(index.includes("players:P,selectedPlayer:ctrl,alpha:a,delta:window.P11Stadium.mobile?1/30:DT"));
+  assert.ok(index.includes("officials:get3DOfficials()"));
+  assert.ok(index.includes("function get3DOfficials()"));
   assert.ok(!renderer.includes("player.glb"), "the character FBX is the only supported player model");
   assert.ok(renderer.includes("../input/player-model-candidate/character.fbx"));
   assert.ok(renderer.includes("new FBXLoader(manager)"));
@@ -37,13 +39,20 @@ test("production stadium renderer owns the skinned player runtime", () => {
   assert.ok(renderer.includes('this.status = "ready"'));
   assert.ok(renderer.includes('status = "asset-error"'));
   assert.ok(!renderer.includes("fallbackModelUrl"));
-  assert.ok(renderer.includes("this.inputPlayerCount = states.length"));
-  assert.ok(renderer.includes("this.visiblePlayerCount = states.reduce"));
+  assert.ok(renderer.includes("this.inputPlayerCount = playerStates.length"));
+  assert.ok(renderer.includes("this.officialCount = officialStates.length"));
+  assert.ok(renderer.includes("mapLegacyOfficials(context.officials, alpha)"));
+  assert.ok(renderer.includes("this.visiblePlayerCount = playerStates.reduce"));
+  assert.ok(renderer.includes("this.visibleOfficialCount = officialStates.reduce"));
   assert.ok(renderer.includes("get expectedCount()"));
   assert.ok(renderer.includes("get visibleCount()"));
-  assert.ok(runtime.includes("expectedPlayers:playerRenderer.expectedCount"));
-  assert.ok(runtime.includes("visiblePlayers:playerRenderer.visibleCount"));
-  assert.ok(runtime.includes("renderedPlayers:playerRenderer.count"));
+  assert.ok(runtime.includes("expectedPlayers:playerRenderer.inputPlayerCount"));
+  assert.ok(runtime.includes("expectedOfficials:playerRenderer.officialCount"));
+  assert.ok(runtime.includes("renderedOfficials:playerRenderer.renderedOfficialCount"));
+  assert.ok(runtime.includes("visiblePlayers:playerRenderer.visiblePlayerCount"));
+  assert.ok(runtime.includes("visibleOfficials:playerRenderer.visibleOfficialCount"));
+  assert.ok(runtime.includes("renderedPlayers:playerRenderer.renderedPlayerCount"));
+  assert.ok(runtime.includes("renderedCharacters:playerRenderer.count"));
 });
 
 test("legacy 2D player bodies are disabled while 2D overlays and match HUD remain", () => {
