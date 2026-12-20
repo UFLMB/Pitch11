@@ -16,11 +16,16 @@ try {
   page.on("console", message => { if (message.type() === "error") consoleErrors.push(message.text()); });
   page.on("requestfailed", request => failedRequests.push(request.url() + " :: " + (request.failure()?.errorText || "request failed")));
   await page.goto(new URL("character-studio.html", baseUrl).href, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => {
-    const status = document.querySelector("#status")?.textContent || "";
-    const report = document.querySelector("#report")?.textContent || "";
-    return status.startsWith("GENERATED") || status.startsWith("SOURCE LOAD FAILED");
-  }, undefined, { timeout: 60000 });
+  try {
+    await page.waitForFunction(() => {
+      const status = document.querySelector("#status")?.textContent || "";
+      return status.startsWith("GENERATED") || status.startsWith("SOURCE LOAD FAILED");
+    }, undefined, { timeout: 60000 });
+  } catch (waitError) {
+    const status = await page.locator("#status").innerText();
+    const details = await page.locator("#error").innerText();
+    throw new Error("Character source load timed out. Status: " + status + "\\nDetails: " + details + "\\nPage errors: " + pageErrors.join(" | ") + "\\nConsole errors: " + consoleErrors.join(" | ") + "\\nFailed requests: " + failedRequests.join(" | "));
+  }
 
   const status = await page.locator("#status").innerText();
   const report = await page.locator("#report").innerText();
