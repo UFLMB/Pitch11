@@ -30,7 +30,10 @@ try {
   await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("ANIMATION TEST ·"), undefined, { timeout: 30000 });
   await page.locator("#stopTest").click();
 
-  const setRange = (selector, value) => page.locator(selector).evaluate((element, nextValue) => {\n    element.value = String(nextValue);\n    element.dispatchEvent(new Event("input", { bubbles: true }));\n  }, value);\n  await setRange("#timeline", 0);
+  const setRange = (selector, value) => page.locator(selector).evaluate((element, nextValue) => {
+    element.value = String(nextValue);
+    element.dispatchEvent(new Event("input", { bubbles: true }));
+  }, value);\n  await setRange("#timeline", 0);
   await page.locator("#capturePose").click();
   await setRange("#timeline", 1);
   await setRange("#rotX", 25);
