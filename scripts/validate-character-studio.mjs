@@ -1,14 +1,14 @@
-import { readFile, access } from "node:fs/promises";
+import { readFile, access, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
 const pagePath = path.resolve("character-studio.html");
 const page = await readFile(pagePath, "utf8");
-const moduleMatch = page.match(/<script type="module">([\\s\\S]*?)<\\/script>/i);
+const moduleMatch = page.match(/<script type="module">([\s\S]*?)<\/script>/i);
 if (!moduleMatch) throw new Error("Character Geometry Studio module script is missing.");
 
 const modulePath = "/tmp/pitch11-character-studio-check.mjs";
-await import("node:fs/promises").then(fs => fs.writeFile(modulePath, moduleMatch[1]));
+await writeFile(modulePath, moduleMatch[1]);
 const syntax = spawnSync(process.execPath, ["--check", modulePath], { encoding: "utf8" });
 if (syntax.status !== 0) throw new Error(syntax.stderr || syntax.stdout || "Character Studio module syntax check failed.");
 
