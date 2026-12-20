@@ -16,6 +16,8 @@ const CORE_MIXAMO_CLIPS = [
   "jog backward.fbx",
   "jog strafe left.fbx",
   "jog strafe right.fbx",
+  "goalkeeper idle.fbx",
+  "goalkeeper idle (2).fbx",
   "goalkeeper sidestep.fbx",
   "goalkeeper sidestep (2).fbx"
 ];
