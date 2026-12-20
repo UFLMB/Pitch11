@@ -20,12 +20,12 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 </style>
 </head>
 <body>
-<header><div class="brand">PITCH 11<small>PROCEDURAL CHARACTER GEOMETRY · BROWSER-BASED</small></div><div class="status" id="status">LOADING MIXAMO RIG SOURCE…</div></header>
+<header><div class="brand">PITCH 11<small>SEMI-REALISTIC CHARACTER GEOMETRY · BROWSER-BASED</small></div><div class="status" id="status">LOADING MIXAMO RIG SOURCE…</div></header>
 <main>
 <section class="viewer"><div id="stage"></div><div class="viewer-tools"><button data-view="front">FRONT</button><button data-view="back">BACK</button><button data-view="left">LEFT</button><button data-view="right">RIGHT</button><button id="reset">RESET</button></div></section>
 <aside class="panel">
 <div class="eyebrow">PITCH 11 · CHARACTER TOOLS</div><div class="title">Character Geometry Studio</div>
-<p class="intro">Generate a new editable 3D character mesh directly in the browser. The existing Mixamo skeleton is retained as the animation reference. The source FBX is never overwritten.</p>
+<p class="intro">Generate a lightweight, semi-realistic editable 3D football character directly in the browser. The existing Mixamo skeleton is retained as the animation reference. The source FBX is never overwritten.</p>
 <div class="section"><h2>Character source</h2><div class="notice" id="sourceInfo">Loading the verified project Mixamo FBX… You can also load a local FBX file.</div><div class="row" style="margin-top:8px"><label class="file-label">LOAD FBX<input id="file" type="file" accept=".fbx,application/octet-stream" hidden></label><button id="reload">RELOAD PROJECT SOURCE</button></div></div>
 <div class="section"><h2>Body shape</h2>
 <label class="field">Build <select id="build"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="strong">Strong</option></select></label>
@@ -75,7 +75,8 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreferen
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSpace=THREE.SRGBColorSpace;$('stage').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff,0x263342,2));const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0x8db8ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.target.set(0,.9,0);
-const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null,previewMixer=null,previewAction=null,customMixer=null,customAction=null;\nlet customKeys=new Map(),customPlaying=false;
+const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null,previewMixer=null,previewAction=null,customMixer=null,customAction=null;
+let customKeys=new Map(),customPlaying=false;
 const previewClips=new Map();const clock=new THREE.Clock();
 const status=$('status'),error=$('error');
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
@@ -83,6 +84,21 @@ function setStatus(s){status.textContent=s}
 function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
 function clearWorking(){if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();}
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
+function makeMaterial(kind){
+ const ids={skin:'skin',shirt:'shirt',shorts:'shorts',socks:'socks',boots:'boots'};
+ const color=$(ids[kind]).value;
+ return new THREE.MeshStandardMaterial({color,roughness:kind==='boots'?.58:.78,metalness:0});
+}
+function segmentShape(name){
+ const n=normalizeName(name);
+ if(/spine|chest/.test(n))return{x:1.55,z:1.18};
+ if(/hips|pelvis/.test(n))return{x:1.38,z:1.18};
+ if(/shoulder/.test(n))return{x:1.28,z:1.12};
+ if(/head/.test(n))return{x:.88,z:.92};
+ if(/foot/.test(n))return{x:.88,z:1.35};
+ if(/hand/.test(n))return{x:.82,z:.78};
+ return{x:1,z:1};
+}
 function materialIndex(name){
  const n=normalizeName(name);
  if(/hand|finger|thumb|head|neck/.test(n))return 0;
@@ -101,8 +117,8 @@ function bodyRadius(name,style,scale){
  else if(/upleg|thigh/.test(n))r=.078;
  else if(/leg|calf|shin/.test(n))r=.052;
  else if(/shoulder/.test(n))r=.068;
- else if(/arm/.test(n))r=.052;
  else if(/forearm/.test(n))r=.043;
+ else if(/arm/.test(n))r=.052;
  else if(/hand/.test(n))r=.04;
  else if(/foot/.test(n))r=.055;
  else if(/finger|thumb|toe/.test(n))r=.012;
@@ -152,7 +168,8 @@ function addGeometryParts(root){
    const direction=end.clone().sub(start).normalize();
    const radius=bodyRadius(bone.name,style,scale);
    const cylinderLength=Math.max(.005,distance-2*radius);
-   const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(2,Math.floor(radial/2)),radial).toNonIndexed();
+   const geometry=new CapsuleGeometry(radius,cylinderLength,Math.max(3,Math.floor(radial/2)),radial).toNonIndexed();
+   const shape=segmentShape(bone.name);geometry.scale(shape.x,1,shape.z);
    const quaternion=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),direction);
    const worldMatrix=new THREE.Matrix4().compose(midpoint,quaternion,new THREE.Vector3(1,1,1));
    geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,worldMatrix));
@@ -168,7 +185,10 @@ function addGeometryParts(root){
   else if(/foot$/.test(name))kind='foot';
   if(!kind)continue;
   const radius=bodyRadius(bone.name,style,scale);
-  const geometry=new THREE.SphereGeometry(radius,radial,Math.max(6,Math.floor(radial*.75))).toNonIndexed();
+  const geometry=new THREE.SphereGeometry(radius,radial,Math.max(8,Math.floor(radial*.9))).toNonIndexed();
+  if(kind==='head')geometry.scale(.88,1.18,.94);
+  else if(kind==='foot')geometry.scale(.9,.62,1.55);
+  else if(kind==='hand')geometry.scale(.82,.72,.9);
   const point=bone.getWorldPosition(new THREE.Vector3());
   geometry.applyMatrix4(new THREE.Matrix4().multiplyMatrices(rootInverse,new THREE.Matrix4().makeTranslation(point.x,point.y,point.z)));
   appendGeometry(geometry,materialIndex(bone.name),bone);
