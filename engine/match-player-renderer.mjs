@@ -684,17 +684,19 @@ export class MatchPlayerRenderer {
         }
         clip = entry.customAnimationClip;
       }
-      if (!clip && this.modelSource === "mixamo-fbx") {
-        if (state.manualClipFile) {
-          clip = this.clipCache.get(state.manualClipFile) || null;
-          if (!clip) this.loadMixamoClip(state.manualClipFile).catch(() => {});
+      if (!clip) {
+        if (this.modelSource === "mixamo-fbx") {
+          if (state.manualClipFile) {
+            clip = this.clipCache.get(state.manualClipFile) || null;
+            if (!clip) this.loadMixamoClip(state.manualClipFile).catch(() => {});
+          } else {
+            const candidates = resolveMixamoClipCandidates(animationState, state.id);
+            clip = candidates.map(file => this.clipCache.get(file)).find(Boolean) || null;
+            if (!clip) this.ensureMixamoState(animationState, state.id);
+          }
         } else {
-          const candidates = resolveMixamoClipCandidates(animationState, state.id);
-          clip = candidates.map(file => this.clipCache.get(file)).find(Boolean) || null;
-          if (!clip) this.ensureMixamoState(animationState, state.id);
+          clip = resolvePlayerClip(this.animations, animationState);
         }
-      } else {
-        clip = resolvePlayerClip(this.animations, animationState);
       }
 
       if (clip && (entry.activeClip !== clip || (state.manualClipFile && entry.activeManualClipToken !== state.manualClipToken) || (clip?.userData?.p11CustomAnimation && entry.activeCustomAnimationToken !== customToken))) {
