@@ -7,6 +7,7 @@ import { resolvePlayerAnimationState, resolvePlayerClip, isOneShotAnimationState
 import { resolveMixamoClipCandidates, isMixamoClipFile } from "./mixamo-animation-catalog.mjs";
 import { mapLegacyPlayers } from "./player-model-state.mjs";
 import { normalizeMixamoTrackTargets } from "./mixamo-track-binding.mjs";
+import { createProceduralCharacterGeometry } from "./procedural-character-geometry.mjs";
 import { extractHorizontalRootMotion, flattenHorizontalRootMotion, removeLocomotionRootTranslation, shouldRemoveLocomotionRootTranslation, getHorizontalRootMotionDelta, getHorizontalRootMotionDisplacement, getLocomotionTimeScale, shouldFlattenHorizontalRootMotion } from "./locomotion-animation.mjs";
 
 const CORE_MIXAMO_CLIPS = [
@@ -60,7 +61,7 @@ async function imageFromKitBlob(blob) {
 
 function kitMaterial(material, meshName, player, cache) {
   const label = (String(meshName || "") + " " + String(material.name || "")).toLowerCase();
-  const part = /jersey|shirt|kit|top/.test(label) ? "shirt" : /short/.test(label) ? "shorts" : /sock/.test(label) ? "socks" : /skin|body/.test(label) ? "skin" : /hair/.test(label) ? "hair" : "base";
+  const part = /jersey|shirt|kit|top/.test(label) ? "shirt" : /short/.test(label) ? "shorts" : /sock/.test(label) ? "socks" : /shoe|boot/.test(label) ? "shoes" : /skin|body/.test(label) ? "skin" : /hair/.test(label) ? "hair" : "base";
   const variant = part === "shirt" ? (player.role === "GK" ? "keeper" : "shirt") : part;
   const teamKey = ["shirt", "shorts", "socks"].includes(part) ? player.team : 0;
   const toneKey = part === "skin" ? player.skinTone : part === "hair" ? player.hairTone : 0;
@@ -86,7 +87,7 @@ function inspectModelGeometry(root) {
   let meshCount = 0;
   let skinnedMeshCount = 0;
   root.traverse(node => {
-    if (!node.isMesh) return;
+    if (!node.isMesh || !node.visible) return;
     meshCount++;
     if (node.isSkinnedMesh) skinnedMeshCount++;
     if (node.name) {
@@ -117,9 +118,9 @@ function inspectSkinnedModel(root) {
   let triangleCount = 0;
   const boneNames = new Set();
   root.traverse(node => {
-    if (node.isSkinnedMesh) skinnedMeshes++;
     if (node.isBone && node.name) boneNames.add(node.name);
-    if (node.isMesh && node.geometry) {
+    if (node.isMesh && node.visible && node.isSkinnedMesh) skinnedMeshes++;
+    if (node.isMesh && node.visible && node.geometry) {
       const geometry = node.geometry;
       const indexCount = geometry.index ? geometry.index.count : geometry.attributes.position?.count || 0;
       triangleCount += Math.floor(indexCount / 3);
@@ -261,17 +262,43 @@ export class MatchPlayerRenderer {
 
   adoptTemplate(fbx, source) {
     try {
-      const stats = inspectSkinnedModel(fbx);
-      if (!stats.skinnedMeshes) throw new Error("Mixamo character FBX contains no skinned mesh");
-      if (!stats.boneNames.size) throw new Error("Mixamo character FBX contains no named bones");
+      const sourceStats = inspectSkinnedModel(fbx);
+      if (!sourceStats.skinnedMeshes) throw new Error("Mixamo character FBX contains no skinned mesh");
+      if (!sourceStats.boneNames.size) throw new Error("Mixamo character FBX contains no named bones");
+
+      // Normalize the template once. Every player clone then shares the same
+      // generated geometry and only receives its own skeleton/material variants.
+      const sourceBounds = new THREE.Box3().setFromObject(fbx);
+      const sourceHeight = sourceBounds.max.y - sourceBounds.min.y;
+      if (!Number.isFinite(sourceHeight) || sourceHeight < 0.5) throw new Error("Mixamo character has invalid source dimensions.");
+      fbx.scale.multiplyScalar(1.8 / sourceHeight);
+      fbx.updateMatrixWorld(true);
+      const scaledBounds = new THREE.Box3().setFromObject(fbx);
+      fbx.position.y -= scaledBounds.min.y;
+      fbx.updateMatrixWorld(true);
+
+      this.proceduralGeometry = createProceduralCharacterGeometry(fbx, {
+        style: "athletic",
+        proportion: 1,
+        radialSegments: this.mobile ? 8 : 10,
+        skinColor: 0xb97f5e,
+        shirtColor: TEAM_KITS[0].shirt,
+        shortsColor: TEAM_KITS[0].shorts,
+        socksColor: TEAM_KITS[0].socks,
+        bootsColor: 0x20252d,
+        hairColor: 0x302722
+      });
+      const generatedStats = inspectSkinnedModel(fbx);
+      if (!generatedStats.skinnedMeshes) throw new Error("Procedural character generation produced no visible skinned mesh.");
+
       this.template = fbx;
       this.downscaleTemplateTextures();
       this.modelSource = source;
-      this.modelTriangleCount = stats.triangleCount;
+      this.modelTriangleCount = generatedStats.triangleCount;
       this.modelDiagnostics = inspectModelGeometry(fbx);
-      this.boneNames = stats.boneNames;
-      // Make the validated character renderable immediately. Waiting for every
-      // animation FBX here hid the entire team on slow/mobile connections.
+      this.boneNames = generatedStats.boneNames;
+      // Make the validated procedural character renderable immediately.
+      // Waiting for every animation FBX here hid the entire team on slow/mobile connections.
       this.status = "ready";
       this.animationLoadState = "loading";
       this.animationLoadPromise = Promise.allSettled(CORE_MIXAMO_CLIPS.map(file => this.loadMixamoClip(file)))
