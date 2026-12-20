@@ -45,7 +45,12 @@ for (const token of [
   "CAPTURE FULL POSE",
   "function captureFullPose()",
   "function deleteFullPose()",
-  "function upsertBoneKey(bone,time)"
+  "function upsertBoneKey(bone,time)",
+  "P11_Hair_Cap",
+  "P11_Eye_White",
+  "P11_Nose",
+  "Attached face / hair details",
+  "const headBone=bones.find"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
