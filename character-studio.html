@@ -82,7 +82,23 @@ const status=$('status'),error=$('error');
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
 function setStatus(s){status.textContent=s}
 function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
-function clearWorking(){if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();}
+function clearWorking(){
+ if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}
+ if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}
+ if(workingRoot){
+  const geometries=new Set(),materials=new Set();
+  workingRoot.traverse(node=>{
+   if(!node.userData?.p11Generated)return;
+   if(node.geometry)geometries.add(node.geometry);
+   const list=Array.isArray(node.material)?node.material:[node.material];
+   for(const material of list)if(material)materials.add(material);
+  });
+  geometries.forEach(geometry=>geometry.dispose());
+  materials.forEach(material=>material.dispose());
+  scene.remove(workingRoot);workingRoot=null;
+ }
+ generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();
+}
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
 function makeMaterial(kind){
  const ids={skin:'skin',shirt:'shirt',shorts:'shorts',socks:'socks',boots:'boots'};
@@ -202,7 +218,7 @@ function addGeometryParts(root){
  geometry.setAttribute('skinWeight',new THREE.Float32BufferAttribute(skinWeights,4));
  for(const group of groups)geometry.addGroup(group.start,group.count,group.materialIndex);
  const mesh=new THREE.SkinnedMesh(geometry,materials);
- mesh.name='P11_Generated_Character_Mesh';mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
+ mesh.name='P11_Generated_Character_Mesh';mesh.userData.p11Generated=true;mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true;
  root.add(mesh);root.updateMatrixWorld(true);
  mesh.bind(new THREE.Skeleton(bones),root.matrixWorld);
  // Lightweight face and hair details are attached directly to the head bone,
@@ -220,7 +236,7 @@ function addGeometryParts(root){
    // Detail dimensions are authored in target-world units, then converted to
    // head-bone local units so they remain consistent for differently scaled FBX rigs.
    geometry.scale(inverseRootScale,inverseRootScale,inverseRootScale);
-   const part=new THREE.Mesh(geometry,material);part.name=name;
+   const part=new THREE.Mesh(geometry,material);part.userData.p11Generated=true;part.name=name;
    part.position.set(position[0]*inverseRootScale,position[1]*inverseRootScale,position[2]*inverseRootScale);
    if(rotation)part.rotation.set(...rotation);
    part.castShadow=true;part.receiveShadow=true;headBone.add(part);detailCount++;return part;
@@ -250,7 +266,7 @@ function addGeometryParts(root){
   if(!bone)return;
   const localPoint=bone.worldToLocal(new THREE.Vector3(...worldOffset).add(bone.getWorldPosition(new THREE.Vector3())));
   const part=new THREE.Mesh(new THREE.SphereGeometry(1,Math.max(12,radial),Math.max(8,Math.floor(radial*.75))),material);
-  part.name=name;part.position.copy(localPoint);
+  part.name=name;part.userData.p11Generated=true;part.position.copy(localPoint);
   part.scale.set(worldSize[0]/root.scale.x,worldSize[1]/root.scale.y,worldSize[2]/root.scale.z);
   part.castShadow=true;part.receiveShadow=true;bone.add(part);detailCount++;
  };
@@ -264,7 +280,7 @@ function addGeometryParts(root){
   // Small collar insert gives the jersey a defined neckline at close range.
   const collarGeometry=new THREE.TorusGeometry(.052,.009,6,16);
   collarGeometry.scale(1/root.scale.x,1/root.scale.y,1/root.scale.z);
-  const collar=new THREE.Mesh(collarGeometry,materials[0]);
+  const collar=new THREE.Mesh(collarGeometry,materials[0]);collar.userData.p11Generated=true;
   collar.name='P11_Neck_Collar';collar.position.set(0,.105/root.scale.y,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
  }
  if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.16,.105,.105]);
