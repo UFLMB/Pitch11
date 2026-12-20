@@ -110,6 +110,22 @@ for(let t=0;t<2;t++)for(let r=0;r<11;r++)P.push({team:t,role:r,gk:r===0,equipmen
   num:NUM[r],skin:(r+t*3)%4,fat:0,yc:0,out:false,inj:false,down:false,limp:false,off:false,
   st:mkStats(POS[r]),skill:0,scd:0,wr:0,wx:0,wy:0,jump:0,rt:0,rx:0,ry:0,mk:null,winded:false,claim:false,pos:POS[r],line:r?r<5?1:r<8?2:3:0,wide:false});
 const GK=[P[0],P[11]];
+// Public bridge used by the Character Studio / animation import UI. The
+// renderer receives these fields through mapLegacyPlayerState each frame.
+let p11CustomAnimationRevision=0;
+window.P11SetCustomCharacterAnimation=(documentData,target="all")=>{
+  if(!documentData||documentData.format!=="PITCH11_ANIMATION_V1")throw new Error("Unsupported PITCH 11 animation document.");
+  const players=target==="all"?P:P.filter((player,index)=>String(index)===String(target));
+  if(!players.length)throw new Error("No matching player was found.");
+  const revision=++p11CustomAnimationRevision;
+  for(const player of players){player.customAnimationData=documentData;player.customAnimationToken=revision;}
+  return {applied:players.length,revision,target};
+};
+window.P11ClearCustomCharacterAnimation=(target="all")=>{
+  const players=target==="all"?P:P.filter((player,index)=>String(index)===String(target));
+  for(const player of players){player.customAnimationData=null;player.customAnimationToken=++p11CustomAnimationRevision;}
+  return {cleared:players.length,revision:p11CustomAnimationRevision,target};
+};
 let FX={shake:0,hit:0,slow:0};                               // screen shake amplitude, hit-stop frames
 let BENCH=[];
 const mkBench=()=>{BENCH=[0,1].map(()=>['GK','DEF','DEF','MID','MID','FWD','FWD'].map((pos,i)=>({num:12+i,pos,skin:Math.floor(Math.random()*4),st:mkStats(pos),equipment:standardPlayerEquipment()})));};
