@@ -95,7 +95,7 @@ const geometryTokens = [
   "P11_Boot_Sole",
   "const headScale = headBone.getWorldScale",
   "const worldScale = bone.getWorldScale",
-  "node.userData.p11GeneratedCharacter = true",
+  "mesh.userData.p11GeneratedCharacter = true",
   "part.userData.p11AnatomyForm = true"
 ];
 for (const token of geometryTokens) {
