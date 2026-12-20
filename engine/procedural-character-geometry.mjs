@@ -261,11 +261,11 @@ export function createProceduralCharacterGeometry(root, options = {}) {
   for (let slot = 0; slot < materialBuffers.length; slot++) {
     const buffer = materialBuffers[slot];
     if (!buffer.vertexCount) continue;
-    positions.push(...buffer.positions);
-    normals.push(...buffer.normals);
-    uvs.push(...buffer.uvs);
-    skinIndices.push(...buffer.skinIndices);
-    skinWeights.push(...buffer.skinWeights);
+    for (const value of buffer.positions) positions.push(value);
+    for (const value of buffer.normals) normals.push(value);
+    for (const value of buffer.uvs) uvs.push(value);
+    for (const value of buffer.skinIndices) skinIndices.push(value);
+    for (const value of buffer.skinWeights) skinWeights.push(value);
     groups.push({ start: vertexStart, count: buffer.vertexCount, materialIndex: slot });
     vertexStart += buffer.vertexCount;
   }
