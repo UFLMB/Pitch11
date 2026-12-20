@@ -38,7 +38,11 @@ for (const token of [
   "new THREE.QuaternionKeyframeTrack",
   "PITCH11_ANIMATION_V1",
   "animations:[clip]",
-  "evaluateCustomPose"
+  "evaluateCustomPose",
+  "CAPTURE FULL POSE",
+  "function captureFullPose()",
+  "function deleteFullPose()",
+  "function upsertBoneKey(bone,time)"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
