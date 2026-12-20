@@ -137,3 +137,14 @@ test("a controlled team-mate pass plays the receive clip only while slow", () =>
   assert.equal(mapLegacyPlayerState({ ...p, vx: 60 }, 0, 1, null, p).action === "receive", false);
   assert.equal(mapLegacyPlayerState({ ...p, rcvT: 0 }, 0, 1, null, p).action === "receive", false);
 });
+
+
+test("forwards custom character animation documents and revision tokens into renderer state", () => {
+  const animation = { format: "PITCH11_ANIMATION_V1", name: "Test", duration: 1, tracks: [] };
+  const mapped = mapLegacyPlayerState(player({ customAnimationData: animation, customAnimationToken: 7 }), 4);
+  assert.equal(mapped.customAnimationData, animation);
+  assert.equal(mapped.customAnimationToken, 7);
+  const defaults = mapLegacyPlayerState(player(), 4);
+  assert.equal(defaults.customAnimationData, null);
+  assert.equal(defaults.customAnimationToken, 0);
+});
