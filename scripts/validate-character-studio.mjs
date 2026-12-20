@@ -71,7 +71,10 @@ for (const token of [
   "P11_Boot_Sole",
   "bodyRadius(bone.name,style,scale)",
   "rootInverse,worldMatrix",
-  "const inverseRootScale="
+  "const inverseRootScale=",
+  "node.userData?.p11Generated",
+  "geometries.forEach(geometry=>geometry.dispose())",
+  "materials.forEach(material=>material.dispose())"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
