@@ -766,6 +766,8 @@ export class MatchPlayerRenderer {
     return { total: CORE_MIXAMO_CLIPS.length, loaded, failed, progress: loaded / CORE_MIXAMO_CLIPS.length, state: this.animationLoadState };
   }
   get count() { return this.players.size; }
+  get renderedPlayerCount() { return [...this.players.keys()].filter(id => id < 1000).length; }
+  get renderedOfficialCount() { return [...this.players.keys()].filter(id => id >= 1000).length; }
   get expectedCount() { return this.inputPlayerCount + this.officialCount; }
   get visibleCount() { return this.visiblePlayerCount + this.visibleOfficialCount; }
   get animatedCount() {
