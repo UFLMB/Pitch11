@@ -161,3 +161,18 @@ if (!runtime.includes("get officials3DEnabled(){return playerRenderer.ready&&pla
 for (const token of ["function get3DOfficials()", "officials:get3DOfficials()", "window.P11Stadium?.officials3DEnabled"]) {
   if (!indexHtml.includes(token)) throw new Error("Index does not wire 3D official rendering: " + token);
 }
+
+const inlineScripts = [...indexHtml.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+let checkedInlineScripts = 0;
+for (const match of inlineScripts) {
+  const attributes = match[1] || "";
+  const source = match[2] || "";
+  if (!source.trim() || /type\\s*=\\s*["'](?:importmap|application\\/json)/i.test(attributes)) continue;
+  const extension = /type\\s*=\\s*["']module["']/i.test(attributes) ? "mjs" : "js";
+  const target = "/tmp/pitch11-index-inline-" + checkedInlineScripts + "." + extension;
+  await writeFile(target, source);
+  const result = spawnSync(process.execPath, ["--check", target], { encoding: "utf8" });
+  if (result.status !== 0) throw new Error(result.stderr || result.stdout || "Index inline script syntax check failed.");
+  checkedInlineScripts++;
+}
+console.log("Index inline scripts syntax-checked: " + checkedInlineScripts);
