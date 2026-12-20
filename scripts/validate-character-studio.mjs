@@ -16,7 +16,8 @@ const requiredPaths = [
   "engine/mixamo-track-binding.mjs",
   "input/player-model-candidate/character.fbx",
   "input/player-package/offensive idle.fbx",
-  "input/player-package/jog forward.fbx"
+  "input/player-package/jog forward.fbx",
+  "scripts/character-studio-browser-smoke.mjs"
 ];
 for (const relativePath of requiredPaths) {
   try {
@@ -59,6 +60,7 @@ for (const token of [
   "Attached anatomy / clothing forms",
   "P11_Shorts_Thigh",
   "P11_Forearm",
+  "if(/hand|finger|thumb|head|neck|forearm/.test(n))return 0;",
   "P11_Shirt_Sleeve",
   "P11_Sock_Calf",
   "P11_Boot_Toe",
