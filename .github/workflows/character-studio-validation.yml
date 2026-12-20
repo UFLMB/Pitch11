@@ -36,6 +36,7 @@ jobs:
           engine/mixamo-track-binding.test.mjs
           engine/player-animation-map.test.mjs
           engine/locomotion-animation.test.mjs
+          engine/custom-character-animation.test.mjs
       - name: Vendor pinned Three.js runtime
         run: |
           mkdir -p /tmp/p11-three vendor node_modules
