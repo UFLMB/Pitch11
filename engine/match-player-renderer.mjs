@@ -458,17 +458,13 @@ export class MatchPlayerRenderer {
     const bounds = new THREE.Box3().setFromObject(model);
     const height = bounds.max.y - bounds.min.y;
     if (!Number.isFinite(height) || height < 0.5) return null;
-    const scale = 1.8 / height;
-    model.scale.setScalar(scale);
-    // Recompute bounds after applying scale, then anchor the actual mesh bottom to y=0.
-    // This avoids relying on FBX source-space bounds, which may include root transforms.
-    model.position.y = 0;
-    model.updateMatrixWorld(true);
-    const scaledBounds = new THREE.Box3().setFromObject(model);
-    model.position.y -= scaledBounds.min.y;
+    // The shared template was normalized and grounded once in adoptTemplate().
+    // Keep each clone's scale identical so generated geometry and animation
+    // tracks remain aligned across the whole 22-player squad.
+    model.position.y -= bounds.min.y;
     model.updateMatrixWorld(true);
     model.traverse(node => {
-      if (!node.isMesh) return;
+      if (!node.isMesh || !node.visible) return;
       node.castShadow = this.castShadows;
       node.receiveShadow = this.castShadows;
       node.frustumCulled = false;
