@@ -28,6 +28,9 @@ for (const relativePath of requiredPaths) {
 for (const token of [
   "normalizeMixamoTrackTargets",
   "new THREE.SkinnedMesh",
+  "function makeMaterial(kind)",
+  "function segmentShape(name)",
+  "SEMI-REALISTIC CHARACTER GEOMETRY",
   "new THREE.Skeleton(bones)",
   "skinWeights.push(1-t,t,0,0)",
   "new GLTFExporter()",
