@@ -50,3 +50,10 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/character-studio.html >/dev/null
           PITCH11_BASE_URL=http://127.0.0.1:4173/ node scripts/character-studio-browser-smoke.mjs
+      - name: Upload generated character preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: pitch11-character-studio-preview-${{ github.run_id }}
+          path: /tmp/pitch11-character-studio-preview.png
+          if-no-files-found: error
+          retention-days: 7
