@@ -46,7 +46,7 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 <label class="field">Duration <output id="durationValue">2.0 s</output><input id="clipDuration" type="range" min="0.5" max="10" step="0.1" value="2"></label>
 <label class="field">Selected bone <select id="boneSelect" disabled><option>Generate a character first</option></select></label>
 <label class="field">Timeline <output id="timeValue">0.00 s</output><input id="timeline" type="range" min="0" max="2" step="0.01" value="0" disabled></label>
-<div class="row"><button id="capturePose" class="primary" disabled>CAPTURE FULL POSE</button><button id="deletePose" disabled>DELETE POSE</button></div><div class="row" style="margin-top:7px"><button id="addKey" disabled>ADD SELECTED BONE</button><button id="deleteKey" disabled>DELETE BONE KEY</button></div>
+<div class="row"><button id="capturePose" class="primary" disabled>CAPTURE FULL POSE</button><button id="deletePose" disabled>DELETE POSE</button></div><div class="row" style="margin-top:7px"><button id="addKey" disabled>ADD SELECTED BONE</button><button id="deleteKey" disabled>DELETE BONE KEY</button><button id="resetBone" disabled>RESET BONE</button></div>
 <label class="field">Rotation X <output id="rotXValue">0°</output><input id="rotX" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Y <output id="rotYValue">0°</output><input id="rotY" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Z <output id="rotZValue">0°</output><input id="rotZ" type="range" min="-180" max="180" step="1" value="0" disabled></label>
@@ -80,7 +80,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.outputColorSp
 scene.add(new THREE.HemisphereLight(0xffffff,0x263342,2));const key=new THREE.DirectionalLight(0xffffff,2.1);key.position.set(3,5,4);scene.add(key);const fill=new THREE.DirectionalLight(0x8db8ff,.8);fill.position.set(-4,2,-3);scene.add(fill);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.target.set(0,.9,0);
 const loader=new FBXLoader();let sourceRoot=null,workingRoot=null,generatedMesh=null,bones=[],boneIndex=new Map(),lastReport=null,previewMixer=null,previewAction=null,customMixer=null,customAction=null;
-let customKeys=new Map(),customPlaying=false;
+let customKeys=new Map(),customPlaying=false,bindPose=new Map();
 const previewClips=new Map();const clock=new THREE.Clock();
 const status=$('status'),error=$('error');
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
@@ -137,7 +137,7 @@ function generate(){
  result.mesh.computeBoundingBox();
  const skinnedSize=result.mesh.boundingBox?.getSize(new THREE.Vector3())||new THREE.Vector3();
  result.debug={...result.debug,rootScale:root.scale.x,rawSize,skeletonSize,skinnedSize};
- workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
+ workingRoot=root;generatedMesh=result.mesh;bindPose=new Map(bones.map(bone=>[bone.name,{position:bone.position.clone(),quaternion:bone.quaternion.clone()}]));scene.add(root);frame(root);
  lastReport=result;
  $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Skinned geometry parts</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached anatomy / clothing forms</span><strong>'+result.details+'</strong></div><div class="metric"><span>Visible mesh objects</span><strong>1</strong></div><div class="metric"><span>Material groups / draw calls</span><strong>'+(result.debug.materialGroups||result.materials.length)+'</strong></div><div class="metric"><span>Skeleton span · world</span><strong>'+skeletonSize.x.toFixed(2)+' × '+skeletonSize.y.toFixed(2)+' × '+skeletonSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Raw mesh bounds · local</span><strong>'+rawSize.x.toFixed(2)+' × '+rawSize.y.toFixed(2)+' × '+rawSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Skinned bounds · local</span><strong>'+skinnedSize.x.toFixed(2)+' × '+skinnedSize.y.toFixed(2)+' × '+skinnedSize.z.toFixed(2)+'</strong></div><div class="metric"><span>Root scale</span><strong>'+root.scale.x.toFixed(5)+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
  $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;populateBoneSelect();setAnimationControls(true);setStatus('GENERATED · '+result.segments+' SKINNED GEOMETRY PARTS');
@@ -201,7 +201,7 @@ $('jogTest').addEventListener('click',()=>playPreviewClip('jog forward.fbx'));
 $('stopTest').addEventListener('click',()=>{if(previewMixer)previewMixer.stopAllAction();previewAction=null;$('stopTest').disabled=true;setStatus('ANIMATION TEST STOPPED');});
 
 function setAnimationControls(enabled){
- for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','posX','posY','posZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
+ for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','posX','posY','posZ','resetBone','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
  $('stopCustom').disabled=true;
 }
 function populateBoneSelect(){
@@ -246,6 +246,11 @@ function captureFullPose(){
  setStatus('FULL POSE CAPTURED · '+bones.length+' BONES · '+time.toFixed(2)+' S');
 }
 function addKeyframe(){const bone=selectedBone();if(!bone)return;applyPoseControls();upsertBoneKey(bone,currentTime());renderKeyList();$('deleteKey').disabled=false;}
+function resetSelectedBone(){
+ const bone=selectedBone(),pose=bone?bindPose.get(bone.name):null;if(!bone||!pose)return;
+ if(customMixer)stopCustomAnimation();bone.position.copy(pose.position);bone.quaternion.copy(pose.quaternion);bone.updateMatrixWorld(true);syncPoseControls();
+ setStatus('BONE RESET TO BIND POSE · '+bone.name);
+}
 function deleteKeyframe(){
  const bone=selectedBone();if(!bone)return;
  const list=customKeys.get(bone.name)||[],time=currentTime(),at=list.findIndex(k=>Math.abs(k.time-time)<.025);
@@ -347,7 +352,7 @@ function evaluateCustomPose(time){
 }
 $('timeline').addEventListener('input',()=>{$('timeValue').textContent=currentTime().toFixed(2)+' s';if(customMixer)stopCustomAnimation();evaluateCustomPose(currentTime());syncPoseControls();renderKeyList();});
 $('clipDuration').addEventListener('input',()=>{const d=Number($('clipDuration').value);$('durationValue').textContent=d.toFixed(1)+' s';$('timeline').max=String(d);if(currentTime()>d)$('timeline').value=String(d);$('timeValue').textContent=currentTime().toFixed(2)+' s';});
-$('capturePose').addEventListener('click',captureFullPose);$('deletePose').addEventListener('click',deleteFullPose);$('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
+$('capturePose').addEventListener('click',captureFullPose);$('resetBone').addEventListener('click',resetSelectedBone);$('deletePose').addEventListener('click',deleteFullPose);$('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
 $('playCustom').addEventListener('click',playCustomAnimation);$('stopCustom').addEventListener('click',stopCustomAnimation);
 $('saveAnimation').addEventListener('click',saveAnimationJson);$('exportAnimation').addEventListener('click',exportAnimatedCharacter);
 $('loadAnimation').addEventListener('change',async e=>{try{if(e.target.files?.[0])await loadAnimationJson(e.target.files[0]);}catch(err){error.textContent=err.message||String(err)}});
