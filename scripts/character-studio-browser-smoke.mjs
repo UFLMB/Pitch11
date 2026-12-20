@@ -18,7 +18,7 @@ try {
     const status = document.querySelector("#status")?.textContent || "";
     const report = document.querySelector("#report")?.textContent || "";
     return status.startsWith("GENERATED") && /Skeleton bones/.test(report);
-  }, { timeout: 60000 });
+  }, undefined, { timeout: 60000 });
 
   const report = await page.locator("#report").innerText();
   assert.match(report, /Skeleton bones\s*\d+/);
@@ -27,16 +27,16 @@ try {
   assert.equal(await page.locator("#export").isEnabled(), true);
 
   await page.locator("#idleTest").click();
-  await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("ANIMATION TEST ·"), { timeout: 30000 });
+  await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("ANIMATION TEST ·"), undefined, { timeout: 30000 });
   await page.locator("#stopTest").click();
 
-  await page.locator("#timeline").fill("0");
+  const setRange = (selector, value) => page.locator(selector).evaluate((element, nextValue) => {\n    element.value = String(nextValue);\n    element.dispatchEvent(new Event("input", { bubbles: true }));\n  }, value);\n  await setRange("#timeline", 0);
   await page.locator("#capturePose").click();
-  await page.locator("#timeline").fill("1");
-  await page.locator("#rotX").fill("25");
+  await setRange("#timeline", 1);
+  await setRange("#rotX", 25);
   await page.locator("#capturePose").click();
   await page.locator("#playCustom").click();
-  await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("CUSTOM ANIMATION ·"));
+  await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("CUSTOM ANIMATION ·"), undefined, { timeout: 10000 });
 
   const downloadPromise = page.waitForEvent("download", { timeout: 30000 });
   await page.locator("#exportAnimation").click();
