@@ -50,6 +50,9 @@ button,.file-label{border:1px solid #3a4a5c;border-radius:9px;background:#1a2735
 <label class="field">Rotation X <output id="rotXValue">0°</output><input id="rotX" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Y <output id="rotYValue">0°</output><input id="rotY" type="range" min="-180" max="180" step="1" value="0" disabled></label>
 <label class="field">Rotation Z <output id="rotZValue">0°</output><input id="rotZ" type="range" min="-180" max="180" step="1" value="0" disabled></label>
+<label class="field">Local position X <output id="posXValue">0.000</output><input id="posX" type="range" min="-1" max="1" step="0.005" value="0" disabled></label>
+<label class="field">Local position Y <output id="posYValue">0.000</output><input id="posY" type="range" min="-1" max="1" step="0.005" value="0" disabled></label>
+<label class="field">Local position Z <output id="posZValue">0.000</output><input id="posZ" type="range" min="-1" max="1" step="0.005" value="0" disabled></label>
 <div class="row"><button id="playCustom" disabled>PLAY CUSTOM</button><button id="stopCustom" disabled>STOP</button></div>
 <div id="keyList" class="notice" style="margin-top:8px">No keyframes yet. Select a bone, pose it, then add a keyframe.</div>
 <div class="row" style="margin-top:8px"><button id="saveAnimation" disabled>SAVE ANIMATION JSON</button><label class="file-label">LOAD ANIMATION JSON<input id="loadAnimation" type="file" accept=".json,application/json" hidden></label></div>
@@ -198,7 +201,7 @@ $('jogTest').addEventListener('click',()=>playPreviewClip('jog forward.fbx'));
 $('stopTest').addEventListener('click',()=>{if(previewMixer)previewMixer.stopAllAction();previewAction=null;$('stopTest').disabled=true;setStatus('ANIMATION TEST STOPPED');});
 
 function setAnimationControls(enabled){
- for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
+ for(const id of ['boneSelect','timeline','capturePose','deletePose','addKey','deleteKey','rotX','rotY','rotZ','posX','posY','posZ','playCustom','saveAnimation','exportAnimation'])$(id).disabled=!enabled;
  $('stopCustom').disabled=true;
 }
 function populateBoneSelect(){
@@ -213,11 +216,16 @@ function syncPoseControls(){
  for(const [id,value] of [['rotX',THREE.MathUtils.radToDeg(euler.x)],['rotY',THREE.MathUtils.radToDeg(euler.y)],['rotZ',THREE.MathUtils.radToDeg(euler.z)]]){
   $(id).value=String(Math.round(value));$(id+'Value').textContent=Math.round(value)+'°';
  }
+ for(const [id,value] of [['posX',bone.position.x],['posY',bone.position.y],['posZ',bone.position.z]]){
+  const safe=THREE.MathUtils.clamp(value,-1,1);$(id).value=String(safe);$(id+'Value').textContent=safe.toFixed(3);
+ }
 }
 function applyPoseControls(){
  const bone=selectedBone();if(!bone)return;
  bone.rotation.set(THREE.MathUtils.degToRad(Number($('rotX').value)),THREE.MathUtils.degToRad(Number($('rotY').value)),THREE.MathUtils.degToRad(Number($('rotZ').value)),'XYZ');
+ bone.position.set(Number($('posX').value),Number($('posY').value),Number($('posZ').value));
  for(const id of ['rotX','rotY','rotZ'])$(id+'Value').textContent=$(id).value+'°';
+ for(const id of ['posX','posY','posZ'])$(id+'Value').textContent=Number($(id).value).toFixed(3);
 }
 function currentTime(){return Number($('timeline').value)}
 function renderKeyList(){
@@ -324,7 +332,7 @@ async function exportAnimatedCharacter(){
  }catch(e){error.textContent=e.message||String(e);setStatus('ANIMATION EXPORT FAILED');}
 }
 $('boneSelect').addEventListener('change',()=>{syncPoseControls();renderKeyList();});
-for(const id of ['rotX','rotY','rotZ'])$(id).addEventListener('input',applyPoseControls);
+for(const id of ['rotX','rotY','rotZ','posX','posY','posZ'])$(id).addEventListener('input',applyPoseControls);
 function evaluateCustomPose(time){
  for(const [name,raw] of customKeys){
   const bone=bones.find(b=>b.name===name);if(!bone)continue;
