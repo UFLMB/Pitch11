@@ -264,6 +264,27 @@ function addGeometryParts(root){
  for(const shoulder of shoulderBones){
   addBoneVolume(shoulder,materials[1],'P11_Shirt_Shoulder',[.072,.075,.075]);
  }
+ // Shape the major limb masses without replacing or changing the Mixamo rig.
+ // Every volume is parented to its source bone and therefore follows original
+ // and user-authored animation clips.
+ for(const bone of bones){
+  const n=normalizeName(bone.name);
+  if(/upleg|thigh/.test(n)){
+   addBoneVolume(bone,materials[2],'P11_Shorts_Thigh',[.067,.105,.068]);
+  }else if(/forearm/.test(n)){
+   addBoneVolume(bone,materials[0],'P11_Forearm',[.043,.105,.043]);
+  }else if(/arm$/.test(n)&&!/shoulder/.test(n)){
+   addBoneVolume(bone,materials[1],'P11_Shirt_Sleeve',[.052,.105,.052]);
+  }else if(/(?:^|left|right)leg$|calf|shin/.test(n)){
+   addBoneVolume(bone,materials[3],'P11_Sock_Calf',[.048,.115,.048]);
+  }
+  if(/foot$/.test(n)){
+   // Mixamo characters face +Z in the source convention used by the head
+   // details above; the toe box and sole are separate editable forms.
+   addBoneVolume(bone,materials[4],'P11_Boot_Toe',[.066,.042,.105],[0,-.018,.052]);
+   addBoneVolume(bone,materials[4],'P11_Boot_Sole',[.067,.018,.105],[0,-.047,.045]);
+  }
+ }
  return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length,details:detailCount};
 }
 function generate(){
