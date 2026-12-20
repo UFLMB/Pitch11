@@ -14,6 +14,7 @@
   </script>
 </head>
 <body>
+  <canvas id="preview" width="1000" height="700" style="display:block;width:100%;max-width:1000px;height:auto;background:#0b1520"></canvas>
   <pre id="report">Loading MatchPlayerRenderer…</pre>
   <script type="module">
     import * as THREE from "three";
@@ -27,6 +28,38 @@
 
     try {
       const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1520);
+      scene.add(new THREE.HemisphereLight(0xdce9ff, 0x263328, 1.5));
+      const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+      keyLight.position.set(4, 8, 6);
+      scene.add(keyLight);
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(13, 11),
+        new THREE.MeshStandardMaterial({ color: 0x245d3b, roughness: 1 })
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.035;
+      scene.add(ground);
+      const lineMaterial = new THREE.LineBasicMaterial({ color: 0xe7eee8, transparent: true, opacity: 0.55 });
+      const fieldPoints = [
+        new THREE.Vector3(-5.2, 0.002, -4.2), new THREE.Vector3(5.2, 0.002, -4.2),
+        new THREE.Vector3(5.2, 0.002, 4.2), new THREE.Vector3(-5.2, 0.002, 4.2),
+        new THREE.Vector3(-5.2, 0.002, -4.2)
+      ];
+      const fieldGeometry = new THREE.BufferGeometry().setFromPoints(fieldPoints);
+      scene.add(new THREE.Line(fieldGeometry, lineMaterial));
+      const centerLine = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-5.2, 0.002, 0), new THREE.Vector3(5.2, 0.002, 0)
+      ]);
+      scene.add(new THREE.Line(centerLine, lineMaterial));
+      const camera = new THREE.PerspectiveCamera(38, 1000 / 700, 0.1, 100);
+      camera.position.set(0, 7.5, 15);
+      camera.lookAt(0, 0.8, 0);
+      const webgl = new THREE.WebGLRenderer({ canvas: document.querySelector("#preview"), antialias: false, alpha: false });
+      webgl.setPixelRatio(1);
+      webgl.setSize(1000, 700, false);
+      webgl.outputColorSpace = THREE.SRGBColorSpace;
+
       const renderer = new MatchPlayerRenderer(scene, {
         mobile: false,
         modelLoadTimeoutMs: 30000,
@@ -35,31 +68,35 @@
       await renderer.load();
       if (!renderer.ready) throw new Error("Renderer did not become ready: " + renderer.error);
 
+      const formation = [
+        [0, -3.4], [-4, -2.1], [-1.4, -2.1], [1.4, -2.1], [4, -2.1],
+        [-4, -0.1], [-1.4, -0.1], [1.4, -0.1], [4, -0.1], [-2, 2.1], [2, 2.1]
+      ];
       const legacyPlayers = Array.from({ length: 22 }, (_, index) => {
         const slot = index % 11;
+        const team = index < 11 ? 0 : 1;
+        const [x, z] = formation[slot];
+        const worldX = x * (team ? -1 : 1);
+        const worldZ = z * (team ? -1 : 1);
+        const px = 585 + worldX * 10;
+        const py = 400 + worldZ * 10;
         return {
-          x: 180 + (index < 11 ? 0 : 800) + slot * 18,
-          y: 180 + slot * 24,
-          px: 180 + (index < 11 ? 0 : 800) + slot * 18,
-          py: 180 + slot * 24,
-          team: index < 11 ? 0 : 1,
+          x: px, y: py, px, py,
+          team,
           pos: slot === 0 ? "GK" : "DEF",
           gk: slot === 0,
           num: slot + 1,
-          face: 0,
-          vx: 0,
-          vy: 0,
-          stam: 100,
-          out: false
+          face: team ? Math.PI : 0,
+          vx: 0, vy: 0, stam: 100, out: false
         };
       });
 
       const refereeKit = { s: "#17191d", t: "#e8d200", sh: "#111111" };
       const officials = [
-        { type: "referee", x: 559, y: 428, px: 559, py: 428, vx: 0, vy: 0, face: 0, pose: "whistle", kit: refereeKit },
-        { type: "assistant", x: 585, y: 120, px: 585, py: 120, vx: 0, vy: 0, face: Math.PI / 2, fl: 0, fa: 0, kit: refereeKit },
-        { type: "assistant", x: 585, y: 680, px: 585, py: 680, vx: 0, vy: 0, face: -Math.PI / 2, fl: 0.6, fa: Math.PI, kit: refereeKit },
-        { type: "fourth", x: 603, y: 680, px: 603, py: 680, vx: 0, vy: 0, face: -Math.PI / 2, pose: "run", board: "", boardT: 0, kit: refereeKit }
+        { type: "referee", x: 559, y: 405, px: 559, py: 405, vx: 0, vy: 0, face: 0, pose: "whistle", kit: refereeKit },
+        { type: "assistant", x: 585, y: 350, px: 585, py: 350, vx: 0, vy: 0, face: Math.PI / 2, fl: 0, fa: 0, kit: refereeKit },
+        { type: "assistant", x: 585, y: 450, px: 585, py: 450, vx: 0, vy: 0, face: -Math.PI / 2, fl: 0.6, fa: Math.PI, kit: refereeKit },
+        { type: "fourth", x: 635, y: 450, px: 635, py: 450, vx: 0, vy: 0, face: -Math.PI / 2, pose: "run", board: "", boardT: 0, kit: refereeKit }
       ];
       const context = { officials };
       renderer.update(legacyPlayers, null, 1, 1 / 60, context);
@@ -149,6 +186,9 @@
       if (!(mobileRenderer.triangleCount > 0 && mobileRenderer.triangleCount < renderer.triangleCount)) {
         throw new Error("Mobile procedural geometry should be lighter than desktop geometry: " + mobileRenderer.triangleCount + " vs " + renderer.triangleCount);
       }
+
+      webgl.render(scene, camera);
+      if (!webgl.getContext()) throw new Error("WebGL renderer did not create a graphics context.");
 
       setResult("pass", JSON.stringify({
         status: renderer.status,
