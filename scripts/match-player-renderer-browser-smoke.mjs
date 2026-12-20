@@ -33,6 +33,7 @@ try {
   assert.equal(report.desktop.totalCharacters, 26);
   assert.equal(report.desktop.visibleCount, 26);
   assert.equal(report.desktop.animatedCount, 26);
+  assert.equal(report.desktop.visibleMeshesPerCharacter, 1);
   assert.ok(report.desktop.triangleCount > 0);
   assert.ok(report.desktop.coreClips.some(name => /offensive idle/i.test(name)));
   assert.equal(report.mobile.source, "mixamo-glb-mobile");
@@ -42,6 +43,7 @@ try {
   assert.equal(report.mobile.visibleCount, 26);
   assert.equal(report.mobile.animatedCount, 26);
   assert.equal(report.mobile.visibleSkinnedMeshesPerPlayer, 1);
+  assert.equal(report.mobile.visibleMeshesPerCharacter, 1);
   assert.equal(report.mobile.originalMeshesVisible, 0);
   assert.ok(report.mobile.triangleCount > 0 && report.mobile.triangleCount < report.desktop.triangleCount);
   assert.ok(report.mobile.coreClips.some(name => /offensive idle/i.test(name)));
