@@ -74,7 +74,9 @@ jobs:
       - name: Upload generated character preview
         uses: actions/upload-artifact@v4
         with:
-          name: pitch11-character-studio-preview-${{ github.run_id }}
-          path: /tmp/pitch11-character-studio-preview.png
+          name: pitch11-character-and-squad-previews-${{ github.run_id }}
+          path: |
+            /tmp/pitch11-character-studio-preview.png
+            /tmp/pitch11-match-renderer-preview.png
           if-no-files-found: error
           retention-days: 7
