@@ -81,7 +81,7 @@ const status=$('status'),error=$('error');
 function resize(){const r=$('stage').getBoundingClientRect();renderer.setSize(Math.max(1,r.width),Math.max(1,r.height),false);camera.aspect=Math.max(1,r.width)/Math.max(1,r.height);camera.updateProjectionMatrix()}new ResizeObserver(resize).observe($('stage'));resize();
 function setStatus(s){status.textContent=s}
 function frame(root){const b=new THREE.Box3().setFromObject(root),size=b.getSize(new THREE.Vector3()),center=b.getCenter(new THREE.Vector3());camera.position.set(center.x,center.y+size.y*.12,center.z+Math.max(2.4,size.y*1.65));controls.target.copy(center);controls.update()}
-function clearWorking(){if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);customKeys=new Map();renderKeyList();}
+function clearWorking(){if(previewMixer){previewMixer.stopAllAction();previewMixer=null;previewAction=null;}if(customMixer){customMixer.stopAllAction();customMixer=null;customAction=null;}if(workingRoot){scene.remove(workingRoot);workingRoot=null;}generatedMesh=null;$('idleTest').disabled=true;$('jogTest').disabled=true;$('stopTest').disabled=true;setAnimationControls(false);renderKeyList();}
 function normalizeName(name){return String(name||'').replace(/^mixamorig:/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();}
 function materialIndex(name){
  const n=normalizeName(name);
@@ -352,7 +352,19 @@ async function exportAnimatedCharacter(){
 }
 $('boneSelect').addEventListener('change',()=>{syncPoseControls();renderKeyList();});
 for(const id of ['rotX','rotY','rotZ'])$(id).addEventListener('input',applyPoseControls);
-$('timeline').addEventListener('input',()=>{$('timeValue').textContent=currentTime().toFixed(2)+' s';const bone=selectedBone(),list=bone?customKeys.get(bone.name)||[]:[];const key=list.find(k=>Math.abs(k.time-currentTime())<.025);if(key){bone.position.fromArray(key.position);bone.quaternion.fromArray(key.quaternion);syncPoseControls();}else applyPoseControls();});
+function evaluateCustomPose(time){
+ for(const [name,raw] of customKeys){
+  const bone=bones.find(b=>b.name===name);if(!bone)continue;
+  const keys=raw.slice().sort((a,b)=>a.time-b.time);if(!keys.length)continue;
+  let a=keys[0],b=keys[keys.length-1];
+  if(time<=a.time)b=a;else if(time>=b.time)a=b;else{for(let i=0;i<keys.length-1;i++){if(time>=keys[i].time&&time<=keys[i+1].time){a=keys[i];b=keys[i+1];break;}}}
+  const span=b.time-a.time,t=span>1e-6?THREE.MathUtils.clamp((time-a.time)/span,0,1):0;
+  bone.position.fromArray(a.position).lerp(new THREE.Vector3().fromArray(b.position),t);
+  const qa=new THREE.Quaternion().fromArray(a.quaternion),qb=new THREE.Quaternion().fromArray(b.quaternion);
+  bone.quaternion.copy(qa.slerp(qb,t));
+ }
+}
+$('timeline').addEventListener('input',()=>{$('timeValue').textContent=currentTime().toFixed(2)+' s';if(customMixer)stopCustomAnimation();evaluateCustomPose(currentTime());syncPoseControls();renderKeyList();});
 $('clipDuration').addEventListener('input',()=>{const d=Number($('clipDuration').value);$('durationValue').textContent=d.toFixed(1)+' s';$('timeline').max=String(d);if(currentTime()>d)$('timeline').value=String(d);$('timeValue').textContent=currentTime().toFixed(2)+' s';});
 $('addKey').addEventListener('click',addKeyframe);$('deleteKey').addEventListener('click',deleteKeyframe);
 $('playCustom').addEventListener('click',playCustomAnimation);$('stopCustom').addEventListener('click',stopCustomAnimation);
