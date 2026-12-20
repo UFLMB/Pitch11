@@ -6,6 +6,9 @@ const pagePath = path.resolve("character-studio.html");
 const page = await readFile(pagePath, "utf8");
 const moduleMatch = page.match(/<script type="module">([\s\S]*?)<\/script>/i);
 if (!moduleMatch) throw new Error("Character Geometry Studio module script is missing.");
+if (!page.includes("import {CapsuleGeometry} from 'three';") || page.includes("three/addons/geometries/CapsuleGeometry.js")) {
+  throw new Error("CapsuleGeometry must be imported from the pinned Three.js core module.");
+}
 
 const modulePath = "/tmp/pitch11-character-studio-check.mjs";
 await writeFile(modulePath, moduleMatch[1]);
