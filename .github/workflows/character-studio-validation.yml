@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: character-studio-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   validate-character-studio:
     runs-on: ubuntu-24.04
