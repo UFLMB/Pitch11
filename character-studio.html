@@ -238,6 +238,32 @@ function addGeometryParts(root){
   const mouth=addDetail(new THREE.SphereGeometry(.025,12,6),mouthMat,'P11_Mouth',[0,-.052,.091]);
   mouth.scale.set(1,.18,.2);
  }
+ // Add broad, low-poly silhouette volumes over the skeletal capsules. These
+ // overlap the limb segments deliberately, creating a readable torso and
+ // shoulder line while remaining attached to the existing animated bones.
+ const addBoneVolume=(bone,material,name,worldSize,worldOffset=[0,0,0])=>{
+  if(!bone)return;
+  const localPoint=bone.worldToLocal(new THREE.Vector3(...worldOffset).add(bone.getWorldPosition(new THREE.Vector3())));
+  const part=new THREE.Mesh(new THREE.SphereGeometry(1,Math.max(12,radial),Math.max(8,Math.floor(radial*.75))),material);
+  part.name=name;part.position.copy(localPoint);
+  part.scale.set(worldSize[0]/root.scale.x,worldSize[1]/root.scale.y,worldSize[2]/root.scale.z);
+  part.castShadow=true;part.receiveShadow=true;bone.add(part);detailCount++;
+ };
+ const findBone=pattern=>bones.find(b=>pattern.test(normalizeName(b.name)));
+ const chestBone=findBone(/spine2$|chest$/)||findBone(/spine1$/);
+ const pelvisBone=findBone(/hips$|pelvis$/);
+ const shoulderBones=bones.filter(b=>/shoulder$|shoulder[lr]$|leftshoulder|rightshoulder/.test(normalizeName(b.name)));
+ const torsoWidth=style==='lean'?.145:style==='strong'?.205:.175;
+ if(chestBone){
+  addBoneVolume(chestBone,materials[1],'P11_Shirt_Torso',[torsoWidth,.205,.105]);
+  // Small collar insert gives the jersey a defined neckline at close range.
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(.052,.009,6,16),materials[0]);
+  collar.name='P11_Neck_Collar';collar.position.set(0,.105,0);collar.rotation.x=Math.PI/2;collar.castShadow=true;chestBone.add(collar);detailCount++;
+ }
+ if(pelvisBone)addBoneVolume(pelvisBone,materials[2],'P11_Shorts_Waist',[.16,.105,.105]);
+ for(const shoulder of shoulderBones){
+  addBoneVolume(shoulder,materials[1],'P11_Shirt_Shoulder',[.072,.075,.075]);
+ }
  return{mesh,segments:segmentCount,vertices:positions.length/3,materials:bones.length,details:detailCount};
 }
 function generate(){
@@ -251,7 +277,7 @@ function generate(){
  const result=addGeometryParts(root);
  workingRoot=root;generatedMesh=result.mesh;scene.add(root);frame(root);
  lastReport=result;
- $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached face / hair details</span><strong>'+result.details+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
+ $('report').innerHTML='<div class="metric"><span>Skeleton bones</span><strong>'+bones.length+'</strong></div><div class="metric"><span>Generated segments</span><strong>'+result.segments+'</strong></div><div class="metric"><span>Vertices</span><strong>'+result.vertices.toLocaleString()+'</strong></div><div class="metric"><span>Attached anatomy / clothing forms</span><strong>'+result.details+'</strong></div><div class="metric"><span>Mesh type</span><strong>SkinnedMesh</strong></div><div class="metric"><span>Rig source</span><strong class="good">Mixamo hierarchy retained</strong></div>';
  $('export').disabled=false;$('idleTest').disabled=false;$('jogTest').disabled=false;populateBoneSelect();setAnimationControls(true);setStatus('GENERATED · '+result.segments+' RIGGED BODY SEGMENTS');
 }
 async function loadSource(fileOrUrl){
