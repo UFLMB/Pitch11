@@ -22,3 +22,27 @@ jobs:
           node-version: 22
       - name: Validate Character Geometry Studio
         run: node scripts/validate-character-studio.mjs
+      - name: Vendor pinned Three.js runtime
+        run: |
+          mkdir -p /tmp/p11-three vendor node_modules
+          npm pack three@0.170.0 --pack-destination /tmp/p11-three
+          tar -xzf /tmp/p11-three/three-0.170.0.tgz -C vendor
+          mv vendor/package vendor/three
+          ln -s ../vendor/three node_modules/three
+          test -s vendor/three/build/three.module.js
+          test -s vendor/three/examples/jsm/loaders/FBXLoader.js
+      - name: Install Chromium browser test dependencies
+        run: |
+          npm install --prefix /tmp/p11-browser --no-save playwright@1.56.1
+          /tmp/p11-browser/node_modules/.bin/playwright install --with-deps chromium
+      - name: Run Character Studio browser smoke test
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/pitch11-character-studio-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/character-studio.html >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4173/character-studio.html >/dev/null
+          PITCH11_BASE_URL=http://127.0.0.1:4173/ node scripts/character-studio-browser-smoke.mjs
