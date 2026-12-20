@@ -50,6 +50,8 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:4173/character-studio.html >/dev/null
           PITCH11_BASE_URL=http://127.0.0.1:4173/ node scripts/character-studio-browser-smoke.mjs
+      - name: Run 22-player procedural renderer integration test
+        run: PITCH11_BASE_URL=http://127.0.0.1:4173/ node scripts/match-player-renderer-browser-smoke.mjs
       - name: Upload generated character preview
         uses: actions/upload-artifact@v4
         with:
