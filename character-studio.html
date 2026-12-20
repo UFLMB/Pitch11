@@ -269,9 +269,14 @@ function addGeometryParts(root){
  const addBoneVolume=(bone,material,name,worldSize,worldOffset=[0,0,0])=>{
   if(!bone)return;
   const localPoint=bone.worldToLocal(new THREE.Vector3(...worldOffset).add(bone.getWorldPosition(new THREE.Vector3())));
+  const boneWorldScale=bone.getWorldScale(new THREE.Vector3());
   const part=new THREE.Mesh(new THREE.SphereGeometry(1,Math.max(12,radial),Math.max(8,Math.floor(radial*.75))),material);
   part.name=name;part.userData.p11Generated=true;part.position.copy(localPoint);
-  part.scale.set(worldSize[0]/root.scale.x,worldSize[1]/root.scale.y,worldSize[2]/root.scale.z);
+  part.scale.set(
+   worldSize[0]/Math.max(1e-6,Math.abs(boneWorldScale.x)),
+   worldSize[1]/Math.max(1e-6,Math.abs(boneWorldScale.y)),
+   worldSize[2]/Math.max(1e-6,Math.abs(boneWorldScale.z))
+  );
   part.castShadow=true;part.receiveShadow=true;bone.add(part);detailCount++;
  };
  const findBone=pattern=>bones.find(b=>pattern.test(normalizeName(b.name)));
