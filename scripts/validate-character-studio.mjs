@@ -9,6 +9,9 @@ if (!moduleMatch) throw new Error("Character Geometry Studio module script is mi
 if (!page.includes("import {CapsuleGeometry} from 'three';") || page.includes("three/addons/geometries/CapsuleGeometry.js")) {
   throw new Error("CapsuleGeometry must be imported from the pinned Three.js core module.");
 }
+if (page.includes("bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x)")) {
+  throw new Error("Terminal sphere radii must stay in world units after the root inverse transform.");
+}
 
 const modulePath = "/tmp/pitch11-character-studio-check.mjs";
 await writeFile(modulePath, moduleMatch[1]);
