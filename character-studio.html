@@ -200,7 +200,7 @@ function addGeometryParts(root){
   else if(/hand$/.test(name))kind='hand';
   else if(/foot$/.test(name))kind='foot';
   if(!kind)continue;
-  const radius=bodyRadius(bone.name,style,scale)/Math.max(1e-6,root.scale.x);
+  const radius=bodyRadius(bone.name,style,scale);
   const geometry=new THREE.SphereGeometry(radius,radial,Math.max(8,Math.floor(radial*.9))).toNonIndexed();
   if(kind==='head')geometry.scale(.88,1.18,.94);
   else if(kind==='foot')geometry.scale(.9,.62,1.55);
