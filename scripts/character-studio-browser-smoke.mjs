@@ -55,7 +55,9 @@ try {
   await page.locator("#capturePose").click();
   await setRange("#timeline", 1);
   await setRange("#rotX", 25);
+  await setRange("#posX", 0.05);
   await page.locator("#capturePose").click();
+  assert.equal(await page.locator("#posX").isEnabled(), true, "Custom animation position controls should be enabled.");
   await page.locator("#playCustom").click();
   await page.waitForFunction(() => (document.querySelector("#status")?.textContent || "").startsWith("CUSTOM ANIMATION ·"), undefined, { timeout: 10000 });
 
