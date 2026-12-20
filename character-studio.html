@@ -101,11 +101,11 @@ function segmentShape(name){
 }
 function materialIndex(name){
  const n=normalizeName(name);
- if(/hand|finger|thumb|head|neck/.test(n))return 0;
+ if(/hand|finger|thumb|head|neck|forearm/.test(n))return 0;
  if(/foot|toe/.test(n))return 4;
  if(/hips|pelvis|upleg|thigh/.test(n))return 2;
  if(/leg|calf|shin/.test(n))return 3;
- if(/spine|chest|shoulder|arm|forearm/.test(n))return 1;
+ if(/spine|chest|shoulder|arm/.test(n))return 1;
  return 0;
 }
 function bodyRadius(name,style,scale){
