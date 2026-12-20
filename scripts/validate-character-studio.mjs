@@ -54,7 +54,7 @@ for (const token of [
   "P11_Shirt_Torso",
   "P11_Shorts_Waist",
   "P11_Shirt_Shoulder",
-  "function addBoneVolume",
+  "const addBoneVolume=",
   "Attached anatomy / clothing forms"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
