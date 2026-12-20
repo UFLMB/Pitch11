@@ -49,13 +49,20 @@ for (const token of [
   "P11_Hair_Cap",
   "P11_Eye_White",
   "P11_Nose",
-  "Attached face / hair details",
+  "P11_Hair_Front",
+  "P11_Ear",
   "const headBone=bones.find",
   "P11_Shirt_Torso",
   "P11_Shorts_Waist",
   "P11_Shirt_Shoulder",
   "const addBoneVolume=",
-  "Attached anatomy / clothing forms"
+  "Attached anatomy / clothing forms",
+  "P11_Shorts_Thigh",
+  "P11_Forearm",
+  "P11_Shirt_Sleeve",
+  "P11_Sock_Calf",
+  "P11_Boot_Toe",
+  "P11_Boot_Sole"
 ]) {
   if (!page.includes(token)) throw new Error("Character Studio required feature is missing: " + token);
 }
