@@ -30,7 +30,8 @@ try {
 
   const status = await page.locator("#status").innerText();
   const report = await page.locator("#report").innerText();
-  await page.locator(".viewer").screenshot({ path: "/tmp/pitch11-character-studio-preview.png" });
+  console.log("Generated character report: " + report.replace(/\\s+/g, " ").trim());
+  await page.screenshot({ path: "/tmp/pitch11-character-studio-preview.png", fullPage: true });
   if (!status.startsWith("GENERATED")) {
     const details = await page.locator("#error").innerText();
     throw new Error("Character source did not generate. Status: " + status + "\\nDetails: " + details + "\\nPage errors: " + pageErrors.join(" | ") + "\\nConsole errors: " + consoleErrors.join(" | ") + "\\nFailed requests: " + failedRequests.join(" | "));
